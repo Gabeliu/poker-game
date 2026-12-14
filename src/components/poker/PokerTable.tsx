@@ -129,8 +129,10 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
   return (
     <div className="poker-table-wrap" ref={wrapRef}>
       <div className="poker-table" ref={tableRef}>
-        <div className="table-dome-rim absolute inset-0 rounded-[46%] shadow-[0_24px_60px_rgba(0,0,0,0.6)]" />
-        <div className="table-dome-surface absolute inset-[4.5%] rounded-[46%]">
+        {/* A printed board: hard coral shadow, cream-and-ink rail, felt (table-club.css). */}
+        <div className="table-shadow" aria-hidden />
+        <div className="table-dome-rim absolute inset-0" aria-hidden />
+        <div className="table-dome-surface absolute inset-[4.5%]">
           <div className={cn("table-board", showDualBoard && "table-board-dual")} data-top-seat={topSeatPlayer ? "" : undefined}>
             {!waiting && <div className="table-board-content" key={session}>
             <Pot

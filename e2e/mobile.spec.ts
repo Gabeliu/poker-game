@@ -93,6 +93,26 @@ async function overlapArea(page: Page, a: string, b: string): Promise<number> {
   );
 }
 
+/** Every pair of seats (plate + any cards), including your own plate and
+ * hole cards, that overlap on this page. */
+async function seatOverlaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const hit = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const groups = [...document.querySelectorAll<HTMLElement>(".player-seat")].map((seat) => ({
+      name: seat.dataset.playerName ?? "?",
+      parts: [...seat.querySelectorAll(".seat-panel, .opponent-cards")].map(box).filter((r) => r.width > 0),
+    }));
+    const self = document.querySelector(".self-seat");
+    if (self) groups.push({ name: "(you)", parts: [self, self.querySelector(".self-cards")!].map(box).filter((r) => r.width > 0) });
+    const out: string[] = [];
+    for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+      if (groups[i].parts.some((a) => groups[j].parts.some((b) => hit(a, b)))) out.push(`${groups[i].name} overlaps ${groups[j].name}`);
+    }
+    return out;
+  });
+}
+
 test.describe("on a phone", () => {
   test("the room code is on the table screen, and a returning player never sees the join form", async ({ browser }) => {
     const host = await phonePage(browser);
@@ -368,5 +388,45 @@ test.describe("on a phone", () => {
     const res = await request.get("/healthz");
     expect(res.status()).toBe(200);
     expect(await res.text()).toBe("ok");
+  });
+  test("at a showdown with four players, nobody's turned-over cards land on another seat", async ({ browser }) => {
+    test.setTimeout(120_000);
+    // Turned-over cards used to stick up above each seat, into the seat
+    // above it — on a phone the side seats are stacked close together.
+    const host = await phonePage(browser);
+    const guests = [await phonePage(browser), await phonePage(browser), await phonePage(browser)];
+    const roomId = await createRoom(host, "Host");
+    await requestBuyIn(host, 1000);
+    await approveLatestRequest(host, "Host");
+    const names = ["Ann", "Bea", "Cal"];
+    for (let i = 0; i < guests.length; i++) {
+      await joinAndSit(guests[i], roomId, names[i]);
+      await requestBuyIn(guests[i], 1000);
+      await approveLatestRequest(host, names[i]);
+    }
+    await expect(guests[2].getByTestId("your-stack")).toHaveAttribute("data-your-chips", "1000", { timeout: 10_000 });
+    const pages = [host, ...guests];
+    await host.getByTestId("start-hand-button").click();
+    await expect(host.getByTestId("start-hand-button")).toHaveCount(0);
+    // Everyone checks or calls through to a showdown.
+    for (let step = 0; step < 80 && !(await host.getByTestId("hand-result-summary").isVisible()); step++) {
+      let acted = false;
+      for (const page of pages) {
+        for (const id of ["action-check", "action-call"]) {
+          if (await page.getByTestId(id).isVisible().catch(() => false)) {
+            // The turn can move on between seeing the key and pressing it.
+            acted = await page.getByTestId(id).click({ timeout: 2_000 }).then(() => true, () => false);
+            break;
+          }
+        }
+        if (acted) break;
+      }
+      if (!acted) await host.waitForTimeout(200);
+    }
+    await expect(host.getByTestId("hand-result-summary")).toBeVisible();
+    for (const page of pages) {
+      await expect(page.locator(".opponent-cards-revealed").first()).toBeVisible();
+      await expect.poll(() => seatOverlaps(page)).toEqual([]);
+    }
   });
 });

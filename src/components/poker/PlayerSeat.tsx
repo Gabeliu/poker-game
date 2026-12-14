@@ -84,7 +84,7 @@ export function PlayerSeat({
         transform: "translate(-50%, -50%)",
       }}
     >
-      <div className="seat-panel relative flex flex-col items-center">
+      <div className="seat-panel relative">
 
         {/* Small card backs (or revealed showdown cards) peeking behind the
             avatar. Face-down they overlap like a held hand; turned over at
@@ -118,31 +118,12 @@ export function PlayerSeat({
           </div>
         )}
 
-        <div className="relative">
-          {isActiveTurn && !folded && (
-            <div className="absolute -inset-1.5 rounded-full">
-              <TurnTimer
-                key={turnDeadline ?? 0}
-                durationSeconds={turnTimeLimitSeconds}
-                endsAt={turnDeadline == null ? null : turnDeadline - clockOffset}
-                variant="ring"
-              />
-            </div>
-          )}
+        {/* The name plate: avatar tile on the left, name and stack on the
+            right, drawn as a slanted card in table-club.css. */}
+        <div className="seat-avatar relative">
           <PlayerAvatar name={player.displayName} size="table" illustrated dimmed={folded || sittingOut} />
-
-          {badge && (
-            <span
-              className={cn(
-                "dealer-puck absolute -bottom-1 -right-3",
-                badge !== "D" && "blind-puck"
-              )}
-            >
-              {badge}
-            </span>
-          )}
           {player.isHost && (
-            <Crown className="absolute -top-1.5 -left-1.5 h-3.5 w-3.5 text-[var(--accent-lime)] drop-shadow" fill="currentColor" />
+            <Crown className="seat-crown absolute -top-2 -left-1.5 h-3.5 w-3.5 text-[var(--accent-lime)]" fill="currentColor" />
           )}
           {player.connectionStatus === "disconnected" && (
             <WifiOff className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-black/70 p-0.5 text-[var(--danger)]" />
@@ -158,18 +139,33 @@ export function PlayerSeat({
           )}
         </div>
 
-        <span className="mt-1 max-w-[72px] truncate text-center text-[11px] font-medium text-[var(--text-primary)] sm:max-w-[88px] sm:text-xs">
-          {player.displayName}
-        </span>
+        <div className="seat-info">
+          <span className="seat-name truncate">{player.displayName}</span>
+          {allIn ? (
+            <span className="seat-allin">All-in</span>
+          ) : sittingOut ? (
+            <span className="seat-note">
+              {!player.hasBoughtIn || player.chips <= 0 ? "No chips" : "Sitting out"}
+            </span>
+          ) : (
+            <ChipStack amount={player.chips} variant="stack" />
+          )}
+        </div>
 
-        {allIn ? (
-          <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--danger)]">All-in</span>
-        ) : sittingOut ? (
-          <span className="text-[10px] text-[var(--text-secondary)]">
-            {!player.hasBoughtIn || player.chips <= 0 ? "No chips" : "Sitting out"}
-          </span>
-        ) : (
-          <ChipStack amount={player.chips} variant="stack" />
+        {badge && (
+          <span className={cn("dealer-puck seat-badge", badge !== "D" && "blind-puck")}>{badge}</span>
+        )}
+
+        {/* Their clock: a fuse along the bottom of the plate. */}
+        {isActiveTurn && !folded && (
+          <div className="seat-fuse">
+            <TurnTimer
+              key={turnDeadline ?? 0}
+              durationSeconds={turnTimeLimitSeconds}
+              endsAt={turnDeadline == null ? null : turnDeadline - clockOffset}
+              variant="bar"
+            />
+          </div>
         )}
 
         {player.currentBet > 0 && (

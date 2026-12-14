@@ -73,6 +73,17 @@ domain its WebSocket handshake fails, the client bundle never finishes hydrating
 silently does nothing (no console error beyond a failed HMR socket). The production build has none
 of that and is what you want exposed either way.
 
+## Art direction
+
+The gameplay screen follows the title screen's print language ("Underground
+Poker Club"): ink, cream paper, acid lime and a coral punch, cut into hard
+angles with flat offset shadows instead of glows or gradients. The table is
+an eight-sided printed board, seats are slanted name plates, actions get
+comic stamps, and the gloved hand from the title screen deals on the loading
+screen. All of it lives in `src/app/table-club.css`, loaded after the other
+room stylesheets; it restyles but doesn't move anything the layout code
+measures, so the table scaling, board fitting and phone layout work as before.
+
 ## Previewing table motion
 
 Run `npm run dev` and open [Motion Studio](http://localhost:3000/motion).

@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { PlayingCard } from "./PlayingCard";
 
 interface LoadingExperienceProps {
   show: boolean;
@@ -29,33 +28,19 @@ export function LoadingExperience({ show, text }: LoadingExperienceProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.16 }}
-          className="ambient-page-bg fixed inset-0 z-50 flex flex-col items-center justify-center gap-6"
+          className="loading-club fixed inset-0 z-50 flex flex-col items-center justify-center gap-6"
         >
-          <div className="relative flex h-28 w-36 items-center justify-center" aria-hidden>
-            {[-1, 0, 1].map((side, i) => (
-              <motion.div
-                key={side}
-                className="absolute origin-bottom"
-                animate={reduce ? { x: side * 18, rotate: side * 14 } : {
-                  x: [0, side * 18, side * 15, 0],
-                  y: [0, -14 + Math.abs(side) * 6, -6, 0],
-                  rotate: [0, side * 19, side * 14, 0],
-                }}
-                transition={reduce ? { duration: 0 } : {
-                  duration: 1.25, repeat: Infinity, delay: i * .045,
-                  ease: "easeInOut", times: [0, .32, .62, 1],
-                }}
-              >
-                <PlayingCard size="md" faceDown instant />
-              </motion.div>
-            ))}
+          {/* The title screen's gloved hand, dealing — the game's mascot. */}
+          <div className="loading-deal" aria-hidden>
+            <span className="loading-burst" />
+            <span className="loading-glove" />
           </div>
 
           <motion.p
             key={text}
             initial={reduce ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-sm font-semibold tracking-[0.25em] text-[var(--text-secondary)]"
+            className="loading-text"
           >
             {text.toUpperCase()}
           </motion.p>

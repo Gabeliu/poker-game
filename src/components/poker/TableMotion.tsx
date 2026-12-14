@@ -21,6 +21,9 @@ function Impact({ large = false }: { large?: boolean }) {
   );
 }
 
+/** Actions that put chips in under pressure get an exclamation mark. */
+const SHOUTED = new Set(["Raise", "Bet", "All in"]);
+
 function tier(rank: number) {
   return rank >= 6 ? "crown" : rank >= 3 ? "star" : "snap";
 }
@@ -29,10 +32,13 @@ function Effect({ event }: { event: TableCue }) {
   if (event.kind === "action") {
     return (
       <>
-        {event.label === "Fold" && <div className="muck"><i /><i /></div>}
+        {/* Folded cards flick toward the middle; the faded copies trailing
+            them are the motion trail. */}
+        {event.label === "Fold" && <div className="muck"><i /><i /><i /><i /><i /><i /></div>}
+        {event.label === "All in" && <div className="allin-slashes"><i /><i /><i /></div>}
         <div className="callout" data-action={event.label}>
           {event.label === "All in" && <Impact large />}
-          <strong>{event.label}</strong>
+          <strong>{event.label}{SHOUTED.has(event.label) && "!"}</strong>
         </div>
       </>
     );
@@ -64,7 +70,9 @@ function Effect({ event }: { event: TableCue }) {
       {win ? (
         <div className="payout" data-testid="win-float" data-tier={tier(event.rank)}>
           <Impact large={event.rank >= 3} />
-          <strong>+{formatChips(event.amount)}</strong>
+          {/* Chips collected from the pot — not profit, which is what the
+              result card's +/− shows. */}
+          <strong><small>Takes</small> {formatChips(event.amount)}</strong>
         </div>
       ) : <div className="pot-hit"><Impact large={event.heavy} /></div>}
     </>

@@ -29,7 +29,7 @@ test.describe("Motion Studio", () => {
     await page.goto("/motion");
     const board = page.locator(".community-board");
     await expect(board.locator(".card-3d")).toHaveCount(5);
-    await expect(page.getByTestId("win-float")).toHaveText("+450");
+    await expect(page.getByTestId("win-float")).toHaveText("Takes 450");
     await expect(page.locator(".chip-volley")).toBeHidden();
     await expect(page.locator(".table-cue")).toHaveCount(0);
     await page.getByRole("button", { name: "Flop" }).click();

@@ -315,6 +315,10 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} />}
         >
           <div className="table-stage">
+            {/* Cut-paper blocks and giant printed suits around the table. */}
+            <div className="stage-decor" aria-hidden>
+              <b /><b /><b /><b /><i /><i />
+            </div>
             <HostDisconnectedBanner room={room} />
             <PokerTable room={room} isHost={isHost} onRemovePlayer={removePlayer} onSit={handleSit} onStartHand={startHand} />
           </div>

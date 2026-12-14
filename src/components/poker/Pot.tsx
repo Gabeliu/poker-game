@@ -3,7 +3,21 @@
 import { useState } from "react";
 import { formatChips } from "@/lib/format";
 import type { SidePot } from "@/lib/types";
-import { PokerChip } from "./PokerChip";
+
+/** The pot as physical chips: up to three towers — coral thousands, lime
+ * hundreds, cream twenty-fives — each as tall as that part of the total
+ * (capped so a huge pot stays on the table). Decorative, but it reads the
+ * same way the number does: a bigger pot is a taller pile. */
+function potTowers(total: number): { tone: string; count: number }[] {
+  const thousands = Math.floor(total / 1000);
+  const hundreds = Math.floor((total % 1000) / 100);
+  const rest = Math.ceil((total % 100) / 25);
+  return [
+    { tone: "coral", count: Math.min(9, thousands) },
+    { tone: "lime", count: Math.min(9, hundreds) },
+    { tone: "cream", count: Math.min(4, rest) },
+  ].filter((t) => t.count > 0);
+}
 
 interface PotProps {
   pots: SidePot[];
@@ -26,15 +40,20 @@ export function Pot({ pots, liveTotal, uncalled }: PotProps) {
 
   return (
     <div className="pot-display flex flex-col items-center gap-0.5">
-      <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-secondary)]">Pot</span>
+      <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-secondary)]">Total pot</span>
       <span
         key={total}
         className="pot-count flex items-center gap-3 text-3xl font-bold tabular-nums sm:text-4xl"
       >
         <span data-bump={changed} className="pot-chips" aria-hidden>
-          <PokerChip size={25} denomination={25} />
-          <PokerChip size={25} denomination={100} />
-          <PokerChip size={25} denomination={1000} />
+          {potTowers(total).map((tower, i) => (
+            <span
+              key={tower.tone}
+              className="chip-tower"
+              data-tone={tower.tone}
+              style={{ "--n": tower.count, "--i": i } as React.CSSProperties}
+            />
+          ))}
         </span>
         {formatChips(total)}
       </span>

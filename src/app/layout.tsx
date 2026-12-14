@@ -50,6 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             position="top-center"
             richColors
             closeButton
+            // Desktop: below the table's header, so the room title stays readable.
+            offset={{ top: 78 }}
             mobileOffset={{ top: 90, left: 50, right: 50 }}
           />
         </TooltipProvider>

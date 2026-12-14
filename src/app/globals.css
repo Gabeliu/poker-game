@@ -5,6 +5,7 @@
 @import "./table-motion.css";
 @import "./table-cues.css";
 @import "./table-entry.css";
+@import "./table-club.css";
 
 @custom-variant dark (&:is(.dark *));
 

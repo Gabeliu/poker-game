@@ -35,9 +35,13 @@ function Take({ scene, local, rank, rate }: Settings) {
   }, [played, rate]);
 
   return (
-    <div ref={ref} className="table-stage">
-      <PokerTable room={frames[Number(played)]} isHost={false}
-        onRemovePlayer={noop} onSit={noop} onStartHand={noop} />
+    // Inside the game's own frame class, so the preview wears the live look.
+    <div className="game-client motion-client">
+      <div ref={ref} className="table-stage">
+        <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>
+        <PokerTable room={frames[Number(played)]} isHost={false}
+          onRemovePlayer={noop} onSit={noop} onStartHand={noop} />
+      </div>
     </div>
   );
 }

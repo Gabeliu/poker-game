@@ -11,7 +11,8 @@ interface PokerChipProps {
 
 /** A simple stylised poker chip — edge notches, a lime face, for decorative use. */
 export function PokerChip({ size = 64, className, style, denomination = 25 }: PokerChipProps) {
-  const color = denomination >= 1000 ? "#ff7361" : denomination >= 100 ? "#779aff" : denomination >= 25 ? "#5bcfab" : "#c296ff";
+  // The table's print palette: coral, lime, cream, and a teal for the smallest.
+  const color = denomination >= 1000 ? "#ff493b" : denomination >= 100 ? "#c4f450" : denomination >= 25 ? "#fff5de" : "#59c9a5";
   return (
     <div
       aria-hidden="true"
