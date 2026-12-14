@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
-import type { PublicPlayer } from "@/lib/types";
+import type { Card, PublicPlayer } from "@/lib/types";
 import type { PlayerRunResult } from "@/lib/handResultSummary";
 import { PlayingCard } from "./PlayingCard";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { ChipStack } from "./ChipStack";
-import { PlayerStatus } from "./PlayerStatus";
 import { TurnTimer } from "./TurnTimer";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { useRoomStore } from "@/hooks/useRoomStore";
@@ -30,8 +29,9 @@ interface PlayerSeatProps {
   onRemove?: () => void;
   turnDeadline?: number | null;
   turnTimeLimitSeconds: number;
-  statusLabel: string | null;
-  statusKey: string | number;
+  dealKey: string;
+  dealing: boolean;
+  highlightCards: Card[];
   /** This player's net result and per-run outcome, once a hand this player
    * contributed to has finished — the full hand names live only in the
    * bottom result summary; the seat only shows a compact won/lost tag per
@@ -54,18 +54,15 @@ export function PlayerSeat({
   onRemove,
   turnDeadline,
   turnTimeLimitSeconds,
-  statusLabel,
-  statusKey,
+  dealKey,
+  dealing,
+  highlightCards,
   runResult,
   isRunItTwice,
 }: PlayerSeatProps) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const clockOffset = useRoomStore((s) => s.clockOffset);
-  // Cards already in this player's hand when the seat first renders (a
-  // reload mid-hand) appear in place; only cards dealt while watching
-  // animate. Re-arms once the hand empties.
-  const [heldAtMount, setHeldAtMount] = useState(player.hasHoleCards);
-  if (!player.hasHoleCards && heldAtMount) setHeldAtMount(false);
+  const dealFrom = { x: (69 - position.xPct) + "cqw", y: `calc(${30 - position.yPct}cqh + 60px)` };
   const folded = player.handStatus === "folded";
   const allIn = player.handStatus === "all-in";
   const sittingOut = player.sittingOut || player.handStatus === "sitting-out" || !player.hasBoughtIn;
@@ -88,7 +85,6 @@ export function PlayerSeat({
       }}
     >
       <div className="seat-panel relative flex flex-col items-center">
-        <PlayerStatus label={statusLabel} statusKey={statusKey} />
 
         {/* Small card backs (or revealed showdown cards) peeking behind the
             avatar. Face-down they overlap like a held hand; turned over at
@@ -100,23 +96,23 @@ export function PlayerSeat({
             that normal flow; full hand names belong to the bottom summary. */}
         {(showCardBacks || showRevealedCards) && (
           <div className={cn("opponent-cards", showRevealedCards && "opponent-cards-revealed")} data-testid="opponent-cards">
-            <div className="flex gap-0.5">
-              <PlayingCard
-                card={showRevealedCards ? player.holeCards[0] : undefined}
-                faceDown={!showRevealedCards}
-                size="sm"
-                instant={heldAtMount}
-                rotationDeg={showRevealedCards ? -4 : -8}
-                className={showRevealedCards ? undefined : "-mr-2"}
-              />
-              <PlayingCard
-                card={showRevealedCards ? player.holeCards[1] : undefined}
-                faceDown={!showRevealedCards}
-                size="sm"
-                instant={heldAtMount}
-                rotationDeg={showRevealedCards ? 4 : 8}
-                className={showRevealedCards ? undefined : "-ml-2"}
-              />
+            <div key={dealKey} className="flex gap-0.5">
+              {[0, 1].map(i => {
+                const card = showRevealedCards ? player.holeCards[i] : undefined;
+                const winner = highlightCards.some(c => c.rank === card?.rank && c.suit === card.suit);
+                return <PlayingCard
+                  key={i}
+                  card={card}
+                  faceDown={!showRevealedCards}
+                  size="sm"
+                  instant={!dealing}
+                  dealFrom={dealFrom}
+                  dealDelayMs={(player.seat ?? 0) * 26 + i * 210}
+                  revealDelayMs={i * 90}
+                  rotationDeg={(i ? 1 : -1) * (showRevealedCards ? 4 : 8)}
+                  className={cn(!showRevealedCards && (i ? "-ml-2" : "-mr-2"), winner && "card-winning")}
+                />;
+              })}
             </div>
             {showRevealedCards && <RunResultTags result={runResult ?? null} isRunItTwice={Boolean(isRunItTwice)} />}
           </div>
@@ -133,7 +129,7 @@ export function PlayerSeat({
               />
             </div>
           )}
-          <PlayerAvatar name={player.displayName} size="table" dimmed={folded || sittingOut} />
+          <PlayerAvatar name={player.displayName} size="table" illustrated dimmed={folded || sittingOut} />
 
           {badge && (
             <span
@@ -177,7 +173,7 @@ export function PlayerSeat({
         )}
 
         {player.currentBet > 0 && (
-          <ChipStack amount={player.currentBet} variant="bet" className="seat-bet animate-chip-pop" />
+          <ChipStack amount={player.currentBet} variant="bet" className="seat-bet" />
         )}
       </div>
       {canHostRemove && (

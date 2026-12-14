@@ -1,4 +1,4 @@
-import { test, expect, devices, type Browser, type Page } from "@playwright/test";
+import { test, expect, devices, type Browser, type Page } from "./fixtures";
 import { approveLatestRequest, createRoom, goAllIn, requestBuyIn } from "./helpers";
 
 /**
@@ -347,10 +347,13 @@ test.describe("on a phone", () => {
     await host.getByTestId("room-code").click(); // "Room code … copied" (or spelled out, without clipboard access)
     const toast = host.locator("[data-sonner-toast]").first();
     await expect(toast).toBeVisible();
-    await host.waitForTimeout(500); // let it finish sliding in
-    const box = (await toast.boundingBox())!;
     const header = (await host.locator(".room-header").boundingBox())!;
-    expect(box.y, "toast overlaps the header").toBeGreaterThanOrEqual(header.y + header.height);
+    // It slides in from above; on a busy machine that can take a while to
+    // start, so judge where it comes to rest, not where it is mid-slide.
+    await expect
+      .poll(async () => (await toast.boundingBox())!.y, { message: "toast overlaps the header" })
+      .toBeGreaterThanOrEqual(header.y + header.height);
+    const box = (await toast.boundingBox())!;
     for (const name of ["Open players and history", "Open chat"]) {
       const button = (await host.getByRole("button", { name }).boundingBox())!;
       const overlapsX = box.x < button.x + button.width && box.x + box.width > button.x;

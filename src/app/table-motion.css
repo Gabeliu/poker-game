@@ -1,0 +1,186 @@
+/* Felt • ink, paper and screen-printed cloth. All coordinates stay inside
+   the existing table container, including on the tall phone layout. */
+.game-client, .table-stage {
+  --ink: #091e21;
+  --paper: #fff9e7;
+  --room-gold: #c4ec89;
+  --suit-red: #e63849;
+  --suit-black: #162337;
+}
+.table-stage {
+  background: radial-gradient(ellipse at center, #23463f, transparent 72%),
+    radial-gradient(#c8fae50a .9px, transparent 1px) 0 0 / 7px 7px, #0d1a1c;
+}
+.poker-table > .table-dome-rim {
+  background: #21383c;
+  border: 3px solid #091819;
+  box-shadow: inset 0 3px #45605d, inset 0 -4px #14292b, 0 7px #102426, 0 10px #071317, 0 24px 35px #020c1075;
+}
+.table-dome-rim::after { border: 2px dashed #9bc4ad59; inset: 6px; box-shadow: none; }
+.poker-table > .table-dome-surface {
+  background: repeating-linear-gradient(35deg, #ffffff04 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 49% 46%, #287d63, #166451 58%, #0b453b);
+  box-shadow: 0 0 0 3px #0a2020, inset 0 7px 15px #0622248c, inset 0 0 0 4px #0c4239;
+}
+.table-dome-surface::after { border-color: #dcffbf49; inset: 13px; }
+.felt-print {
+  pointer-events: none; position: absolute; inset: 0; border-radius: inherit;
+  background: url("/felt-grain.svg") center / 100% 100%;
+}
+.felt-print i {
+  position: absolute; left: 28%; top: 25%; width: 12px; height: 16px; background: #deffd1;
+  clip-path: polygon(50% 0, 64% 38%, 100% 50%, 64% 62%, 50% 100%, 36% 62%, 0 50%, 36% 38%);
+  opacity: .25; animation: thread 7s ease-in-out infinite;
+}
+.felt-print i:nth-child(2) { left: 70%; top: 69%; animation-delay: -3s; }
+.felt-print i:nth-child(3) { left: 74%; top: 38%; animation-delay: -5s; width: 7px; height: 10px; }
+@keyframes thread {
+  0%, 66%, 100% { transform: scale(.6); opacity: .14; }
+  80% { transform: rotate(90deg) scale(1.08); opacity: .56; }
+}
+.table-lobby h1 {
+  font-family: var(--font-display), Georgia, serif; font-weight: 700; font-style: italic;
+  color: var(--paper); text-shadow: 0 3px var(--ink);
+}
+.table-lobby h1 { line-height: 1.2; padding: 0 .18em .1em; }
+.table-lobby :is(.room-eyebrow, .lobby-hint, .table-stakes, .seated-count) { color: #dcf4d8; }
+.poker-table .empty-seat-recessive {
+  background: transparent; border-color: transparent; box-shadow: none; opacity: .52 !important;
+}
+.empty-seat-recessive .empty-avatar { background: #0a292b; color: #e2f7dd; border: 1px dashed #c7ecda91; }
+.empty-seat-recessive .empty-label {
+  color: #edffe4; background: #0a282c; padding: 2px 7px; border-radius: 8px;
+  opacity: 0; transition: opacity .15s;
+}
+.empty-seat-recessive:is(:hover,:focus-visible), .empty-seat-recessive:is(:hover,:focus-visible) .empty-label { opacity: 1 !important; }
+@media (hover: none) { button.empty-seat-recessive .empty-label { opacity: .95; } }
+.poker-table .community-board { background: transparent; }
+.poker-table .card-placeholder { border: 2px dashed #d1fed035; background: #0a362f38; }
+.poker-table .pot-display { filter: none; }
+.poker-table .pot-display > span:first-child { font-weight: 850; color: #b9e6c5; letter-spacing: .24em; }
+.pot-count { font-weight: 900; color: var(--paper); letter-spacing: -.04em; text-shadow: 0 3px var(--ink); }
+.pot-count .pot-chips { padding-right: 3px; }
+.pot-chips .physical-chip { transform: rotate(-14deg) scaleY(.86); }
+.poker-table .physical-chip { box-shadow: 0 0 0 1.5px var(--ink), 0 4px var(--ink), 0 6px 5px #001c2080; }
+.poker-table .physical-chip::after { background: none; box-shadow: inset 0 1px #fff8; }
+.poker-table .dealer-puck { background: #fff4d6; border-color: var(--ink); box-shadow: 0 2px var(--ink); color: var(--ink); }
+.poker-table .blind-puck { background: #20363b; border-color: #b4cabb; color: white; }
+.poker-table .seat-panel, .poker-table .self-seat {
+  background: #172b30; border: 2px solid #395257; color: var(--paper);
+  box-shadow: inset 0 2px #ffffff0a, 0 0 0 2px #08191b, 0 5px #08191b, 0 9px 12px #0319184d;
+}
+.poker-table :is(.seat-panel > span, .self-name) { font-weight: 750; }
+.poker-table :is(.self-identity, .seat-panel) span:has(> .chip-mini-stack:not(.chip-mini-stack-bet)) { color: #cae3da; }
+.poker-table .seat-active .seat-panel, .poker-table .self-seat.seat-active {
+  border-color: var(--accent-lime); background: #223d37;
+  box-shadow: inset 0 2px #ffffff10, 0 0 0 2px var(--ink), 0 5px #70983e, 0 8px var(--ink);
+}
+.poker-table .seat-winner .seat-panel, .poker-table .self-seat.seat-winner {
+  border-color: #9bf4cf; background: #174641;
+  box-shadow: 0 0 0 2px var(--ink), 0 5px #429f86, 0 8px var(--ink);
+}
+.seat-creature {
+  position: relative; flex-shrink: 0; background: #102025; border-radius: 50%;
+  box-shadow: 0 0 0 2px #0c1c20 !important;
+}
+.seat-creature svg { position: absolute; width: 118%; height: 118%; left: -9%; bottom: -4%; overflow: visible; transform-origin: 50% 90%; }
+.seat-creature .eyes { transform-origin: 50% 55%; animation: blink 5.6s infinite; }
+.seat-creature .happy, .seat-winner .eyes { display: none; }
+.seat-winner .happy { display: block; }
+.seat-active .seat-creature svg { transform: rotate(-8deg); animation: perky .44s ease-out; }
+@keyframes blink { 0%, 92%, 98%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.04); } }
+@keyframes perky {
+  15% { transform: scale(1.14,.8); }
+  50% { transform: translateY(-5px) scale(.92,1.1) rotate(-14deg); }
+  78% { transform: scale(1.06,.94) rotate(-5deg); }
+}
+.game-client .winner-summary { background: #132529; box-shadow: 0 4px #061516; border-color: #396259; backdrop-filter: none; }
+.game-client .poker-action {
+  background: var(--key-color); color: #10252a; border: 0; font-weight: 850;
+  box-shadow: inset 0 2px #ffffff42, 0 4px var(--key-base), 0 6px #040d10;
+  transition: transform .18s cubic-bezier(.18,1.6,.3,1), box-shadow .1s;
+}
+.poker-action-positive { --key-color: var(--accent-lime); --key-base: #749537; }
+.poker-action-neutral { --key-color: #bbdfef; --key-base: #648b9e; }
+.poker-action-danger { --key-color: #ff9585; --key-base: #a94f51; }
+@media (hover:hover) {
+  .game-client .poker-action:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
+}
+.game-client .poker-action:active:not(:disabled) {
+  transform: scale(1.035,.92); translate: 0 4px; box-shadow: 0 2px #040d10; transition-duration: 55ms;
+}
+.game-client .bet-controls {
+  background: #15292c; border-color: #395257; box-shadow: 0 4px #061517;
+  transform-origin: bottom; animation: open-tray 215ms ease-out backwards;
+}
+.bet-controls [data-testid=betcontrols-confirm] { box-shadow: 0 3px #648133; }
+.bet-controls[data-shove=true] :is([data-testid=betcontrols-confirm], [data-testid=betcontrols-allin-preset]) {
+  color: #112329; background: #ffac83; font-weight: 800; box-shadow: 0 3px #a6534c;
+}
+.bet-controls[data-shove=true] [data-testid=betcontrols-confirm] { animation: knock .31s ease-out; }
+@keyframes open-tray {
+  0% { transform: translateY(24px) rotate(-1deg) scaleY(.78); }
+  70% { transform: translateY(-2px) scaleY(1.015); }
+}
+
+/* Each card has an independent travel, hinge, and interaction transform. */
+.card-indexed > span { font-weight: 900; letter-spacing: -.06em; }
+.card-indexed small { display: block; font-size: .74em; line-height: .95; text-align: center; }
+.card-indexed > span:first-child { top: 5%; left: 7%; }
+.card-indexed > span:last-child { bottom: 5%; right: 7%; }
+.card-art { position: absolute; width: 54%; left: 23%; top: 50%; transform: translateY(-50%); }
+.card-art[data-court=true] { width: 62%; left: 19%; }
+.card-3d .card-face-reveal {
+  background: #fff9e9; box-shadow: inset 0 -2px #e6dac0, 0 1px 0 #d2c7ac;
+}
+.poker-table .card-3d { box-shadow: none; }
+/* Keep the edge on the moving plane. Painting on the perspective parent
+   leaves a full-size empty rectangle behind the card at 90 degrees. */
+.poker-table .card-3d > :is(.card-flipper, .card-back) {
+  box-shadow: 0 0 0 1.6px var(--ink), 0 4px var(--ink), 0 7px 8px #03131752;
+}
+.poker-table .card-back, .muck i {
+  background: repeating-linear-gradient(45deg,#ffffff13 0 1px,transparent 1px 5px),
+    repeating-linear-gradient(-45deg,#ffffff1c 0 1px,transparent 1px 5px), #255b68;
+  border-color: #fff0ce; box-shadow: inset 0 0 0 1px var(--ink); padding: 2px;
+}
+.card-back-brand { width: 90%; background: #122f3a; border-radius: 50%; color: #cdf778; padding: 10%; }
+.table-deck .card-back { border-width: 1px; padding: 0; }
+.held-cards .card-3d { transition: translate .25s cubic-bezier(.17,1.65,.35,1), rotate .24s, opacity .24s; }
+.held-cards[data-folded=true] .card-3d { opacity: .32; translate: 0 8%; rotate: 5deg; }
+@media (hover:hover) {
+  .held-cards[data-folded=false] .card-3d:hover { translate: 0 -10%; rotate: calc(var(--card-rot) * -.7); z-index: 2; }
+}
+.held-cards[data-folded=false] .card-3d:active { translate: 0 -6%; rotate: calc(var(--card-rot) * -1); }
+.poker-table .card-3d.card-winning > .card-flipper { box-shadow: 0 0 0 3px #c4fb66, 0 0 0 5px #103631, 0 6px #103631; }
+.poker-table .opponent-cards .card-winning > .card-flipper { box-shadow: 0 0 0 2px #c4fb66, 0 4px #103631; }
+.animate-deal-in { animation: deal-in 382ms cubic-bezier(.22,.64,.3,1) backwards; }
+@keyframes deal-in {
+  0% { opacity: 0; transform: translate3d(var(--deal-from-x,0),var(--deal-from-y,-40px),0) rotate(-35deg) scale(.48); }
+  9% { opacity: 1; }
+  66% { transform: translate3d(-4%,3%,0) rotate(calc(var(--card-rot) + 6deg)) scale(1.04,.97); }
+  85% { transform: translate3d(1%,-2%,0) rotate(calc(var(--card-rot) - 2deg)); }
+  100% { transform: rotate(var(--card-rot)); }
+}
+@keyframes card-flip {
+  0% { transform: rotateY(180deg); }
+  16% { transform: translateY(-3%) rotateY(194deg); }
+  45% { transform: translateY(-9%) rotateY(82deg) rotateZ(-6deg) scale(1.1); }
+  73% { transform: translateY(2%) rotateY(-12deg) scale(1.04,.95); }
+  91% { transform: translateY(-1%) rotateY(4deg); }
+  100% { transform: none; }
+}
+.animate-deck-deal { animation: riffle 240ms ease-out 2; }
+@keyframes riffle {
+  35% { transform: translate(4px,-4px) rotate(14deg); }
+  70% { transform: translate(-4px,2px) rotate(-6deg); }
+}
+@media (max-width:767px) {
+  .felt-print { background-size: 155% 100%; }
+  .table-dome-rim::after { inset: 3px; border-width: 1px; }
+  .poker-table .card-3d.card-winning > .card-flipper { box-shadow: 0 0 0 1.5px #c4fb66, 0 3px var(--ink); }
+  .poker-table .card-back { padding: 0; }
+  .poker-table .pot-chips { width: 46px; padding-right: 0; }
+  .table-board-content > .community-board > div { width: clamp(30px, 10.8cqw, 44px); height: clamp(44px, 15.7cqw, 64px); font-size: clamp(12px, 3.9cqw, 15px); }
+  .card-indexed > span { font-size: .92em; }
+}

@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Page } from "./fixtures";
 import { approveLatestRequest, createRoom, joinRoom, requestBuyIn } from "./helpers";
 
 async function twoPlayersInHand(browser: Browser) {

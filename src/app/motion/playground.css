@@ -1,0 +1,49 @@
+.motion-lab {
+  height: 100dvh; min-height: 650px; display: flex; flex-direction: column;
+  background: #0c171a; color: #fff8e5; font-size: 14px;
+}
+.motion-lab :is(header, nav, footer) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 4vw; }
+.motion-lab header { justify-content: space-between; }
+.motion-lab :is(h1, .replay) { display: flex; gap: 10px; align-items: center; }
+.motion-lab h1 { font: italic 700 24px var(--font-display), serif; }
+.motion-lab h1 svg { color: var(--accent-lime); }
+.motion-lab nav { padding-top: 0; justify-content: center; }
+.motion-lab :is(nav button, .replay, select) { font-weight: 720; padding: 8px 14px; border-radius: 10px; background: #213a3d; color: #fff8e5; }
+.motion-lab nav [aria-pressed=true] { color: #153239; background: #90eed5; }
+.motion-lab .replay { color: #122324; background: var(--accent-lime); box-shadow: 0 3px #739244; }
+.motion-lab .table-stage { min-height: 435px; }
+.motion-lab footer { justify-content: center; gap: 16px; padding-block: 20px; }
+.motion-lab label { display: grid; gap: 6px; color: #aed2c2; font-size: 13px; }
+.motion-lab input { accent-color: var(--accent-lime); height: 35px; }
+@media (max-width: 640px) {
+  .motion-lab nav button { font-size: 12px; padding: 6px 10px; }
+  .motion-lab footer { display: grid; grid-template-columns: 1fr 1fr; }
+  .motion-lab select { min-width: 0; }
+}
+
+/* Alternative study. A flatter throw, lengthwise hinge and sliding stamp. */
+.motion-lab[data-variant=Glide] .animate-deal-in { animation-name: glide; animation-duration: .48s; }
+.motion-lab[data-variant=Glide] .card-flipper:not(.card-flipper-static) { animation-name: peel; }
+.motion-lab[data-variant=Glide] .chip-path .physical-chip { animation-name: skid; }
+.motion-lab[data-variant=Glide] :is(.callout, .payout, .hand-stamp) { animation-name: swipe; }
+@keyframes glide {
+  0% { transform: translate3d(var(--deal-from-x),var(--deal-from-y),0) scale(.5); }
+  76% { transform: translateX(-6px) rotate(-6deg); }
+  100% { transform: rotate(var(--card-rot)); }
+}
+@keyframes peel {
+  0% { transform: rotateX(180deg); }
+  45% { transform: translateY(-12px) rotateX(90deg); }
+  100% { transform: none; }
+}
+@keyframes skid {
+  0% { transform: scaleY(.8); }
+  55% { transform: translateX(var(--fan)) scaleY(.72) rotate(175deg); }
+  100% { transform: scaleY(.8) rotate(270deg); }
+}
+@keyframes swipe {
+  0% { transform: translateX(-46px) skewX(-23deg); opacity: 0; }
+  19% { transform: translateX(5px) skewX(6deg); opacity: 1; }
+  32%, 81% { transform: none; opacity: 1; }
+  100% { transform: translateX(46px) skewX(-23deg); opacity: 0; }
+}

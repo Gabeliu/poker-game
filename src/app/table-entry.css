@@ -1,0 +1,169 @@
+/* Shared by the title menu and the direct invite route. */
+.opening, .opening-dialog {
+  --ink: #0c1113;
+  --paper: #fff5de;
+  --acid: #c4f450;
+  --punch: #ff493b;
+  color: var(--paper);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+.opening-action {
+  --depth: #779d2f;
+  display: flex;
+  align-items: center;
+  gap: .46em;
+  background: var(--acid);
+  color: var(--ink);
+  box-shadow: 0 .2em var(--depth);
+  padding: 0 .83em;
+  min-height: 2.19em;
+  font-size: clamp(21px, min(2.22cqw, 3.46cqh), 36px);
+  letter-spacing: -.04em;
+  font-weight: 950;
+  transform: skewX(-10deg);
+  text-transform: uppercase;
+  transition: transform .24s cubic-bezier(.16,1.66,.37,1), box-shadow .12s;
+}
+.opening-action > svg { width: .95em; height: .95em; transform: skewX(10deg); }
+.opening-action > svg:last-child {
+  margin-left: auto;
+  stroke-width: 2.7;
+  transition: transform .22s cubic-bezier(.14,1.8,.32,1);
+}
+.opening-join {
+  --depth: #b8a684;
+  margin-inline: -4% 4%;
+  background: var(--paper);
+}
+@media (hover: hover) {
+  .opening-action:enabled:hover {
+    transform: skewX(-10deg) translate(2%, -4%) rotate(-1deg);
+    box-shadow: -.07em .28em var(--depth);
+  }
+  .opening-action:hover > svg:last-child { transform: skewX(10deg) translateX(24%) rotate(-24deg); }
+}
+.opening-action:enabled:active {
+  transform: skewX(-10deg) translateY(.16em) scaleY(.97);
+  transition-duration: 45ms;
+  box-shadow: 0 .04em var(--depth);
+}
+.opening-action:disabled { background: #b8b8a8; --depth: #817f72; cursor: default; }
+/* A paper slip on the same ink as the buttons. */
+body:has(.opening-dialog) [data-slot="dialog-overlay"] { background: #050909ce; backdrop-filter: none; }
+.opening-dialog[data-slot="dialog-content"], .opening-dialog.entry-slip {
+  background: linear-gradient(#fff5decc, #fff5decc), var(--paper) url("/hero/ink.svg");
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: -6px 8px var(--punch), -9px 11px var(--ink);
+  border-radius: 2px;
+  max-width: min(424px, calc(100vw - 40px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: clamp(20px, 4vw, 30px);
+  gap: 14px;
+}
+.opening-dialog [data-slot="dialog-title"], .entry-slip h1 {
+  font: 950 clamp(24px, 6vw, 32px)/1 var(--font-geist-sans);
+  text-transform: uppercase;
+  letter-spacing: -.055em;
+  transform: skew(-9deg);
+}
+.opening-dialog [data-slot="dialog-close"] { top: 12px; right: 12px; color: var(--ink); }
+.opening-dialog [data-slot="dialog-close"]:hover { color: var(--paper); background: var(--ink); }
+.opening-dialog p:not([role="alert"]) { color: #45413c; font-size: 14px; line-height: 1.45; }
+.opening-dialog form { display: grid; gap: 16px; margin-top: 3px; }
+.opening-dialog label { font-weight: 780; }
+.opening-dialog input {
+  padding: 6px 10px;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 550;
+  border-radius: 1px;
+  border: 2px solid var(--ink);
+  background: #fffcf4;
+  box-shadow: none;
+}
+.opening-dialog input::placeholder { color: #686764; }
+.opening-dialog input:focus { box-shadow: -3px 3px var(--ink); }
+.opening-dialog input[aria-invalid="true"] { border-color: #ae1910; }
+.opening-dialog [role="alert"] { color: #a1130b; }
+.opening-dialog .opening-action { font-size: 21px; margin: 4px 6px 9px; border: 2px solid var(--ink); --depth: var(--ink); }
+.opening-dialog button:focus-visible { outline-color: var(--ink); }
+
+.invite-entry {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 28px 0;
+  background: linear-gradient(#0c1113bb, #0c1113bb), #0c1113 url("/hero/ink.svg");
+}
+.invite-entry::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle, #1b17208a 1.2px, transparent 1.5px) 0 0 / 6px 6px, #ff493b;
+  clip-path: polygon(100% 0, 100% 100%, 22% 100%, 66% 62%, 55% 66%, 94% 18%, 84% 22%);
+}
+.opening-dialog.entry-slip {
+  --accent-lime: #315009;
+  --text-primary: var(--ink);
+  --text-secondary: #45413c;
+  --danger: #a1130b;
+  width: 100%;
+  max-height: none;
+  overflow-wrap: anywhere;
+}
+.entry-slip .opening-action { width: calc(100% - 12px); justify-content: center; }
+.entry-slip button { min-height: 44px; }
+.entry-slip button[data-testid="seat-claim-request"] {
+  height: auto;
+  white-space: normal;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  color: var(--ink);
+  background: var(--acid);
+}
+.entry-slip [data-testid="seat-claim-pending"] { background: #0001; }
+@media (max-height: 500px) {
+  .invite-entry .table-wordmark { display: none; }
+}
+
+/* Lives in the root layout. No pointer capture, route timer or replay
+   when a player refreshes a hand. Only the title menu starts the swipe. */
+#deal-through {
+  visibility: hidden;
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  inset: 0 -40vw;
+  background: #ff493b;
+  clip-path: polygon(22% 0, 100% 0, 84% 37%, 94% 29%, 75% 100%, 0 100%, 16% 46%, 6% 53%);
+}
+#deal-through::before, #deal-through::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+#deal-through::before {
+  background: url("/hero/ink.svg"), #0c1113;
+  clip-path: polygon(26% 0, 95% 0, 72% 100%, 6% 100%);
+}
+#deal-through::after {
+  background: url("/hero/hand-ace.webp") center 10vh / auto 118vh no-repeat;
+  filter: grayscale(1) sepia(.22) contrast(1.25);
+  transform: rotate(-11deg);
+}
+.table-wordmark {
+  background: url("/hero/wordmark.svg") center / contain no-repeat;
+  width: 150px;
+  aspect-ratio: 5/3;
+  rotate: -5deg;
+}
+.room-header .table-wordmark { width: 76px; }

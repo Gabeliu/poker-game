@@ -131,6 +131,14 @@ export function useBoardFit(
       const tableScale = parseFloat(getComputedStyle(table).getPropertyValue("--table-scale")) || 1;
       board.style.setProperty("--board-pad-top", `${Math.max(0, Math.round(padTop / tableScale))}px`);
       board.style.setProperty("--board-pad-bottom", `${Math.max(0, Math.round(padBottom / tableScale))}px`);
+      // Flights use the fitted pot's actual centre, even with an occupied
+      // top seat or two boards. Read layout here only, never per frame.
+      const pot = content?.querySelector(".pot-chips")?.getBoundingClientRect();
+      if (pot) {
+        const tableBox = table.getBoundingClientRect();
+        table.style.setProperty("--pot-x", `${(pot.left + pot.width / 2 - tableBox.left) / tableScale}px`);
+        table.style.setProperty("--pot-y", `${(pot.top + pot.height / 2 - tableBox.top) / tableScale}px`);
+      }
     };
     measure();
     const observer = new ResizeObserver(measure);

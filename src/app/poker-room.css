@@ -10,15 +10,14 @@ button { transition: background-color 180ms, border-color 180ms, box-shadow 180m
 button:not(:disabled) { cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 4px; }
 button:active:not(:disabled) { translate: 0 1px; }
-.room-primary, [data-testid="create-table-trigger"] { background: var(--accent-lime); color: var(--accent-lime-foreground); box-shadow: 0 4px 0 #36511c, 0 8px 28px #a3df381c; }
-.room-primary:hover, [data-testid="create-table-trigger"]:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #36511c, 0 12px 32px #a3df3830; }
+.room-primary { background: var(--accent-lime); color: var(--accent-lime-foreground); box-shadow: 0 4px 0 #36511c, 0 8px 28px #a3df381c; }
+.room-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #36511c, 0 12px 32px #a3df3830; }
 
 .game-page { padding: 12px; min-height: 100dvh; }
 .game-client { display: flex; flex-direction: column; position: relative; width: 100%; height: calc(100dvh - 24px); min-height: 560px; overflow: hidden; border: 1px solid var(--room-border); border-radius: 20px; background: var(--surface-app); box-shadow: 0 32px 90px #0008; }
 .room-header { min-height: 76px; border-bottom: 1px solid var(--room-border); background: linear-gradient(180deg, #151c17aa, #0c100ecc); padding-inline: 24px; z-index: 35; }
 .room-header > div:first-child { flex: 0 0 190px; }
 .room-header > div:first-child svg { width: 25px; height: 25px; }
-.room-header > div:first-child span { font-size: 22px; letter-spacing: -1px; }
 .room-title { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 340px; min-width: 0; text-align: center; }
 .room-title > p:first-child { font-size: 16px; font-weight: 600; }
 .room-title > p:last-child { margin-top: 4px; letter-spacing: .08em; }
@@ -64,21 +63,16 @@ button:active:not(:disabled) { translate: 0 1px; }
 .poker-table { position: relative; width: min(calc(100cqw - 112px), calc((100cqh - 75px) * 1.8)); aspect-ratio: 1.8; container-type: size; }
 .poker-table > .table-dome-rim { inset: 7% 0; border-radius: 46%; }
 .poker-table > .table-dome-surface { inset: 11% 3%; border-radius: 46%; }
-.table-dome-rim { border: 1px solid #ffffff1c; box-shadow: 0 10px 0 #060907, 0 13px 0 #242e2580, 0 32px 50px #000b, 0 40px 90px #2d895321, inset 0 2px 3px #c0d0bd22, inset 0 -6px 10px #000c; }
 .table-dome-rim::after { content: ""; position: absolute; inset: 9px; border: 1px dashed #ffffff12; border-radius: inherit; pointer-events: none; }
-.table-dome-surface { background: radial-gradient(ellipse at 46% 30%, #20745545, transparent 65%), repeating-linear-gradient(25deg, #ffffff03 0 1px, transparent 1px 3px), repeating-linear-gradient(115deg, #00000009 0 1px, transparent 1px 3px), radial-gradient(ellipse, var(--table-surface-a), var(--table-surface-b)); box-shadow: inset 0 0 0 1px #739d7345, inset 0 0 0 5px #00000016, inset 0 6px 22px #0009, inset 0 0 70px #0006; }
 .table-dome-surface::after { content: ""; pointer-events: none; position: absolute; inset: 15px; border: 1px solid #aecb9830; border-radius: inherit; }
 .table-board { position: absolute; inset: 10% 0 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; z-index: 2; }
-.table-watermark { pointer-events: none; position: absolute; left: 50%; top: 15%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; opacity: .4; filter: drop-shadow(0 1px 0 #0008); }
-.table-watermark span { font-size: 18px; letter-spacing: .32em; }
-.table-watermark svg { width: 18px; height: 18px; }
 .table-lobby { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 65%; text-align: center; }
 .room-eyebrow { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #a1b9a6; }
 .table-lobby h1 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 3.5cqw, 34px); font-weight: 650; letter-spacing: -.04em; }
 .table-stakes { font-size: 20px; font-weight: 500; color: #ddd5b7; font-variant-numeric: tabular-nums; }
 .table-stakes span { color: #96a590; padding-inline: 6px; }
 .seated-count { display: flex; align-items: center; gap: 6px; color: #c0cec2; font-size: 11px; margin-block: 9px 3px; }
-.seated-count > span, .landing-header-note > span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-lime); box-shadow: 0 0 10px #b3ee4940; }
+.seated-count > span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-lime); box-shadow: 0 0 10px #b3ee4940; }
 .table-invite { background: #071e1580; border: 1px solid #bdde9d35; color: #e1ebd7; font-size: 12px; height: 36px; padding-inline: 20px; }
 .lobby-hint { color: #9caf9f; font-size: 10px; }
 .community-board { border-radius: 14px; padding: 10px; background: #00190a16; position: relative; }
@@ -110,13 +104,9 @@ button:active:not(:disabled) { translate: 0 1px; }
 .table-board-dual .dual-board .community-board { transform: scale(.62); }
 .self-seat-dual-board { top: 92%; }
 .self-seat-dual-board .self-cards [role="img"] { width: clamp(38px, 6cqw, 58px); height: clamp(54px, 8.5cqw, 82px); font-size: clamp(11px, 1.75cqw, 17px); }
-.card-winning { box-shadow: 0 0 0 2px var(--room-gold), 0 0 14px #d9c08255; border-radius: inherit; }
-.seat-loser .seat-panel, .self-seat.seat-loser { opacity: .55; filter: saturate(.65); transition: opacity 300ms, filter 300ms; }
+.seat-loser .seat-panel, .self-seat.seat-loser { opacity: .76; transition: opacity 300ms; }
 .card-placeholder { background: #061b140b; }
 .card-back { border: 3px solid #c5ccae; background: repeating-linear-gradient(45deg, transparent 0 5px, #c6df9940 5px 6px, transparent 6px 11px), repeating-linear-gradient(-45deg, #153f2a 0 5px, #c6df9925 5px 6px, #153f2a 6px 11px); padding: 3px; box-shadow: inset 0 0 8px #0009; }
-.card-back-brand { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 80%; aspect-ratio: 1; border-radius: 50%; background: #102b1d; color: #c9ddac; border: 1px solid #b2cf8970; }
-.card-back-brand span { font-size: 1.6em; }
-.card-back-brand small { font-size: .42em; letter-spacing: .15em; }
 .physical-chip { box-shadow: 0 2px 0 #182019, 0 4px 0 color-mix(in srgb, var(--chip-color), #000 60%), 0 6px 8px #0006, inset 0 1px 1px #fffa; }
 .chip-mini-stack { display: inline-flex; position: relative; flex-shrink: 0; margin-right: 3px; }
 .pot-chips { position: relative; display: flex; align-items: end; padding-right: 9px; }
@@ -145,10 +135,6 @@ button:active:not(:disabled) { translate: 0 1px; }
 .seat-panel > .relative > div:not(.absolute) { height: 34px; width: 34px; font-size: 12px; }
 .seat-panel > span { font-size: 12px; max-width: 100%; }
 .seat-panel > .chip-mini-stack { font-size: 12px; }
-.seat-active .seat-panel, .self-seat.seat-active { border-color: var(--accent-lime); box-shadow: 0 0 0 1px #ade74a33, 0 0 26px #b5ea4822, 0 10px 30px #000a; }
-.seat-active .seat-panel > .relative { animation: seat-arrive 240ms ease-out; }
-.seat-winner .seat-panel, .self-seat.seat-winner { border-color: var(--room-gold); animation: winner-pulse 1.6s ease-out; }
-.seat-winner .opponent-cards, .self-seat.seat-winner .self-cards { filter: drop-shadow(0 0 9px #d9c08280); }
 .seat-folded .seat-panel { opacity: .6; }
 /* A column: the two cards, then (only at a run-it-twice showdown) the
    compact R1/R2 tags right below them — kept out of the seat panel's own
@@ -162,10 +148,7 @@ button:active:not(:disabled) { translate: 0 1px; }
 .run-tag { font-size: 8px; font-weight: 700; letter-spacing: .05em; padding: 1px 5px; border-radius: 5px; background: #12241a; border: 1px solid #2c4432cc; color: #93a795; text-transform: uppercase; line-height: 1.4; }
 .run-tag-won { color: var(--accent-lime-foreground); background: var(--accent-lime); border-color: transparent; box-shadow: 0 0 8px #b5ea4855; }
 .seat-bet { position: absolute; z-index: 2; top: calc(100% + 9px); white-space: nowrap; }
-/* Explicit stacking so the status pill (z-index: 20, in PlayerStatus.tsx)
-   always paints above card backs and the bet chip — both occupy the same
-   vertical band just above the seat panel, and without an explicit order
-   here the later-in-DOM card backs would win by default and hide the pill. */
+
 .player-seat[data-bet-edge="bottom"] .seat-bet { top: 40%; }
 .player-seat[data-bet-edge="bottom"][data-bet-side="left"] .seat-bet { left: calc(100% + 12px); }
 .player-seat[data-bet-edge="bottom"][data-bet-side="right"] .seat-bet { right: calc(100% + 12px); }
@@ -202,9 +185,6 @@ button:active:not(:disabled) { translate: 0 1px; }
 .action-area-my-turn { border-top-color: var(--accent-lime); box-shadow: 0 -8px 30px #b5ea4822, inset 0 1px 0 #ade74a55; }
 .action-dock { min-height: 60px; }
 .poker-action { min-width: 115px; height: 52px; text-transform: uppercase; letter-spacing: .04em; }
-.poker-action-danger { background: linear-gradient(#302422, #211a19); color: #d6aaa4; border: 1px solid #90534a55; box-shadow: 0 3px 0 #110e0d, 0 8px 20px #0006; }
-.poker-action-positive { background: linear-gradient(var(--accent-lime), #9bc73d); color: #1a2810; box-shadow: 0 3px 0 #3c5425, 0 8px 24px #a5dc371c; }
-.poker-action-neutral { background: linear-gradient(#29352c, #19211c); }
 .winner-summary { max-height: 150px; overflow-y: auto; border-color: #d0bb8940; scrollbar-width: thin; scrollbar-color: #d0bb8966 transparent; }
 /* A full table's worth of results: smaller cards and tighter rows, so most
    or all of them are on screen without scrolling. */
@@ -212,6 +192,11 @@ button:active:not(:disabled) { translate: 0 1px; }
 .winner-summary-compact > div { gap: 8px; font-size: 12px; }
 .winner-summary-compact [role="img"] { width: 28px; height: 40px; font-size: 10px; border-radius: 5px; }
 .winner-summary-compact p + p, .winner-summary-compact [data-testid="per-run-result"] { font-size: 11px; }
+/* A full table whose hand names run long ("Full House, Jacks full of 7s")
+   fits two results to a row, so eight of them take four rows. Where the
+   window is tall enough the table can give up that room (it scales to what
+   is left), and nobody has to scroll to see how everyone did. */
+@media (min-width: 768px) and (min-height: 860px) { .winner-summary-compact { max-height: 232px; } }
 /* The everyday top-up button under the stack: a real, finger-sized button
    in the action colour — it used to be 10px grey text that players missed. */
 .buy-chips-button { height: 36px; padding-inline: 12px; gap: 5px; border: 1px solid #b5ea4855; border-radius: 10px; background: #b5ea4814; color: var(--accent-lime); font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -255,56 +240,7 @@ button:active:not(:disabled) { translate: 0 1px; }
 .chips-notice-pending { border-color: #ffffff1f; background: #ffffff08; }
 .chips-notice-pending strong { color: var(--text-primary); }
 .winner-summary > div > p > span:first-child { color: var(--room-gold); }
-.card-face-reveal { animation: card-reveal 220ms ease-out; backface-visibility: hidden; }
 
-.landing-page { background: #020605; font-family: var(--font-geist-sans); }
-.landing-page h1, .landing-page h2 { font-family: var(--font-display); }
-.landing-page header { width: 100%; max-width: 1400px; margin-inline: auto; padding-top: 28px; }
-.landing-page header > div:first-child > span { font-size: 25px; }
-.landing-header-note { display: flex; align-items: center; gap: 8px; color: #91a395; font-size: 11px; }
-.landing-nav { display: none; }
-
-/* ---- Hero: text and table scene side by side on desktop, stacked on
-   mobile. Left-aligned rather than the centered-stack default so the
-   display serif has room to set at real size. ---- */
-
-@media (min-width: 1024px) {
-  .landing-nav { display: flex; gap: 28px; font-size: 13px; color: #9aab9c; }
-  .landing-nav a:hover { color: var(--text-primary); }
-}
-
-/* ---- How it works: a genuine sequence, so numbering earns its place —
-   plaques in the room's brass tone (not the lime CTA color) to keep the
-   accent hierarchy clear: lime is only ever an action. ---- */
-.how-section { position: relative; z-index: 1; padding: 56px 24px 8px; max-width: 1160px; width: 100%; margin-inline: auto; }
-.how-section h2 { font-size: clamp(24px, 3vw, 30px); font-weight: 600; color: var(--text-primary); margin-bottom: 28px; }
-.how-steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
-.how-steps::before { content: ""; position: absolute; top: 17px; left: 6%; right: 6%; height: 1px; background: linear-gradient(90deg, transparent, #d0bb8945, transparent); }
-.how-step { position: relative; display: flex; flex-direction: column; gap: 9px; padding-right: 18px; }
-.how-step-n { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #10150f; border: 1px solid #d0bb8955; color: var(--room-gold); font-family: var(--font-display); font-size: 15px; font-weight: 600; }
-.how-step-icon { display: none; }
-.how-step-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
-.how-step-body { font-size: 12.5px; line-height: 1.55; color: #8a9c8e; max-width: 210px; }
-
-/* ---- Feature grid: styled like cards dealt face-up on felt (cream
-   panels, a thin gold rule) rather than the generic SaaS rounded-card kit. ---- */
-.features-section { position: relative; z-index: 1; padding: 40px 24px 64px; max-width: 1160px; width: 100%; margin-inline: auto; }
-.features-section h2 { font-size: clamp(24px, 3vw, 30px); font-weight: 600; color: var(--text-primary); margin-bottom: 28px; }
-.features-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.feature-card { position: relative; padding: 22px 20px; border-radius: 14px; background: linear-gradient(165deg, #12241b, #0a1310 88%); border: 1px solid #d0bb891f; border-top: 2px solid #d0bb8950; }
-.feature-card-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: #d0bb8914; color: var(--room-gold); margin-bottom: 14px; }
-.feature-card h3 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
-.feature-card p { font-size: 12.5px; line-height: 1.6; color: #8a9c8e; }
-
-.cta-band { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 48px 24px 64px; text-align: center; border-top: 1px solid #d0bb891a; }
-.cta-band p { font-family: var(--font-display); font-size: clamp(20px, 2.6vw, 26px); font-weight: 600; color: var(--text-primary); }
-
-.landing-footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 22px 40px; background: #070a08; border-top: 1px solid #ffffff08; color: #7f9182; font-size: 12px; }
-.landing-footer-brand { display: flex; align-items: center; gap: 7px; font-weight: 600; color: #b7c6ba; }
-.landing-footer-disclaimer { color: #5f6f61; }
-
-@keyframes seat-arrive { from { transform: scale(.92); } to { transform: scale(1); } }
-@keyframes card-reveal { from { transform: perspective(600px) rotateY(65deg); } to { transform: perspective(600px) rotateY(0); } }
 /* Short desktop windows (a laptop with the browser's toolbars takes a 768px
    screen down to about 650): the action bar gives height back to the table.
    Everything in it stays, just closer together — the raise panel sets its
@@ -339,9 +275,6 @@ button:active:not(:disabled) { translate: 0 1px; }
 @media (max-width: 1200px) { .room-header > div:first-child { flex-basis: 95px; } .room-header { padding-inline: 15px; } .room-header > div:last-child { gap: 2px; } .poker-table { width: min(calc(100cqw - 72px), calc((100cqh - 60px) * 1.65)); aspect-ratio: 1.65; } .empty-seat, .seat-panel { width: 88px; } .table-lobby { gap: 4px; } .table-lobby .room-eyebrow:first-child { display: none; } .room-title { position: static; transform: none; flex: 1; text-align: left; padding-left: 12px; } .room-title-meta { justify-content: flex-start; } .poker-action { min-width: 84px; padding-inline: 12px; } }
 @media (min-width: 768px) and (max-width: 1050px) { .room-sidebar { display: none; } .game-client > div > .md\:hidden { display: flex; } .room-header > div:last-child > button span { display: none; } }
 @media (min-width: 640px) and (max-width: 1023px) {
-  .how-steps { grid-template-columns: repeat(3, 1fr); gap: 24px; }
-  .how-steps::before { display: none; }
-  .features-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 767px) {
   .game-page { padding: 0; }
@@ -358,9 +291,6 @@ button:active:not(:disabled) { translate: 0 1px; }
   .poker-table > .table-dome-rim { inset: 3% 0; border-radius: 44%; }
   .poker-table > .table-dome-surface { inset: 6% 4%; border-radius: 44%; }
   .table-board { inset: 20% 0 0; gap: 10px; }
-  .table-watermark { top: 19%; }
-  .table-watermark span { font-size: 12px; }
-  .table-watermark svg { width: 12px; }
   .table-deck { top: 19%; left: 73%; transform: scale(.8); }
   .table-lobby { max-width: 74%; gap: 5px; }
   .table-lobby h1 { font-size: 21px; }
@@ -370,9 +300,7 @@ button:active:not(:disabled) { translate: 0 1px; }
   .table-invite, .table-lobby .room-primary { font-size: 10px; height: 30px; padding-inline: 12px; }
   .lobby-hint { font-size: 8px; }
   .empty-seat, .seat-panel { width: 66px; min-height: 61px; border-radius: 11px; padding: 6px 3px; }
-  /* The shrunken 66x61 panel plus 29px-tall card backs leaves the pill's
-     default -24px offset almost no clearance — push it up further. */
-  .player-status-pill { top: -34px; font-size: 8px; padding: 0 5px; }
+
   .empty-avatar { width: 22px; height: 22px; }
   .empty-label { font-size: 8px; }
   .seat-panel > .relative > div:not(.absolute) { width: 25px; height: 25px; font-size: 9px; }
@@ -383,7 +311,6 @@ button:active:not(:disabled) { translate: 0 1px; }
      larger than the backs, and side by side rather than overlapped. */
   .opponent-cards-revealed [role="img"] { width: 24px; height: 34px; font-size: 9.5px; border-radius: 5px; }
   .opponent-cards .card-back { border-width: 1px; padding: 1px; }
-  .opponent-cards .card-back-brand small { display: none; }
   .seat-bet { padding: 1px 4px; top: calc(100% + 4px); font-size: 9px; }
   .player-seat[data-bet-edge="left"] .seat-bet { top: 5%; left: calc(100% + 3px); }
   .player-seat[data-bet-edge="right"] .seat-bet { top: 5%; right: calc(100% + 3px); }
@@ -433,43 +360,16 @@ button:active:not(:disabled) { translate: 0 1px; }
   .seat-claims { top: 92px; right: 10px; width: min(330px, calc(100% - 20px)); }
   /* 16px so focusing it doesn't make iOS zoom the whole page. */
   .seat-claim-custom { font-size: 16px; }
-  .landing-header-note { font-size: 9px; }
-  .landing-page header { padding: 20px; }
-  .how-section, .features-section { padding-inline: 20px; }
-  .how-steps { grid-template-columns: 1fr; gap: 18px; }
-  .how-steps::before { display: none; }
-  .how-step { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; row-gap: 3px; padding-right: 0; }
-  .how-step-n { grid-row: 1 / 3; }
-  .how-step-title { grid-column: 2; }
-  .how-step-body { grid-column: 2; max-width: none; }
-  .features-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .cta-band { padding: 40px 20px 48px; }
-  .landing-footer { padding: 16px 20px; font-size: 10px; flex-direction: column; align-items: flex-start; gap: 8px; }
 }
-/* Material polish only: these layers leave all layout boxes and seat coordinates intact. */
-.dark {
-  --room-leather: #202923;
-  --room-felt-light: #36795a36;
-  --room-soft-glow: #aee44b1c;
-}
-.table-dome-rim { background: radial-gradient(ellipse at 50% 0, #68736532, transparent 62%), repeating-linear-gradient(100deg, #ffffff02 0 1px, transparent 1px 3px), linear-gradient(180deg, #343e36, var(--room-leather) 24%, #0a100c 85%); box-shadow: 0 10px 0 #060907, 0 13px 0 #3c473b70, 0 30px 42px #000c, 0 46px 85px #28573425, inset 0 3px 4px #c0d0bd26, inset 0 -9px 12px #000d, inset 0 0 0 5px #0000001a; }
-.table-dome-rim::after { border-color: #bcc6af20; box-shadow: inset 0 1px 0 #0006, 0 1px 0 #ffffff05; }
-.table-dome-surface { background: radial-gradient(ellipse at 46% 28%, var(--room-felt-light), transparent 66%), repeating-linear-gradient(25deg, #ffffff03 0 1px, transparent 1px 3px), repeating-linear-gradient(115deg, #0000000c 0 1px, transparent 1px 3px), radial-gradient(ellipse, #16573f, #082e22); box-shadow: inset 0 0 0 1px #97b27a40, inset 0 0 0 5px #00000016, inset 0 8px 25px #000a, inset 0 0 75px #0005; }
-.table-dome-surface::after { border-color: #b9cba429; box-shadow: 0 1px 0 #0003; }
-.card-face-reveal { background: linear-gradient(135deg, #fffdf4, var(--card-face) 52%, #e3e4d9); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 2px #7c817526, 0 1px 0 #b4b8aa; }
 .card-back { box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 4px #0008, 0 1px 0 #a5b096; }
 .physical-chip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, #ffffff25, transparent 48%, #0004); box-shadow: inset 0 1px 1px #fff8, inset 0 -1px 1px #0009; }
 .dealer-puck { background: radial-gradient(ellipse at 35% 20%, #fff9e5, #ddd0a6 65%, #b3a27b); box-shadow: inset 0 1px 2px #fff, inset 0 -1px 1px #74654466, 0 3px 0 #88774f, 0 5px 9px #0009; text-shadow: 0 1px 0 #fff8; }
 .blind-puck { background: linear-gradient(#37483b, #19251e); box-shadow: inset 0 1px 1px #a9b9a633, 0 3px 0 #080d0a, 0 5px 8px #0007; text-shadow: 0 1px 1px #000; }
-.seat-panel, .self-seat { background: radial-gradient(ellipse at 50% 0, #687a5a12, transparent 70%), var(--room-panel); box-shadow: inset 0 1px 0 #dae5ca12, inset 0 -1px 0 #0008, 0 10px 20px #0007; }
 .seat-panel > .relative > div:not(.absolute), .self-identity > div:first-child { box-shadow: inset 0 1px 2px #fff3, inset 0 -2px 4px #0005, 0 3px 6px #0006; }
 .seat-panel > span, .self-name { text-shadow: 0 1px 2px #0006; }
-.seat-active .seat-panel, .self-seat.seat-active { box-shadow: inset 0 1px 0 #d1ec9c20, 0 0 0 1px #ade74a26, 0 0 22px var(--room-soft-glow), 0 10px 25px #0009; transition: border-color 220ms, box-shadow 220ms; }
 .seat-bet, .self-bet { backdrop-filter: blur(5px); box-shadow: inset 0 1px 0 #c0db8920, 0 3px 7px #0005; }
 .pot-display { filter: drop-shadow(0 2px 3px #0003); }
-.poker-action { box-shadow: inset 0 1px 0 #ffffff12, 0 3px 0 #0005, 0 8px 18px #0005; }
 .poker-action:not(:disabled):hover { filter: brightness(1.08); }
-.poker-action-positive { box-shadow: inset 0 1px 0 #e9ffc86b, 0 3px 0 #3c5425, 0 8px 20px var(--room-soft-glow); }
 .poker-action:active:not(:disabled) { filter: brightness(.97); }
 .room-primary:disabled { box-shadow: none; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {

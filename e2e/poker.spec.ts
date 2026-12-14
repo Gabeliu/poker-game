@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { approveLatestRequest, createRoom, joinRoom, playHandToCompletion, rejectLatestRequest, requestBuyIn } from "./helpers";
 
 async function foldWhoeversTurn(pages: Page[]): Promise<void> {

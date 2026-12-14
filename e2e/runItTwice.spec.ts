@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { io, type Socket } from "socket.io-client";
 import type { ClientToServerEvents, ServerToClientEvents } from "../src/lib/events";
 import { approveLatestRequest, createRoom, goAllIn, joinRoom, requestBuyIn } from "./helpers";

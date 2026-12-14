@@ -1,0 +1,171 @@
+/* All throws use a fixed origin and compositor transforms. The lifetime
+   animation removes the entire effect, including its staggered children. */
+.table-cue {
+  --dx: calc(var(--pot-x,50cqw) - var(--seat-x));
+  --dy: calc(var(--pot-y,38cqh) - var(--seat-y));
+  --travel: 430ms;
+  --lift: -28px;
+  position: absolute; z-index: 12; pointer-events: none;
+  left: var(--seat-x); top: var(--seat-y);
+  animation: cue-life 1400ms linear;
+}
+.table-cue[data-cue=bet] { animation-duration: 800ms; }
+.table-cue[data-cue=win] { animation-duration: 2180ms; --travel: 570ms; --lift: -42px; }
+.table-cue[data-cue=showdown] { z-index: 14; left: 50%; top: var(--pot-y,38cqh); animation-duration: 1860ms; }
+@keyframes cue-life { to { opacity: .999; } }
+.chip-volley[data-heavy=true] { --lift: -48px; --travel: 475ms; }
+.chip-path {
+  --wait: calc(var(--index) * 37ms);
+  position: absolute; left: -11px; top: -11px;
+  animation: throw var(--travel) var(--wait) cubic-bezier(.35,.07,.24,1) both;
+}
+.chip-path .physical-chip { animation: tumble var(--travel) var(--wait) ease-in-out both; }
+.table-cue[data-cue=win] .chip-path { --wait: calc(300ms + var(--index) * 42ms); animation-name: collect; }
+@keyframes throw {
+  0% { opacity: 0; transform: translate3d(0,0,0) scale(.65); }
+  10% { opacity: 1; transform: translate3d(0,5px,0); }
+  78% { transform: translate3d(var(--dx),var(--dy),0); }
+  91% { transform: translate3d(var(--dx),calc(var(--dy) - 4px),0); opacity: 1; }
+  100% { transform: translate3d(var(--dx),var(--dy),0); opacity: 0; }
+}
+@keyframes collect {
+  0% { transform: translate3d(var(--dx),var(--dy),0) scale(.6); opacity: 0; }
+  14% { transform: translate3d(calc(var(--dx) + var(--fan)),calc(var(--dy) - 5px),0); opacity: 1; }
+  79% { transform: translate3d(0,0,0); }
+  92% { transform: translate3d(0,-6px,0); opacity: 1; }
+  100% { transform: translate3d(0,0,0); opacity: 0; }
+}
+@keyframes tumble {
+  0% { transform: scaleY(.7); }
+  40% { transform: translate3d(var(--fan),var(--lift),0) rotate(155deg) scale(1.18,.93); }
+  76% { transform: rotate(315deg) scale(1.28,.63); }
+  92% { transform: rotate(356deg) scale(.9,1.02); }
+  100% { transform: rotate(360deg) scaleY(.85); }
+}
+.pot-hit { position: absolute; transform: translate(var(--dx),var(--dy)); color: #f3ffcb; }
+.impact { position: absolute; width: 154%; max-width: none; left: 50%; top: 50%; translate: -50% -50%; }
+.pot-hit .impact { width: 90px; animation: crack 225ms 328ms ease-out both; }
+@keyframes crack {
+  0% { opacity: 0; transform: scale(.32) rotate(-14deg); }
+  20% { opacity: 1; }
+  76% { opacity: .91; }
+  100% { opacity: 0; transform: scale(1.24) rotate(6deg); }
+}
+.pot-chips[data-bump=true] .physical-chip { animation: clack 294ms 302ms ease-out; }
+.pot-chips[data-bump=true] .physical-chip:nth-child(2) { animation-delay: 342ms; }
+.pot-chips[data-bump=true] .physical-chip:nth-child(3) { animation-delay: 382ms; }
+@keyframes clack {
+  12% { transform: translateY(3px) scale(1.14,.68); }
+  42% { transform: translateY(-7px) rotate(26deg) scale(.95,1); }
+  78% { transform: translateY(1px) rotate(-18deg) scale(1.04,.78); }
+}
+.muck {
+  position: absolute; top: -67px; --skip-x: calc((50cqw - var(--seat-x)) * .38);
+  --skip-y: calc((50cqh - var(--seat-y)) * .4);
+}
+.muck i {
+  position: absolute; left: -22px; top: -24px; width: 32px; height: 46px;
+  border: 2px solid #fff0ce; border-radius: 6px; box-shadow: 0 2px 0 2px var(--ink);
+  animation: discard 440ms cubic-bezier(.34,.04,.4,1) both;
+}
+.muck i + i { left: -8px; rotate: 14deg; animation-delay: 48ms; }
+@keyframes discard {
+  0% { transform: rotate(-8deg); }
+  19% { transform: translateY(5px) rotate(-25deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--skip-x),var(--skip-y),0) rotate(64deg) scale(.48); }
+}
+
+/* Lettering lives over the avatar and pot, clear of card indices. */
+.callout, .payout, .hand-stamp {
+  --badge: #b6e6ff;
+  position: absolute; width: max-content; translate: -50% -50%; top: -18px;
+  color: var(--badge); white-space: nowrap; font-size: 14px;
+  animation: say 1260ms ease-out both;
+}
+.callout strong, .payout strong, .hand-stamp strong {
+  position: relative; display: block; color: #0e2129; padding: .31em .65em;
+  background: var(--badge); border: 2px solid var(--ink); border-radius: .6em .48em .54em .36em;
+  font-style: italic; font-weight: 950; line-height: 1; letter-spacing: -.03em;
+  text-transform: uppercase; box-shadow: 0 3px var(--ink);
+}
+.callout[data-action=Fold], .callout[data-action=Offline] { --badge: #ff9988; rotate: 7deg; }
+.callout[data-action=Call] { --badge: #95eed3; }
+.callout[data-action=Raise], .callout[data-action=Bet] { --badge: #c6f878; rotate: -7deg; }
+.callout[data-action="All in"] { --badge: #ffac83; font-size: 19px; rotate: -9deg; animation-name: slam; }
+.callout[data-action=Check] strong { animation: knock .36s .1s ease-out; }
+.table-cue[data-self=true] :is(.payout,.callout) { top: 9px; left: -73px; }
+@keyframes knock {
+  20%, 72% { transform: translateY(3px) scale(1.06,.87); }
+  50% { transform: translateY(-4px) rotate(5deg); }
+}
+@keyframes say {
+  0% { transform: translateY(14px) skewX(-12deg) scale(.4,1.3); opacity: 0; }
+  10% { transform: translateY(-4px) rotate(-8deg) scale(1.15,.92); opacity: 1; }
+  18%, 78% { transform: rotate(-3deg); }
+  85% { transform: translateY(3px) scale(1.08,.92); opacity: 1; }
+  100% { transform: translateY(-16px) rotate(6deg) scale(.82); opacity: 0; }
+}
+@keyframes slam {
+  0% { transform: translateY(-28px) scale(1.65) rotate(12deg); opacity: 0; }
+  8% { transform: translateY(3px) scale(1.14,.76); opacity: 1; }
+  15% { transform: translateY(-3px) scale(.97,1.1); }
+  22%, 80% { transform: none; opacity: 1; }
+  100% { transform: translateY(10px) rotate(-7deg) scale(.75,.35); opacity: 0; }
+}
+.payout { top: -16px; font-size: 18px; animation: say 1260ms 750ms ease-out both; }
+.payout[data-tier], .hand-stamp[data-tier] { --badge: #ccf778; }
+[data-tier=star]:is(.payout,.hand-stamp) { --badge: #85efdd; animation-name: slam; }
+[data-tier=crown]:is(.payout,.hand-stamp) { --badge: #ffb6d9; animation-name: twirl; }
+.hand-stamp {
+  top: 0; font-size: clamp(17px,3cqw,26px); rotate: -4deg;
+  animation-delay: 288ms; animation-duration: 1520ms;
+}
+.hand-stamp strong { font-family: var(--font-display), Georgia, serif; font-weight: 700; text-transform: none; padding: .28em .75em; }
+.hand-stamp small { font-family: var(--font-geist-mono), monospace; font-size: .54em; vertical-align: middle; }
+.hand-stamp svg:not(.impact) { position: absolute; width: 2em; top: -.96em; left: calc(50% - 1em); filter: drop-shadow(0 -2px var(--ink)); }
+.hand-stamp .impact { width: 137%; height: 230%; }
+/* The stamp lands where the pot is drawn: everything in the pot readout,
+   including an "uncalled … returned" line, ducks out of its way. */
+.poker-table:has([data-cue=showdown]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) {
+  animation: clear-stamp 1.8s ease-out;
+}
+@keyframes clear-stamp {
+  0%, 16%, 100% { transform: none; opacity: 1; }
+  24%, 91% { transform: scale(.86,.28); opacity: 0; }
+}
+@keyframes twirl {
+  0% { transform: translateY(20px) rotate(-32deg) scale(.35); opacity: 0; }
+  14% { transform: translateY(-7px) rotate(9deg) scale(1.24); opacity: 1; }
+  23% { transform: rotate(-7deg) scale(.96); }
+  34%, 76% { transform: none; }
+  84% { transform: translateY(-6px) rotate(5deg); opacity: 1; }
+  100% { transform: translateY(22px) rotate(-10deg) scale(.6); opacity: 0; }
+}
+.poker-table:has([data-cue=win]) .seat-winner .seat-creature svg { animation: perky .48s .72s ease-out; }
+.poker-table:has([data-cue=showdown]) .card-winning .card-art { animation: pip-jump .44s .36s ease-out; }
+.community-board .card-winning:nth-child(2n) .card-art { animation-delay: .45s !important; }
+@keyframes pip-jump {
+  18% { transform: translateY(-44%) scale(1.15,.75); }
+  48% { transform: translateY(-60%) scale(1.12) rotate(-11deg); }
+  80% { transform: translateY(-49%) rotate(6deg); }
+}
+@media (max-width:767px) {
+  .table-cue[data-self=true] :is(.payout,.callout) { top: 21px; left: -61px; }
+  .muck { top: -45px; }
+  .muck i { width: 22px; height: 31px; }
+  .callout { font-size: 11px; top: -12px; }
+  .callout[data-action="All in"], .payout { font-size: 14px; }
+  .hand-stamp { font-size: 15px; }
+  .chip-path .physical-chip { scale: .8; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .poker-table *, .poker-table *::before, .poker-table *::after {
+    animation: none !important; transition: none !important;
+  }
+  .poker-table .card-face-back-side { visibility: hidden; }
+  .poker-table:has([data-cue=showdown]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) { visibility: hidden; }
+  .poker-table :is(.muck,.pot-hit,.chip-volley,.impact) { display: none; }
+  .poker-table .table-cue { animation: cue-life 1100ms linear !important; }
+  .poker-table .held-cards .card-3d { translate: none; rotate: none; }
+}

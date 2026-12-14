@@ -11,10 +11,10 @@ const GRADIENTS = [
   "from-[oklch(0.68_0.14_200)] to-[oklch(0.42_0.12_220)]",
 ];
 
-function gradientForName(name: string): string {
+function avatarSeed(name: string) {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  return GRADIENTS[hash % GRADIENTS.length];
+  return hash;
 }
 
 function initialsFor(name: string): string {
@@ -40,16 +40,43 @@ interface PlayerAvatarProps {
   name: string;
   size?: keyof typeof SIZE_CLASSES;
   dimmed?: boolean;
+  illustrated?: boolean;
   className?: string;
 }
 
-export function PlayerAvatar({ name, size = "md", dimmed, className }: PlayerAvatarProps) {
+export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className }: PlayerAvatarProps) {
+  const seed = avatarSeed(name);
+  if (illustrated) {
+    const colors = ["#ff9079", "#9cbeff", "#81e3c1", "#ffbf76", "#f0a3d6", "#b7abff"];
+    const ears = [
+      "M8 23 6 3 23 11Q26 10 29 11L46 3 44 23",
+      "M8 22C-2 4 18 -3 22 12L30 12C34 -3 54 4 44 22",
+      "M10 23Q4 -11 22 16H30Q48 -11 42 23",
+      "M7 24Q5 8 23 9L33 3 32 11 43 9 42 24",
+    ];
+    return (
+      <div className={cn(SIZE_CLASSES[size], "seat-creature", dimmed && "opacity-50 grayscale", className)}
+        style={{ color: colors[seed % colors.length] }} aria-hidden>
+        <svg viewBox="0 0 52 52" fill="currentColor">
+          <path d={ears[(seed >> 4) & 3]} stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
+          <path d="M4 31C4 7 48 7 48 31Q48 48 26 48Q4 48 4 31"/>
+          <path d="M5 33Q12 42 26 42T47 33Q45 48 26 48T5 33" fill="#101e2c" opacity=".16"/>
+          <g fill="none" stroke="#10222a" strokeLinecap="round" strokeWidth="4">
+            <path className="eyes" style={{ animationDelay: -(seed % 7) + "s" }} d="M17 25v5m18 -5v5"/>
+            <path className="happy" d="m13 29 4 -4 4 4m10 0 4 -4 4 4"/>
+            <path d="M23 34q3 3 6 0" strokeWidth="2.5"/>
+          </g>
+          <path d="M10 32h5m22 0h5" stroke="#ff5a60" strokeWidth="3" opacity=".65"/>
+        </svg>
+      </div>
+    );
+  }
   return (
     <div
       className={cn(
         SIZE_CLASSES[size],
         "relative flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-semibold text-white/90 shadow-[0_2px_10px_rgba(0,0,0,0.5)] ring-1 ring-white/10",
-        gradientForName(name),
+        GRADIENTS[seed % GRADIENTS.length],
         dimmed && "opacity-40 grayscale",
         className
       )}

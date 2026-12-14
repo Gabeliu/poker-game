@@ -195,15 +195,6 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   );
 }
 
-const TONE_CLASSES = {
-  danger:
-    "bg-gradient-to-b from-[oklch(0.5_0.19_25)] to-[oklch(0.4_0.18_25)] text-white shadow-[0_3px_0_oklch(0.32_0.16_25),0_8px_20px_rgba(0,0,0,0.4)] hover:brightness-110 active:shadow-[0_1px_0_oklch(0.32_0.16_25)] active:translate-y-[2px]",
-  neutral:
-    "bg-gradient-to-b from-[oklch(0.26_0.016_260)] to-[oklch(0.19_0.014_260)] text-[var(--text-primary)] border border-white/10 shadow-[0_3px_0_oklch(0.1_0.01_260),0_8px_20px_rgba(0,0,0,0.4)] hover:brightness-125 active:shadow-[0_1px_0_oklch(0.1_0.01_260)] active:translate-y-[2px]",
-  positive:
-    "bg-gradient-to-b from-[var(--positive)] to-[oklch(0.58_0.14_152)] text-black shadow-[0_3px_0_oklch(0.42_0.12_152),0_8px_20px_rgba(0,0,0,0.4)] hover:brightness-110 active:shadow-[0_1px_0_oklch(0.42_0.12_152)] active:translate-y-[2px]",
-} as const;
-
 function ActionButton({
   testId,
   label,
@@ -217,7 +208,7 @@ function ActionButton({
   shortcut: string;
   onClick: () => void;
   disabled?: boolean;
-  tone: keyof typeof TONE_CLASSES;
+  tone: "danger" | "neutral" | "positive";
 }) {
   return (
     <button
@@ -226,8 +217,7 @@ function ActionButton({
       disabled={disabled}
       className={cn(
         "poker-action relative flex items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition-all duration-100 disabled:opacity-50",
-        `poker-action-${tone}`,
-        TONE_CLASSES[tone]
+        `poker-action-${tone}`
       )}
     >
       {label}

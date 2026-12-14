@@ -11,7 +11,7 @@ interface PokerChipProps {
 
 /** A simple stylised poker chip — edge notches, a lime face, for decorative use. */
 export function PokerChip({ size = 64, className, style, denomination = 25 }: PokerChipProps) {
-  const color = denomination >= 1000 ? "#c4aa70" : denomination >= 100 ? "#587e9e" : denomination >= 25 ? "#72a980" : "#b77570";
+  const color = denomination >= 1000 ? "#ff7361" : denomination >= 100 ? "#779aff" : denomination >= 25 ? "#5bcfab" : "#c296ff";
   return (
     <div
       aria-hidden="true"
@@ -22,12 +22,12 @@ export function PokerChip({ size = 64, className, style, denomination = 25 }: Po
         className="absolute inset-0 rounded-full"
         style={{
           background:
-            "repeating-conic-gradient(#e5e1d1 0deg 12deg, var(--chip-color) 12deg 45deg)",
+            "repeating-conic-gradient(#fff5d8 0deg 17deg, var(--chip-color) 12deg 45deg)",
         }}
       />
       <div
         className="absolute rounded-full"
-        style={{ inset: size * 0.1, background: "var(--chip-color)" }}
+        style={{ inset: size * 0.18, background: "var(--chip-color)" }}
       />
       <div
         className="absolute rounded-full border-2 border-dashed"

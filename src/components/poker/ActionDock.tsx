@@ -293,8 +293,7 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
       className={cn(
         "winner-summary flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-[var(--accent-lime)]/30 bg-black/55 px-5 py-3 text-center shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl",
         // Five or more results: smaller rows, so more of them fit at once.
-        summaries.length > 4 && "winner-summary-compact",
-        !isRunItTwice && summaries.filter((s) => s.netChange > 0).length === 1 && "animate-winner-pulse"
+        summaries.length > 4 && "winner-summary-compact"
       )}
     >
       {summaries.map((summary) => {
@@ -308,7 +307,7 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
         return (
           <div key={player.id} data-testid="result-row" data-player-name={player.displayName} className="flex items-center gap-3 text-left text-sm">
             <div className="flex gap-1" aria-label="Revealed cards">
-              {result.revealedHands[player.id]?.cards.map((card, i) => <PlayingCard key={i} card={card} size="sm" />)}
+              {result.revealedHands[player.id]?.cards.map((card, i) => <PlayingCard key={i} card={card} size="sm" instant />)}
             </div>
             <div className="flex flex-col gap-0.5">
               {/* Name + net change + scoop badge: the headline for this player. */}

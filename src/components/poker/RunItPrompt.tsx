@@ -72,7 +72,7 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
           variant="outline"
           data-testid="runit-once"
           onClick={() => onChoose("once")}
-          className="poker-action border-white/15 bg-white/[0.03] px-6 font-bold text-[var(--text-primary)] hover:bg-white/[0.08]"
+          className="poker-action poker-action-neutral px-6"
         >
           Run it once
         </Button>
@@ -80,7 +80,7 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
           size="lg"
           data-testid="runit-twice"
           onClick={() => onChoose("twice")}
-          className="poker-action px-6 font-bold bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90"
+          className="poker-action poker-action-positive px-6"
         >
           Run it twice
         </Button>

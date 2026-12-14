@@ -93,7 +93,8 @@ export function BetControls({
     // Two groups — choosing the amount, and the shortcuts + confirm — stacked
     // by default; on a short desktop window the stylesheet sets them side by
     // side (see .bet-controls) so the panel doesn't take the table's room.
-    <div className="bet-controls animate-in slide-in-from-bottom-2 fade-in flex w-full min-w-[17.5rem] max-w-md flex-col gap-2.5 rounded-2xl border border-white/10 bg-black/55 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl duration-200">
+    <div data-shove={amount === maxAmount}
+      className="bet-controls flex w-full min-w-[17.5rem] max-w-md flex-col gap-2.5 rounded-2xl border border-white/10 bg-black/55 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl duration-200">
       <div className="bet-controls-group flex flex-col gap-2.5">
       <p className="text-xs text-[var(--text-secondary)]">
         {currentBetAmount > 0 && (

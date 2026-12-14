@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { formatChips } from "@/lib/format";
-import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
 import type { SidePot } from "@/lib/types";
 import { PokerChip } from "./PokerChip";
 
@@ -17,17 +16,11 @@ interface PotProps {
 export function Pot({ pots, liveTotal, uncalled }: PotProps) {
   const total = pots.length > 0 ? pots.reduce((s, p) => s + p.amount, 0) : liveTotal;
 
-  // "Adjust state during render" pattern (React's own recommended escape
-  // hatch for deriving from a prop change) instead of an effect: bump a
-  // counter to retrigger the animation whenever the pot total changes.
-  const [prevTotal, setPrevTotal] = useState(total);
-  const [bump, setBump] = useState(0);
-  if (total !== prevTotal) {
-    setPrevTotal(total);
-    setBump((b) => b + 1);
-  }
-
-  const shown = useAnimatedNumber(total);
+  // Show the exact total immediately. Only the chip stack reacts, so
+  // counting up never reflows the fitted board or shows an interim price.
+  const [initialTotal] = useState(total);
+  const [changed, setChanged] = useState(false);
+  if (!changed && total !== initialTotal) setChanged(true);
 
   if (total <= 0) return null;
 
@@ -35,11 +28,15 @@ export function Pot({ pots, liveTotal, uncalled }: PotProps) {
     <div className="pot-display flex flex-col items-center gap-0.5">
       <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-secondary)]">Pot</span>
       <span
-        key={bump}
-        className="animate-pot-bump flex items-center gap-3 text-3xl font-bold tabular-nums text-[var(--text-primary)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-4xl"
+        key={total}
+        className="pot-count flex items-center gap-3 text-3xl font-bold tabular-nums sm:text-4xl"
       >
-        <span className="pot-chips" aria-hidden><PokerChip size={25} denomination={25} /><PokerChip size={25} denomination={100} /><PokerChip size={25} denomination={1000} /></span>
-        {formatChips(shown)}
+        <span data-bump={changed} className="pot-chips" aria-hidden>
+          <PokerChip size={25} denomination={25} />
+          <PokerChip size={25} denomination={100} />
+          <PokerChip size={25} denomination={1000} />
+        </span>
+        {formatChips(total)}
       </span>
       {uncalled && uncalled.amount > 0 && (
         <span className="mt-1 text-[10px] font-medium text-[var(--accent-lime)]" data-testid="uncalled-bet">

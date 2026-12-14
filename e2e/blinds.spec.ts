@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { approveLatestRequest, createRoom, joinRoom, requestBuyIn } from "./helpers";
 
 test.describe("blind inputs only accept valid values", () => {

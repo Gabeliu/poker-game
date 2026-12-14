@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 import { createRoom, joinRoom, requestBuyIn, approveLatestRequest, playHandToCompletion, actIfMyTurn } from "./helpers";
 
 async function checkSeatBounds(page: Page) {

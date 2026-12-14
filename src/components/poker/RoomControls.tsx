@@ -43,8 +43,8 @@ export function RoomControls({
   return (
     <header className="room-header relative flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <Spade className="h-4 w-4 shrink-0 text-[var(--accent-lime)]" fill="currentColor" />
-        <span className="hidden text-sm font-semibold text-[var(--text-primary)] sm:inline">Felt</span>
+        <Spade className="h-4 w-4 shrink-0 text-[var(--accent-lime)] md:hidden" fill="currentColor" />
+        <div className="table-wordmark hidden md:block" role="img" aria-label="Felt Poker" />
       </div>
 
       <div className="room-title">

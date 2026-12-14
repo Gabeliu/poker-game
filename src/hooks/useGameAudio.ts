@@ -32,7 +32,9 @@ const DEALT_PHASES = new Set<HandPhase>(["flop", "turn", "river", "showdown"]);
  * recorded as a silent baseline so history never gets replayed as sound.
  */
 export function useGameAudio(room: ClientRoomView | null): void {
-  const initializedRef = useRef(false);
+  const resyncNonce = useRoomStore(s => s.resyncNonce);
+  const baseline = room ? room.id + ":" + resyncNonce : null;
+  const initializedRef = useRef<string | null>(null);
   const prevPlayersRef = useRef<Map<string, PlayerSnapshot>>(new Map());
   const prevPhaseRef = useRef<HandPhase | null>(null);
   const prevActivePlayerRef = useRef<string | null>(null);
@@ -50,8 +52,8 @@ export function useGameAudio(room: ClientRoomView | null): void {
     if (!room) return;
     const meId = room.you.playerId;
 
-    if (!initializedRef.current) {
-      initializedRef.current = true;
+    if (initializedRef.current !== baseline) {
+      initializedRef.current = baseline;
       prevPlayersRef.current = snapshotPlayers(room);
       prevPhaseRef.current = room.hand.phase;
       prevActivePlayerRef.current = room.hand.activePlayerId;
@@ -160,7 +162,7 @@ export function useGameAudio(room: ClientRoomView | null): void {
     prevSecondResultKeyRef.current = secondResultKey;
     prevBuyInRef.current = new Map(room.buyInRequests.map((r) => [r.id, r.status]));
     prevChatCountRef.current = room.chatMessages.length;
-  }, [room]);
+  }, [room, baseline]);
 
   const turnDeadline = room?.hand.turnDeadline ?? null;
   const isMyTurn = Boolean(room && room.hand.activePlayerId === room.you.playerId);

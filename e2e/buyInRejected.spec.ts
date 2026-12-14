@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { createRoom, joinRoom, rejectLatestRequest, requestBuyIn } from "./helpers";
 
 test("a rejected buy-in shows the player a temporary message on screen, as well as in chat", async ({ browser }) => {

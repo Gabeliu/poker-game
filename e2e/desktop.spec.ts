@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Page } from "./fixtures";
 import { approveLatestRequest, createRoom, joinRoom, playHandToCompletion, requestBuyIn } from "./helpers";
 
 /** A laptop screen once the browser's own toolbars are taken off it. */

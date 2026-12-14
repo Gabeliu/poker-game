@@ -47,7 +47,7 @@ interface CommunityCardsProps {
  * timeline needed, this component only ever reacts to real state changes.
  *
  * Uses the same "adjust state during render" pattern as
- * usePlayerStatusLabels for the same reason: it needs last render's card
+ * TableMotion for the same reason: it needs last render's card
  * count without an effect (which would run one render late, missing the
  * very first paint of a new street) and without a mutated ref (which a
  * double-render, e.g. React Strict Mode, would read back already-updated).
@@ -92,7 +92,7 @@ export function CommunityCards({ cards, label, dimmed, highlightCards }: Communi
             size="lg"
             rotationDeg={NATURAL_TILT[i]}
             instant={i < alreadyShown}
-            dealDelayMs={i < alreadyShown ? 0 : (i - alreadyShown) * 140}
+            dealDelayMs={i < alreadyShown ? 0 : (i - alreadyShown) * 85}
             dealFrom={dealFromDeck(i)}
             className={cn(isHighlighted && "card-winning")}
           />

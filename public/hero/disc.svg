@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 124" fill="#0c1113">
+  <!-- Short cylindrical edge, with the inserts wrapping over the rim. -->
+  <path d="M4 52H136V72A66 49 0 0 1 4 72Z" stroke="#0c1113" stroke-width="5"/>
+  <path fill="#a79178" d="M16 70V94L28 105V81M119 72V100L129 89V61M62 87V118H79V87"/>
+  <g transform="translate(70 52) scale(1 .753)">
+    <circle r="66" fill="#fff3d7" stroke="#0c1113" stroke-width="6"/>
+    <circle r="55" fill="none" stroke="#0c1113" stroke-width="17" stroke-dasharray="28 15.2" stroke-dashoffset="14"/>
+    <circle r="45"/>
+    <circle r="39.5" fill="#c4f450" stroke="#fffbef" stroke-width="3"/>
+    <path d="M0-30C-6-20-26-11-26 4Q-26 22-5 15L-13 26H13L5 15Q26 22 26 4C26-11 6-20 0-30Z"/>
+  </g>
+</svg>

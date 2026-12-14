@@ -14,8 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Landing-page display face only (see .landing-page headings in
-// poker-room.css) — the in-game UI keeps Geist throughout.
+// Display lettering for table titles and showdown stamps.
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
@@ -38,6 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <TooltipProvider delayDuration={200}>
           {children}
+          {/* This print stays mounted across client navigation so a fast
+              response can reveal the lobby mid-swipe. */}
+          <div id="deal-through" aria-hidden />
           {/* On a phone a top toast used to sit right over the table header,
               blocking its buttons (invite, sound, settings, leave) for as
               long as it showed — and "… reconnected" toasts arrive every

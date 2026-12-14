@@ -73,6 +73,21 @@ domain its WebSocket handshake fails, the client bundle never finishes hydrating
 silently does nothing (no console error beyond a failed HMR socket). The production build has none
 of that and is what you want exposed either way.
 
+## Previewing table motion
+
+Run `npm run dev` and open [Motion Studio](http://localhost:3000/motion).
+Pick a scene to play it on the actual table. Use **Replay** to repeat the same
+transition, or change the player, hand strength, and playback speed. **Flick**
+is the live style. **Glide** is a comparison with a different flip axis,
+flatter chip paths, and sliding labels. The preview respects system reduced
+motion, uses sample views without joining a room, and returns 404 in production.
+
+The table derives one-shot effects from successive room views in
+`src/lib/tableMotion.ts`. Tune travel and impact timing in
+`src/app/table-cues.css` and card and seat motion in `src/app/table-motion.css`.
+Run `npx playwright test e2e/motion.spec.ts` against the development server
+to check both variants and reduced motion.
+
 ## Deploying
 
 The app needs a host that runs **one** persistent Node process with WebSocket support (not a

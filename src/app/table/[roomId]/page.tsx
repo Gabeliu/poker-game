@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Spade } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, getStoredToken, storeDisplayName } from "@/lib/socketClient";
 import { RoomControls } from "@/components/poker/RoomControls";
@@ -177,16 +176,13 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
 
   if (!isJoined) {
     return (
-      <main className="ambient-page-bg flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      <main className="invite-entry">
         <LoadingExperience show={joining || seatClaim.status === "approved"} text="Taking your seat…" />
-        <div className="flex items-center gap-2">
-          <Spade className="h-7 w-7 text-[var(--accent-lime)]" fill="currentColor" />
-          <span className="text-xl font-bold text-[var(--text-primary)]">Felt</span>
-        </div>
+        <div className="table-wordmark" role="img" aria-label="Felt Poker" />
 
-        <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[var(--surface-app)] p-6 shadow-2xl">
-          <h1 className="mb-1 text-center text-lg font-semibold text-[var(--text-primary)]">Join table</h1>
-          <p className="mb-4 text-center text-sm text-[var(--text-secondary)]">
+        <div className="opening-dialog entry-slip">
+          <h1 className="mb-2">Join table</h1>
+          <p className="mb-4">
             Room code{" "}
             <span className="font-mono font-semibold text-[var(--accent-lime)]">{roomId}</span>
           </p>
@@ -255,19 +251,19 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             />
           </div>
 
-          <Button
-            className="w-full bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90 font-semibold"
+          <button
+            className="opening-action"
             disabled={!displayName.trim() || joining || !connected}
             data-testid="table-join-submit"
             onClick={handleJoin}
           >
             {connected ? "Join Table" : "Connecting…"}
-          </Button>
+          </button>
           </>
           )}
 
           <button
-            className="mt-3 w-full text-center text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="mt-3 w-full text-center text-sm font-semibold underline underline-offset-4"
             onClick={() => router.push("/")}
           >
             Back to home

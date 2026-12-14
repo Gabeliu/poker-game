@@ -34,7 +34,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
             >
               <div className="flex items-center gap-1">
                 {entry.holeCards.length > 0 ? (
-                  entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" />)
+                  entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" instant />)
                 ) : (
                   <span className="text-[10px] text-[var(--text-secondary)]">Sat out</span>
                 )}

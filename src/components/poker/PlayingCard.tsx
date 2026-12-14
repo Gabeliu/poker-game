@@ -1,5 +1,6 @@
 "use client";
 
+import { CardArt } from "./CardArt";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Card } from "@/lib/types";
@@ -49,6 +50,7 @@ interface PlayingCardProps {
   faceDown?: boolean;
   size?: keyof typeof SIZE_CLASSES;
   dealDelayMs?: number;
+  revealDelayMs?: number;
   /** Subtle natural tilt, in degrees — real cards are never perfectly aligned. */
   rotationDeg?: number;
   className?: string;
@@ -66,7 +68,7 @@ function CardBack() {
   return (
     <div className="card-back h-full w-full rounded-[inherit]">
       <div className="flex h-full w-full items-center justify-center rounded-[inherit] border-2 border-white/8">
-        <div className="card-back-brand"><span>♠</span><small>FELT</small></div>
+        <div className="card-back-brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 2C24 9 37 13 37 22Q37 34 22 29L27 37H13L18 29Q3 34 3 22C3 13 16 9 20 2"/><path stroke="#18252b" strokeLinecap="round" strokeWidth="3" d="M15 19v4m10 -4v4"/></svg></div>
       </div>
     </div>
   );
@@ -77,6 +79,7 @@ export function PlayingCard({
   faceDown,
   size = "md",
   dealDelayMs = 0,
+  revealDelayMs = 0,
   rotationDeg = 0,
   className,
   empty,
@@ -101,7 +104,7 @@ export function PlayingCard({
     );
   }
 
-  const flipDelayMs = dealtFaceUp ? mounted.delayMs + 260 : 0;
+  const flipDelayMs = dealtFaceUp ? mounted.delayMs + 177 : revealDelayMs;
 
   return (
     <div
@@ -147,22 +150,19 @@ export function PlayingCard({
               <span className="card-compact-suit">{SUIT_SYMBOL[card.suit]}</span>
             </div>
           ) : (
-            <div className="card-face-front card-face-reveal relative h-full w-full rounded-[inherit] border border-black/10 bg-[var(--card-face)] p-[9%] leading-none">
+            <div className="card-face-front card-face-reveal card-indexed relative h-full w-full rounded-[inherit] border border-black/10 bg-[var(--card-face)] p-[9%] leading-none">
               <span className={cn("absolute top-[8%] left-[10%] font-bold", SUIT_COLOR[card.suit])}>
                 {card.rank}
+                <small>{SUIT_SYMBOL[card.suit]}</small>
               </span>
-              <span
-                className={cn(
-                  "absolute inset-0 flex items-center justify-center text-[2em] opacity-90",
-                  SUIT_COLOR[card.suit]
-                )}
-              >
-                {SUIT_SYMBOL[card.suit]}
+              <span className={SUIT_COLOR[card.suit]}>
+                <CardArt card={card} />
               </span>
               <span
                 className={cn("absolute bottom-[8%] right-[10%] rotate-180 font-bold", SUIT_COLOR[card.suit])}
               >
                 {card.rank}
+                <small>{SUIT_SYMBOL[card.suit]}</small>
               </span>
             </div>
           )}

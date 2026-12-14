@@ -2,31 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { audioManager } from "@/audio/AudioManager";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Spade,
-  Link2,
-  Users,
-  Coins,
-  PlayCircle,
-  ArrowRight,
-  X,
-  Timer,
-  History,
-  MessageSquare,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Club, Diamond, Heart, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
 import { HeroStage } from "@/components/poker/hero/HeroStage";
@@ -35,6 +23,12 @@ import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds"
 import "./landing-hero.css";
 import { LoadingExperience } from "@/components/poker/LoadingExperience";
 
+// The sound toggle reflects a device preference read from local storage.
+const SoundControl = dynamic(() => import("@/components/poker/SoundControl").then((m) => m.SoundControl), {
+  ssr: false,
+  loading: () => <span className="opening-sound-slot" />,
+});
+
 export default function Home() {
   const router = useRouter();
   const initListeners = useRoomStore((s) => s.initListeners);
@@ -42,6 +36,7 @@ export default function Home() {
 
   useEffect(() => {
     initListeners();
+    audioManager.attachUnlockListeners();
   }, [initListeners]);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -64,21 +59,36 @@ export default function Home() {
 
   const blindErrors = validateBlindText(smallBlind, bigBlind);
 
+  function enterTable(roomId: string, message: string) {
+    setLoadingText(message);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.getElementById("deal-through")?.animate(
+        [
+          { transform: "translate3d(100%,0,0)", visibility: "visible" },
+          { transform: "translate3d(0,0,0)", visibility: "visible", offset: .44 },
+          { transform: "translate3d(-100%,0,0)", visibility: "visible" },
+        ],
+        { duration: 520, easing: "cubic-bezier(.28,.56,.7,.46)" },
+      );
+    }
+    router.push(`/table/${roomId}`);
+  }
+
   const handleCreate = async () => {
-    if (!name.trim() || hasBlindErrors(blindErrors)) return;
+    if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
     setCreating(true);
-    setLoadingText("Creating your table…");
+    audioManager.play("card-deal");
     storeDisplayName(name.trim());
     const res = await createRoom(name.trim(), {
       roomName: roomName.trim() || "Poker Night",
       smallBlind: parseBlindText(smallBlind),
       bigBlind: parseBlindText(bigBlind),
     });
-    setCreating(false);
     if (res.ok && res.roomId) {
-      router.push(`/table/${res.roomId}`);
+      setCreateOpen(false);
+      enterTable(res.roomId, "Opening your table…");
     } else {
-      setLoadingText(null);
+      setCreating(false);
       toast.error(!res.ok ? res.error : "Couldn't create the room.");
     }
   };
@@ -86,279 +96,149 @@ export default function Home() {
   const handleJoin = () => {
     const code = cleanRoomCode(joinCode);
     if (!code) return;
-    setLoadingText("Joining table…");
-    router.push(`/table/${code}`);
+    audioManager.play("card-deal");
+    setJoinOpen(false);
+    enterTable(code, "Joining table…");
   };
 
   return (
-    <main className="landing-page ambient-page-bg relative flex min-h-screen flex-col overflow-hidden">
-      <LoadingExperience show={loadingText !== null} text={loadingText ?? ""} />
-
-      <header className="relative z-10 flex items-center justify-between px-6 py-5 sm:px-10">
-        <div className="flex items-center gap-2">
-          <Spade className="h-6 w-6 text-[var(--accent-lime)]" fill="currentColor" />
-          <span className="text-lg font-bold tracking-tight">Felt</span>
+    <main className="opening">
+      <header className="opening-bar">
+        <div className="opening-suits" aria-hidden>
+          <Spade /><Heart /><Club /><Diamond />
         </div>
-        <nav className="landing-nav">
-          <a href="#how">How it works</a>
-          <a href="#features">What&rsquo;s included</a>
+        <nav aria-label="Game menu">
+          <Dialog>
+            <DialogTrigger asChild>
+              <button className="opening-guide" data-testid="guide-trigger" onClick={menuSound}>
+                <BookOpen size={18} strokeWidth={2.6} /> How to play
+              </button>
+            </DialogTrigger>
+            <DialogContent className="opening-dialog">
+              <DialogTitle>How to play</DialogTitle>
+              <DialogDescription>Private, no-limit Texas Hold’em for 2–8 friends. Play chips only. No account needed.</DialogDescription>
+              <ol className="opening-guide-steps">
+                <li><strong>Get everyone in.</strong> Create a table, set the blinds and send the invite link. Got a code? Pick Join Table and paste it in.</li>
+                <li><strong>Grab a seat.</strong> Request your chips. The host sets buy-in limits, approves or declines requests and can check the ledger.</li>
+                <li><strong>Deal the first hand.</strong> Once two players are seated with chips, the host can start. You get two private cards. Five shared cards come out in three rounds.</li>
+                <li><strong>Take the pot.</strong> Check or bet when play reaches you. Facing a bet, call, raise or fold. The best five-card hand wins, or the last player left if everyone else folds.</li>
+              </ol>
+              <p>Watch the turn timer, talk in chat and replay the action in hand history. You can adjust sound at any time.</p>
+            </DialogContent>
+          </Dialog>
+          <SoundControl />
         </nav>
-        <span className="landing-header-note"><span /> Private tables. Real friends.</span>
       </header>
 
-      <section className="landing-hero">
-        <HeroStage />
-        <div className="hero-copy">
-          <span className="hero-eyebrow">Poker anywhere.</span>
-          <h1>
-            <span className="hl hl-1">Poker night,</span>
-            <span className="hl hl-2">without the</span>
-            <span className="hl hl-3">kitchen table.</span>
-          </h1>
-          <p>
-            Set the blinds, send one link, and deal real No-Limit Hold&rsquo;em with the people
-            you&rsquo;d actually invite over. Virtual chips, real bragging rights.
-          </p>
+      <h1 className="opening-title"><span className="sr-only">Felt Poker</span></h1>
 
-          <motion.div layout className="hero-actions">
-            <motion.div layout className="flex w-full gap-3">
-              <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    size="lg"
-                    data-testid="create-table-trigger"
-                    className="hero-cta"
-                    onClick={() => setJoinOpen(false)}
-                  >
-                    Create table
-                    <ArrowRight className="hero-cta-arrow h-5 w-5" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-sm">
-                  <DialogHeader>
-                    <DialogTitle>Create a table</DialogTitle>
-                  </DialogHeader>
-                  <div className="flex flex-col gap-3 py-2">
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="display-name">Your display name</Label>
-                      <Input
-                        id="display-name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Gabriel"
-                        maxLength={24}
-                        autoFocus
-                      />
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="room-name">Room name</Label>
-                      <Input
-                        id="room-name"
-                        value={roomName}
-                        onChange={(e) => setRoomName(e.target.value)}
-                        placeholder="Poker Night"
-                      />
-                    </div>
-                    <BlindFields
-                      smallBlind={smallBlind}
-                      bigBlind={bigBlind}
-                      onChange={(next) => {
-                        setSmallBlind(next.smallBlind);
-                        setBigBlind(next.bigBlind);
-                      }}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      You can fine-tune buy-in limits and more from the table once it&rsquo;s created.
-                    </p>
-                  </div>
-                  <DialogFooter>
-                    <Button
-                      className="w-full bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90 font-semibold"
-                      disabled={!name.trim() || creating || hasBlindErrors(blindErrors)}
-                      data-testid="create-table-submit"
-                      onClick={handleCreate}
-                    >
-                      {creating ? "Creating…" : "Create Table"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-
-              <Button
-                size="lg"
-                variant="outline"
-                data-testid="join-table-trigger"
-                className="hero-cta-secondary"
-                onClick={() => setJoinOpen((v) => !v)}
+      <section className="opening-menu" aria-label="Play poker">
+        <p>Texas Hold’em with <em>friends.</em></p>
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogTrigger asChild>
+            <button data-testid="create-table-trigger" className="opening-action" onClick={menuSound}>
+              <Plus strokeWidth={3.4} /> Create table <ArrowRight />
+            </button>
+          </DialogTrigger>
+          <DialogContent className="opening-dialog">
+            <DialogTitle>Create a table</DialogTitle>
+            <DialogDescription>Set the blinds, then invite your friends.</DialogDescription>
+            <form onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
+              <div className="grid gap-1.5">
+                <Label htmlFor="display-name">Your display name</Label>
+                <Input
+                  id="display-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Gabriel"
+                  maxLength={24}
+                  autoFocus
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="room-name">Room name</Label>
+                <Input
+                  id="room-name"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  placeholder="Poker Night"
+                />
+              </div>
+              <BlindFields
+                smallBlind={smallBlind}
+                bigBlind={bigBlind}
+                onChange={(next) => {
+                  setSmallBlind(next.smallBlind);
+                  setBigBlind(next.bigBlind);
+                }}
+              />
+              <p>Set buy-in limits and other house rules at the table.</p>
+              <button
+                className="opening-action"
+                disabled={!name.trim() || creating || hasBlindErrors(blindErrors)}
+                data-testid="create-table-submit"
               >
-                {joinOpen ? "Cancel" : "Join table"}
-              </Button>
-            </motion.div>
+                {creating ? "Creating…" : "Create table"} <ArrowRight />
+              </button>
+            </form>
+          </DialogContent>
+        </Dialog>
 
-            <AnimatePresence initial={false}>
-              {joinOpen && (
-                <motion.div
-                  key="join-panel"
-                  initial={{ opacity: 0, height: 0, y: -6 }}
-                  animate={{ opacity: 1, height: "auto", y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: "easeOut" }}
-                  className="overflow-hidden"
-                >
-                  <div className="flex gap-2 pt-1">
-                    <Input
-                      value={joinCode}
-                      // Room codes are letters and digits only. Anything else
-                      // (a space, a slash from a mangled paste) used to go
-                      // straight into the address and land on the wrong page.
-                      onChange={(e) => setJoinCode(cleanRoomCode(e.target.value))}
-                      // A whole invite link pasted here: take the code out of it.
-                      onPaste={(e) => {
-                        const fromLink = /\/table\/([A-Za-z0-9]+)/.exec(e.clipboardData.getData("text"));
-                        if (fromLink) {
-                          e.preventDefault();
-                          setJoinCode(cleanRoomCode(fromLink[1]));
-                        }
-                      }}
-                      placeholder="Enter room code"
-                      autoFocus
-                      className="h-12 flex-1 text-center font-mono text-base tracking-[0.3em]"
-                      onKeyDown={(e) => e.key === "Enter" && handleJoin()}
-                    />
-                    <Button
-                      size="lg"
-                      data-testid="landing-join-submit"
-                      className="h-12 shrink-0 bg-[var(--accent-lime)] px-4 text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90 font-semibold"
-                      onClick={handleJoin}
-                      disabled={!cleanRoomCode(joinCode)}
-                    >
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                    <button
-                      onClick={() => {
-                        setJoinOpen(false);
-                        setJoinCode("");
-                      }}
-                      className="flex h-12 w-10 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-white/8 hover:text-[var(--text-primary)]"
-                      aria-label="Close"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
+        <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
+          <DialogTrigger asChild>
+            <button data-testid="join-table-trigger" className="opening-action opening-join" onClick={menuSound}>
+              <Users strokeWidth={2.8} /> Join table <ArrowRight />
+            </button>
+          </DialogTrigger>
+          <DialogContent className="opening-dialog">
+            <DialogTitle>Join a table</DialogTitle>
+            <DialogDescription>Paste an invite link or enter the code from your host.</DialogDescription>
+            <form onSubmit={(e) => { e.preventDefault(); handleJoin(); }}>
+              <div className="grid gap-1.5">
+                <Label htmlFor="invite-code">Room code</Label>
+                <Input
+                  id="invite-code"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(cleanRoomCode(e.target.value))}
+                  onPaste={(e) => {
+                    const fromLink = /\/table\/([A-Za-z0-9]+)/.exec(e.clipboardData.getData("text"));
+                    if (fromLink) {
+                      e.preventDefault();
+                      setJoinCode(cleanRoomCode(fromLink[1]));
+                    }
+                  }}
+                  placeholder="Enter room code"
+                  autoFocus
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </div>
+              <button
+                className="opening-action"
+                data-testid="landing-join-submit"
+                disabled={!cleanRoomCode(joinCode)}
+              >
+                Join table <ArrowRight />
+              </button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </section>
 
-          <p className="hero-fineprint">No installs. No accounts. Nothing here is real money.</p>
+      <HeroStage />
+
+      <footer>2–8 players <Diamond size={10} fill="currentColor" /> Play chips only</footer>
+      {loadingText && (
+        <div className="opening-departure" role="status">
+          <LoadingExperience show text={loadingText} />
         </div>
-
-      </section>
-
-      <section id="how" className="how-section">
-        <h2>How a table comes together</h2>
-        <ol className="how-steps">
-          <HowStep
-            n={1}
-            icon={<PlayCircle className="h-5 w-5" />}
-            title="Create a table"
-            body="Name the room, set the blinds, and it's ready."
-          />
-          <HowStep
-            n={2}
-            icon={<Link2 className="h-5 w-5" />}
-            title="Share the link"
-            body="One link, sent however you'd normally text your group."
-          />
-          <HowStep
-            n={3}
-            icon={<Users className="h-5 w-5" />}
-            title="Friends take a seat"
-            body="Up to eight players, each picking their own spot."
-          />
-          <HowStep
-            n={4}
-            icon={<Coins className="h-5 w-5" />}
-            title="You approve the buy-ins"
-            body="Nobody's chips hit the table without your say."
-          />
-          <HowStep
-            n={5}
-            icon={<Spade className="h-5 w-5" />}
-            title="Deal"
-            body="Real No-Limit Hold'em, live, for as many hands as you want."
-          />
-        </ol>
-      </section>
-
-      <section id="features" className="features-section">
-        <h2>What&rsquo;s at the table</h2>
-        <div className="features-grid">
-          <FeatureCard
-            icon={<Timer className="h-5 w-5" />}
-            title="Real hands, dealt live"
-            body="Turn timers and animated bets keep the pace of an actual table — everyone sees every action the moment it happens."
-          />
-          <FeatureCard
-            icon={<Coins className="h-5 w-5" />}
-            title="Buy-ins, your call"
-            body="Approve or reject every request, set a minimum and maximum, and keep a running ledger of who bought in for what."
-          />
-          <FeatureCard
-            icon={<History className="h-5 w-5" />}
-            title="Every hand on record"
-            body="Flip back through hand history to settle the inevitable argument about who really had the flush."
-          />
-          <FeatureCard
-            icon={<MessageSquare className="h-5 w-5" />}
-            title="Talk at the table"
-            body="Table chat and sound keep it feeling like everyone's actually sitting across from each other."
-          />
-        </div>
-      </section>
-
-      <section className="cta-band">
-        <p>Get a table running in under a minute.</p>
-        <Button
-          size="lg"
-          onClick={() => setCreateOpen(true)}
-          className="h-12 bg-[var(--accent-lime)] px-8 text-base font-bold tracking-wide text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90"
-        >
-          Create table
-        </Button>
-      </section>
-
-      <footer className="landing-footer">
-        <div className="landing-footer-brand">
-          <Spade className="h-4 w-4 text-[var(--accent-lime)]" fill="currentColor" />
-          <span>Felt</span>
-        </div>
-        <p>A private table for you and your friends.</p>
-        <p className="landing-footer-disclaimer">Play-money only — nothing on Felt is for real-money wagering.</p>
-      </footer>
+      )}
     </main>
   );
 }
 
-function HowStep({ n, icon, title, body }: { n: number; icon: React.ReactNode; title: string; body: string }) {
-  return (
-    <li className="how-step">
-      <span className="how-step-n">{n}</span>
-      <span className="how-step-icon">{icon}</span>
-      <span className="how-step-title">{title}</span>
-      <span className="how-step-body">{body}</span>
-    </li>
-  );
-}
-
-function FeatureCard({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
-  return (
-    <div className="feature-card">
-      <span className="feature-card-icon">{icon}</span>
-      <h3>{title}</h3>
-      <p>{body}</p>
-    </div>
-  );
+function menuSound() {
+  audioManager.play("ui-click", { gain: 0.7 });
 }
 
 function cleanRoomCode(text: string): string {
