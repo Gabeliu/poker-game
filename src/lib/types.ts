@@ -5,6 +5,9 @@
  * broadcasts via socket events.
  */
 
+import type { CharacterId } from "./characters";
+import type { ClubState } from "./club";
+
 // ---------- Primitives ----------
 
 /** Fixed 8-seat table model — every room has exactly these seats, occupied or not. */
@@ -64,6 +67,12 @@ export interface Player {
   /** Host-approved chips that couldn't be applied mid-hand without touching an
    * active stack — credited automatically at the start of the next hand. */
   pendingChipTopUp?: number;
+  /** Which of the Regulars this player plays as — purely cosmetic, never
+   * read by the hand engine. Null until they pick one. */
+  character?: CharacterId | null;
+  /** A pick made while this player was dealt into a hand: it takes over at
+   * the next deal, so nobody's look changes mid-hand. */
+  pendingCharacter?: CharacterId | null;
 }
 
 /** Public-safe player view sent to clients who are not this player. */
@@ -148,6 +157,12 @@ export interface HandHistoryEntry {
   /** True if this player reached showdown/won without folding; false if they folded. */
   wasInHand: boolean;
   createdAt: number;
+  /** The board as the hand ended — two when it was run twice. */
+  boards?: Card[][];
+  /** The street they folded on, when they folded. */
+  foldedOn?: HandPhase;
+  /** They reached a showdown (their hand was turned over). */
+  showdown?: boolean;
 }
 
 // ---------- Room settings ----------
@@ -164,6 +179,9 @@ export interface RoomSettings {
   /** When exactly two players are all-in with community cards left, let them
    * agree to run the remaining board twice instead of once. */
   runItTwiceEnabled: boolean;
+  /** Deal the next hand by itself a few seconds after each one ends, the way
+   * online rooms do, instead of waiting for the host's button. */
+  autoDeal?: boolean;
 }
 
 // ---------- Hand / betting state machine ----------
@@ -242,6 +260,11 @@ export interface RunoutState {
    * never in lockstep with run 1 — so its cards/result don't exist on the
    * server, let alone reach a client, before its own reveal begins. */
   activeRun?: 1 | 2;
+  /** Everyone still in's share of the pot on the board being dealt, 0–1
+   * (ties split), from the cards still to come; on a complete board, its
+   * result. Sent with the cards, shown once they're face up (useShownOdds).
+   * Presentation only. */
+  odds?: Record<string, number> | null;
 }
 
 export interface HandState {
@@ -265,6 +288,11 @@ export interface HandState {
    * once action closed — never part of any pot, so never contested, split
    * across runs, or counted as a win. */
   uncalledBet?: { playerId: string; amount: number } | null;
+  /** Which street each folder let go on (folds are public), for the
+   * players' own hand histories. */
+  foldedOn?: Record<string, HandPhase>;
+  /** With auto-deal on: when the next hand will be dealt (server time). */
+  nextHandAt?: number | null;
 }
 
 // ---------- Room ----------
@@ -284,6 +312,9 @@ export interface RoomState {
   chatMessages: ChatMessage[];
   /** Seat requests waiting for an answer (absent until the first one). */
   seatClaims?: SeatClaim[];
+  /** The game around the game: Rep, calls, dares, throws (lib/club.ts).
+   * Absent until the first broadcast; never read by the hand engine. */
+  club?: ClubState;
 }
 
 /** What's broadcast to a specific client: hole cards hidden for others. */

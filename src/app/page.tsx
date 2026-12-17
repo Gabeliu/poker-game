@@ -22,6 +22,9 @@ import { BlindFields } from "@/components/poker/BlindFields";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
 import "./landing-hero.css";
 import { LoadingExperience } from "@/components/poker/LoadingExperience";
+import { useRegularGate } from "@/components/poker/RegularPickerButton";
+import { DocumentFlag } from "@/components/poker/DocumentFlag";
+import { useMusicMood } from "@/hooks/useAudioSettings";
 
 // The sound toggle reflects a device preference read from local storage.
 const SoundControl = dynamic(() => import("@/components/poker/SoundControl").then((m) => m.SoundControl), {
@@ -38,6 +41,7 @@ export default function Home() {
     initListeners();
     audioManager.attachUnlockListeners();
   }, [initListeners]);
+  useMusicMood("home");
 
   const [createOpen, setCreateOpen] = useState(false);
   // Seeded empty, not read from localStorage, so the client's first render
@@ -74,6 +78,7 @@ export default function Home() {
     router.push(`/table/${roomId}`);
   }
 
+  const gate = useRegularGate();
   const handleCreate = async () => {
     if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
     setCreating(true);
@@ -103,6 +108,7 @@ export default function Home() {
 
   return (
     <main className="opening">
+      {gate.picker}
       <header className="opening-bar">
         <div className="opening-suits" aria-hidden>
           <Spade /><Heart /><Club /><Diamond />
@@ -115,6 +121,7 @@ export default function Home() {
               </button>
             </DialogTrigger>
             <DialogContent className="opening-dialog">
+              <DocumentFlag name="opening" />
               <DialogTitle>How to play</DialogTitle>
               <DialogDescription>Private, no-limit Texas Hold’em for 2–8 friends. Play chips only. No account needed.</DialogDescription>
               <ol className="opening-guide-steps">
@@ -141,9 +148,14 @@ export default function Home() {
             </button>
           </DialogTrigger>
           <DialogContent className="opening-dialog">
+            <DocumentFlag name="opening" />
             <DialogTitle>Create a table</DialogTitle>
             <DialogDescription>Set the blinds, then invite your friends.</DialogDescription>
-            <form onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
+              void gate.ensure(() => void handleCreate(), setCreateOpen);
+            }}>
               <div className="grid gap-1.5">
                 <Label htmlFor="display-name">Your display name</Label>
                 <Input
@@ -191,9 +203,16 @@ export default function Home() {
             </button>
           </DialogTrigger>
           <DialogContent className="opening-dialog">
+            <DocumentFlag name="opening" />
             <DialogTitle>Join a table</DialogTitle>
             <DialogDescription>Paste an invite link or enter the code from your host.</DialogDescription>
-            <form onSubmit={(e) => { e.preventDefault(); handleJoin(); }}>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (!cleanRoomCode(joinCode)) return;
+              // No pick here: the table asks when you take a seat, and
+              // someone going back to a seat they still hold goes straight in.
+              handleJoin();
+            }}>
               <div className="grid gap-1.5">
                 <Label htmlFor="invite-code">Room code</Label>
                 <Input
@@ -240,6 +259,9 @@ export default function Home() {
 function menuSound() {
   audioManager.play("ui-click", { gain: 0.7 });
 }
+
+/** The pick made here goes with the player to the next table they create
+ * or join; it's a look only, so it never changes how they play. */
 
 function cleanRoomCode(text: string): string {
   return text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);

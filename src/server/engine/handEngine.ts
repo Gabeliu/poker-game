@@ -3,6 +3,7 @@ import { Deck } from "./deck";
 import { applyAction, getLegalActions } from "./betting";
 import { calculateSidePots, splitPotAcrossRuns, splitPotAmount, type PotContribution } from "./pots";
 import { compareHandScores, evaluateBestHand } from "./evaluator";
+import { runoutOdds } from "./equity";
 import { getEligiblePlayers, getStartHandError, getPlayersStillInHand, getPlayersWhoCanAct, nextPlayerAfterSeat } from "./seats";
 
 /** Optional behavior flags threaded through the flow-advancing entry points.
@@ -40,6 +41,17 @@ function applyPendingChipTopUps(room: RoomState): void {
   }
 }
 
+/** A look picked mid-hand (see setPlayerCharacter) takes over at the deal.
+ * Cosmetic only — nothing below reads it. */
+function applyPendingCharacters(room: RoomState): void {
+  for (const player of room.players) {
+    if (player.pendingCharacter !== undefined) {
+      player.character = player.pendingCharacter;
+      player.pendingCharacter = undefined;
+    }
+  }
+}
+
 /** Starts a new hand: rotates dealer/blinds, deals hole cards, sets first actor. */
 export function startHand(room: RoomState, deck: Deck): void {
   // A staged all-in reveal takes real time to play out server-side (see
@@ -55,6 +67,7 @@ export function startHand(room: RoomState, deck: Deck): void {
   // gets here, but apply them here too in case a hand reaches "lobby"
   // through any other path.
   applyPendingChipTopUps(room);
+  applyPendingCharacters(room);
 
   const startError = getStartHandError(room.players);
   if (startError) throw new HandEngineError(startError);
@@ -155,6 +168,7 @@ export function submitAction(
 
   const result = applyAction(player, room.hand, action, room.settings.bigBlind);
   if (!result.ok) return { ok: false, error: result.error };
+  if (action.action === "fold") (room.hand.foldedOn ??= {})[playerId] = room.hand.phase;
 
   if (result.wasAggressive) {
     for (const other of room.players) {
@@ -275,8 +289,44 @@ function returnUncalledBet(room: RoomState): void {
 }
 
 const RUN_IT_DECISION_SECONDS = 10;
-export const REVEAL_STREET_DELAY_MS = 900;
-export const REVEAL_RESOLVE_DELAY_MS = 1300;
+// A runout is the hand's biggest moment, and nobody can act during it, so
+// it's dealt slowly enough to sweat over, with everyone's odds on their seat
+// changing card by card. On the table a runout's flop goes down one card at
+// a time and its last card is peeled (CommunityCards), so these leave room
+// for that as well as a look at the cards:
+/** Between the streets of a run. */
+export const REVEAL_STREET_DELAY_MS = 2600;
+/** Before the last card of a run: the longest wait. */
+export const REVEAL_LAST_STREET_DELAY_MS = 3600;
+/** After a run's last card (peeled over about 1.5s), before it's scored. */
+export const REVEAL_RESOLVE_DELAY_MS = 3000;
+/** After the run it once / twice choice: its stamp has the pot to itself,
+ * then the hands and odds have a moment, before the first card comes. */
+export const RUN_IT_STAMP_MS = 2800;
+/** Between run 1's result and run 2's first card. */
+export const RUN_TWO_PAUSE_MS = 3400;
+
+/** How long until the next step, once a street has just been dealt (or a
+ * runout begun) and `streetsRemaining` are left in this run. */
+function revealDelay(streetsRemaining: number): number {
+  if (streetsRemaining === 0) return REVEAL_RESOLVE_DELAY_MS;
+  return streetsRemaining === 1 ? REVEAL_LAST_STREET_DELAY_MS : REVEAL_STREET_DELAY_MS;
+}
+
+/** The odds on the board now being dealt (run 2's, once it's begun), for
+ * everyone still in with their cards face up. Once that board is complete
+ * they're the result (1 / 0, or a split), which lands with its last card.
+ * Run 1's cards are out of the deck for run 2. */
+function refreshOdds(room: RoomState): void {
+  const runout = room.hand.runout;
+  if (!runout) return;
+  const second = runout.activeRun === 2 && room.hand.secondBoard;
+  const board = second ? second.communityCards : room.hand.communityCards;
+  const hands = getPlayersStillInHand(room.players)
+    .filter((p) => p.holeCardsRevealed && p.holeCards.length === 2)
+    .map((p) => ({ id: p.id, cards: p.holeCards }));
+  runout.odds = hands.length > 1 ? runoutOdds(hands, board, second ? room.hand.communityCards : []) : null;
+}
 
 function streetsRemainingFor(communityCardCount: number): number {
   if (communityCardCount === 0) return 3; // flop + turn + river
@@ -312,10 +362,12 @@ export function beginRunout(room: RoomState): void {
     return;
   }
 
-  startRunout(room, 1);
+  startRunout(room, 1, false);
 }
 
-function startRunout(room: RoomState, runs: 1 | 2): void {
+/** `decided`: it follows a run it once / twice choice, whose stamp gets
+ * its moment first. */
+function startRunout(room: RoomState, runs: 1 | 2, decided: boolean): void {
   room.hand.runItDecision = null;
   for (const player of getPlayersStillInHand(room.players)) player.holeCardsRevealed = true;
 
@@ -328,12 +380,14 @@ function startRunout(room: RoomState, runs: 1 | 2): void {
   const count = room.hand.communityCards.length;
   room.hand.phase = count === 0 ? "preflop" : count === 3 ? "flop" : count === 4 ? "turn" : "river";
 
+  const streetsRemaining = streetsRemainingFor(count);
   room.hand.runout = {
     runs,
-    streetsRemaining: streetsRemainingFor(count),
-    nextRevealAt: Date.now() + REVEAL_STREET_DELAY_MS,
+    streetsRemaining,
+    nextRevealAt: Date.now() + Math.max(decided ? RUN_IT_STAMP_MS : 0, revealDelay(streetsRemaining)),
     activeRun: 1,
   };
+  refreshOdds(room);
 }
 
 /** Deals the next street of a paced runout, or — once every street for the
@@ -361,7 +415,8 @@ export function continueRunout(room: RoomState, deck: Deck): { done: boolean } {
     }
     dealNextStreetCards(room, deck);
     runout.streetsRemaining -= 1;
-    runout.nextRevealAt = Date.now() + (runout.streetsRemaining === 0 ? REVEAL_RESOLVE_DELAY_MS : REVEAL_STREET_DELAY_MS);
+    runout.nextRevealAt = Date.now() + revealDelay(runout.streetsRemaining);
+    refreshOdds(room);
     return { done: false };
   }
 
@@ -375,12 +430,14 @@ export function continueRunout(room: RoomState, deck: Deck): { done: boolean } {
       // real moment on screen before anything about run 2 exists.
       runout.activeRun = 2;
       runout.streetsRemaining = streetsRemainingFor(room.hand.secondBoard!.communityCards.length);
-      runout.nextRevealAt = Date.now() + REVEAL_RESOLVE_DELAY_MS;
+      runout.nextRevealAt = Date.now() + Math.max(RUN_TWO_PAUSE_MS, revealDelay(runout.streetsRemaining));
+      refreshOdds(room);
       return { done: false };
     }
     dealNextStreetCards(room, deck);
     runout.streetsRemaining -= 1;
-    runout.nextRevealAt = Date.now() + REVEAL_STREET_DELAY_MS;
+    runout.nextRevealAt = Date.now() + revealDelay(runout.streetsRemaining);
+    refreshOdds(room);
     return { done: false };
   }
 
@@ -396,7 +453,8 @@ export function continueRunout(room: RoomState, deck: Deck): { done: boolean } {
   const dealCount = secondBoard.communityCards.length === 0 ? 3 : 1;
   dealStreetInto(deck, secondBoard.communityCards, dealCount);
   runout.streetsRemaining -= 1;
-  runout.nextRevealAt = Date.now() + (runout.streetsRemaining === 0 ? REVEAL_RESOLVE_DELAY_MS : REVEAL_STREET_DELAY_MS);
+  runout.nextRevealAt = Date.now() + revealDelay(runout.streetsRemaining);
+  refreshOdds(room);
   return { done: false };
 }
 
@@ -436,11 +494,11 @@ function tryResolveRunItDecision(room: RoomState): boolean {
 
   const choices = decision.eligiblePlayerIds.map((id) => decision.choices[id]);
   if (choices.some((c) => c === "once")) {
-    startRunout(room, 1);
+    startRunout(room, 1, true);
     return true;
   }
   if (choices.every((c) => c === "twice")) {
-    startRunout(room, 2);
+    startRunout(room, 2, true);
     return true;
   }
   return false;
@@ -668,6 +726,7 @@ function evaluateAndCreditRunTwo(room: RoomState): void {
 const MAX_HAND_HISTORY_PER_PLAYER = 25;
 
 function applyLedgerForHand(room: RoomState, winningsByPlayer: Map<string, number>): void {
+  const boards = [room.hand.communityCards, room.hand.secondBoard?.communityCards ?? []].filter((b) => b.length > 0);
   for (const player of room.players) {
     if (player.totalCommittedThisHand <= 0) continue;
     const winnings = winningsByPlayer.get(player.id) ?? 0;
@@ -682,6 +741,9 @@ function applyLedgerForHand(room: RoomState, winningsByPlayer: Map<string, numbe
       netChange: net,
       wasInHand: player.handStatus !== "folded",
       createdAt: Date.now(),
+      boards: boards.map((b) => [...b]),
+      foldedOn: room.hand.foldedOn?.[player.id],
+      showdown: Boolean(room.hand.result?.revealedHands[player.id]),
     });
     if (player.handHistory.length > MAX_HAND_HISTORY_PER_PLAYER) {
       player.handHistory.splice(0, player.handHistory.length - MAX_HAND_HISTORY_PER_PLAYER);

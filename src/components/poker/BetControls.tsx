@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import type { BetPreset } from "@/lib/betPresets";
 import { formatChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface BetControlsProps {
   minAmount: number;
   maxAmount: number;
-  potTotal: number;
+  /** The quick sizes (see betPresets): "raise to" totals, already in range. */
+  presets: BetPreset[];
   actionLabel: string; // "Bet" or "Raise"
   /** The live bet the viewer is up against this street (0 when opening a fresh bet). */
   currentBetAmount: number;
@@ -26,7 +28,7 @@ interface BetControlsProps {
 export function BetControls({
   minAmount,
   maxAmount,
-  potTotal,
+  presets,
   actionLabel,
   currentBetAmount,
   playerChips,
@@ -60,6 +62,22 @@ export function BetControls({
     }, 400);
   };
   useEffect(() => stopHold, []);
+
+  // Enter bets the amount shown, Escape backs out — from anywhere in the
+  // panel except a button (Enter there presses that button). In the amount
+  // field, Enter takes a typed amount that's in range; one that isn't is
+  // corrected first, so what goes in is always what was on screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (e.key === "Escape") onCancel();
+      else if (e.key === "Enter" && target?.tagName !== "BUTTON" && target?.tagName !== "INPUT" && target?.tagName !== "TEXTAREA") onConfirm(amount);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [amount, onConfirm, onCancel]);
 
   const stepButton = (dir: 1 | -1, disabled: boolean) => {
     const Icon = dir === 1 ? Plus : Minus;
@@ -126,7 +144,11 @@ export function BetControls({
             setDraft(null);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            if (e.key === "Enter") {
+              const typed = Number(draft ?? amount);
+              (e.target as HTMLInputElement).blur();
+              if (typed >= minAmount && typed <= maxAmount) onConfirm(typed);
+            }
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
               setDraft(null);
@@ -152,17 +174,17 @@ export function BetControls({
 
       <div className="bet-controls-group flex flex-col gap-2.5">
       <div className="flex gap-1.5">
-        {[
-          { label: "½ Pot", value: potTotal / 2 },
-          { label: "⅔ Pot", value: potTotal * 2 / 3 },
-          { label: "Pot", value: potTotal },
-          { label: "2× Pot", value: potTotal * 2 },
-          { label: "ALL-IN", value: maxAmount },
-        ].map((opt) => (
+        {presets.map((opt) => (
           <button
-            key={opt.label}
-            data-testid={opt.label === "ALL-IN" ? "betcontrols-allin-preset" : undefined}
-            onClick={() => setClamped(opt.value)}
+            key={opt.key}
+            type="button"
+            data-testid={opt.key === "allin" ? "betcontrols-allin-preset" : `betcontrols-preset-${opt.key}`}
+            aria-pressed={amount === opt.amount}
+            title={`${actionLabel === "Raise" ? "Raise to" : actionLabel} ${formatChips(opt.amount)}`}
+            onClick={() => {
+              setDraft(null);
+              setClamped(opt.amount);
+            }}
             className="flex-1 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-white/20 hover:bg-white/10 hover:text-[var(--text-primary)] active:scale-[0.97] sm:py-1.5"
           >
             {opt.label}

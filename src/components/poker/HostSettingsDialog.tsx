@@ -99,7 +99,7 @@ export function HostSettingsDialog({
       }}
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Room settings</DialogTitle>
         </DialogHeader>
@@ -173,6 +173,18 @@ export function HostSettingsDialog({
                 id="run-it-twice"
                 checked={form.runItTwiceEnabled}
                 onCheckedChange={(v) => setForm({ ...form, runItTwiceEnabled: v })}
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+              <Label htmlFor="auto-deal" className="flex flex-col items-start gap-0.5 text-sm font-normal">
+                Deal next hand automatically
+                <span className="text-xs text-[var(--text-secondary)]">A few seconds after each hand, like an online room</span>
+              </Label>
+              <Switch
+                id="auto-deal"
+                data-testid="settings-auto-deal"
+                checked={Boolean(form.autoDeal)}
+                onCheckedChange={(v) => setForm({ ...form, autoDeal: v })}
               />
             </div>
             <DialogFooter className="pt-2">

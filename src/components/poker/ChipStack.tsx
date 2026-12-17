@@ -15,8 +15,9 @@ interface ChipStackProps {
 export function ChipStack({ amount, variant = "stack", size = "sm", className }: ChipStackProps) {
   return (
     <span
+      data-variant={variant}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full tabular-nums",
+        "chip-stack inline-flex items-center gap-1 rounded-full tabular-nums",
         size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-sm",
         variant === "stack"
           ? "text-[var(--text-secondary)]"

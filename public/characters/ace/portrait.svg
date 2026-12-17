@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" fill="none" stroke="#0c1113" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="4.5" cy="4.5" r="1.9" fill="#000"/>
+    </pattern>
+    <clipPath id="jk"><path d="M20 800C22 700 40 610 92 566C140 526 196 500 256 486L384 484C448 494 510 520 556 566C604 614 624 700 626 800Z"/></clipPath>
+    <clipPath id="hd"><path d="M188 226C180 160 230 116 296 112C348 110 380 136 392 176L404 196C410 250 404 296 386 330C366 366 326 384 282 382C236 380 200 352 192 306C186 278 192 254 188 226Z"/></clipPath>
+    <clipPath id="qf"><path d="M330 140C332 90 298 46 214 14C246 56 244 100 218 132C200 154 190 182 192 214L302 168Z"/></clipPath>
+  </defs>
+
+  <!-- ===== jacket (oversized, dropped shoulders) ===== -->
+  <g stroke-width="5">
+    <path fill="#22292c" d="M20 800C22 700 40 610 92 566C140 526 196 500 256 486L384 484C448 494 510 520 556 566C604 614 624 700 626 800Z"/>
+    <g clip-path="url(#jk)" stroke="none">
+      <path fill="#14181a" d="M0 800V560C60 520 140 500 220 490C186 560 168 680 170 800Z"/>
+      <path fill="url(#dot)" opacity=".6" d="M0 800V560C60 520 140 500 220 490C186 560 168 680 170 800Z"/>
+      <path fill="#3a454a" d="M470 506C530 528 586 580 610 660L596 664C570 594 524 548 462 522Z"/>
+      <path fill="#14181a" d="M70 690 126 650 106 716ZM86 770 146 736 122 800ZM524 700 480 668 500 730Z"/>
+    </g>
+    <path stroke-width="3" stroke="#3a454a" d="M100 600C120 580 150 566 180 560M560 620C540 600 516 588 490 584"/>
+  </g>
+
+  <!-- tee + lime lining at the open front -->
+  <g stroke-width="5">
+    <path fill="#c4f450" d="M222 500C206 580 196 690 196 800H446C444 690 434 580 418 500Z"/>
+    <path fill="#111517" d="M234 500C224 590 220 690 222 800H420C420 690 416 590 408 500Z"/>
+    <path stroke="none" fill="#c4f450" d="M320 612C330 628 346 636 346 652C346 664 332 668 324 658L327 680H313L316 658C308 668 294 664 294 652C294 636 310 628 320 612Z"/>
+    <path stroke-width="3" stroke="#c4f450" d="M276 704h88M286 716h68"/>
+    <path fill="#22292c" d="M222 500C206 580 196 690 196 800H150C150 690 168 580 196 506Z"/>
+    <path fill="#2b3337" d="M418 500C434 580 444 690 446 800H494C492 690 474 580 446 506Z"/>
+  </g>
+
+  <!-- patch on the chest panel -->
+  <g transform="rotate(-10 106 676)" stroke-width="4">
+    <circle cx="106" cy="676" r="36" fill="#fff5de"/>
+    <circle cx="106" cy="676" r="27" stroke="#c4f450" stroke-width="5"/>
+    <path stroke="none" fill="#0c1113" d="M106 654C115 667 128 672 128 685C128 696 115 700 109 691L112 705H100L103 691C97 700 84 696 84 685C84 672 97 667 106 654Z"/>
+  </g>
+
+  <!-- shearling collar -->
+  <g stroke-width="5">
+    <path fill="#fff5de" d="M226 372C176 396 132 448 118 524C160 548 210 544 244 524C244 470 262 420 292 392Z"/>
+    <path fill="#fff5de" d="M378 368C432 384 482 440 498 516C458 540 410 542 376 522C374 468 360 420 336 392Z"/>
+    <path stroke="none" fill="#e2d1ab" d="M226 372C176 396 132 448 118 524C134 532 150 537 166 539C166 478 192 418 234 384ZM378 368C432 384 482 440 498 516C486 524 472 529 458 532C450 468 424 420 388 390Z"/>
+    <path stroke-width="3" stroke="#c4b08a" d="M140 470q10 5 15 -5M132 506q10 5 15 -5M178 424q10 5 15 -5M462 460q-10 5 -15 -5M474 496q-10 5 -15 -5M428 414q-10 5 -15 -5"/>
+  </g>
+
+  <!-- throat hackles, shaggy -->
+  <path stroke-width="5" fill="#1a2023" d="M222 346C226 380 236 404 250 424L262 396C268 420 280 440 296 452L302 418C312 440 326 452 342 458L342 424C354 436 368 442 382 444L374 404C386 406 396 400 404 390L396 338Z"/>
+  <path stroke="none" fill="#2c363b" d="M342 424C354 436 368 442 382 444L374 404C386 406 396 400 404 390L398 352C380 376 360 398 342 410Z"/>
+
+  <!-- ===== head (chin lifted a few degrees) ===== -->
+  <g stroke-width="5" transform="rotate(-5 300 380)">
+    <!-- nape feathers trailing behind -->
+    <path fill="#14181a" d="M204 206C182 202 160 210 144 228C168 228 184 238 194 254Z"/>
+    <path fill="#14181a" d="M198 246C176 248 158 260 148 280C170 276 186 282 198 294Z"/>
+    <!-- swept quiff: one gelled mass, closing to a spade point -->
+    <path fill="#1d2427" d="M330 140C332 90 298 46 214 14C246 56 244 100 218 132C200 154 190 182 192 214L302 168Z"/>
+    <g clip-path="url(#qf)" stroke="none">
+      <path fill="#34505c" d="M332 150C326 100 296 62 236 28C278 70 292 108 290 150Z"/>
+      <path fill="#14181a" d="M214 120C204 150 198 186 200 230H170V120Z"/>
+    </g>
+    <path stroke="#9fb3bb" stroke-width="3" d="M308 126C304 96 284 70 256 48"/>
+    <path stroke="#3a474d" stroke-width="3" d="M236 112C240 140 236 168 224 192"/>
+
+    <path fill="#1a2023" d="M188 226C180 160 230 116 296 112C348 110 380 136 392 176L404 196C410 250 404 296 386 330C366 366 326 384 282 382C236 380 200 352 192 306C186 278 192 254 188 226Z"/>
+    <g clip-path="url(#hd)" stroke="none">
+      <path fill="#101417" d="M176 210C196 260 214 320 262 392H170Z"/>
+      <path fill="url(#dot)" opacity=".55" d="M176 210C196 260 214 320 262 392H170Z"/>
+      <path fill="#34505c" d="M290 118C340 116 376 140 390 182C362 160 330 148 292 146Z"/>
+      <path fill="#2c363b" d="M398 236C402 280 394 316 374 346L360 336C378 310 388 278 390 240Z"/>
+    </g>
+    <path stroke="#3a474d" stroke-width="3" d="M228 316l24 -12M220 282l24 -10M252 348l22 -14"/>
+
+    <!-- beak: deep at the base, one confident curve to a hooked tip -->
+    <path fill="#20272a" d="M388 302C468 304 530 310 574 318C540 336 470 350 392 346Z"/>
+    <path fill="#2b3337" d="M372 180C430 176 520 210 602 300C604 310 596 318 586 314C520 306 460 300 384 300Z"/>
+    <path stroke="none" fill="#5b686e" d="M392 190C452 194 524 226 580 286C518 252 456 228 392 206Z"/>
+    <path stroke="none" fill="#171c1f" d="M392 324C460 328 520 324 560 322C520 334 460 342 394 340Z"/>
+    <path stroke-width="4" d="M386 300C450 302 530 308 584 314"/>
+    <!-- the smirk: the gape kicks up into the cheek -->
+    <path stroke-width="4.5" d="M388 302C370 300 356 290 352 274"/>
+    <path stroke="none" fill="#2c363b" d="M356 280C362 292 372 298 386 300L384 290C374 290 364 286 358 278Z"/>
+    <!-- nasal bristles, lying flat along the culmen -->
+    <path fill="#1a2023" d="M364 176C388 172 410 180 426 196C408 196 394 202 384 212C378 198 372 188 362 184Z"/>
+    <path stroke-width="2.5" stroke="#3a474d" d="M380 184l16 6M380 194l12 7"/>
+
+    <!-- eye: narrow, lidded, sure of itself -->
+    <path fill="#c4f450" stroke-width="4" d="M306 230C316 214 346 210 362 224C354 240 326 246 306 230Z"/>
+    <ellipse cx="341" cy="228" rx="7" ry="9" fill="#0c1113" stroke="none"/>
+    <circle cx="346" cy="223" r="2.6" fill="#fff5de" stroke="none"/>
+    <path fill="#1a2023" stroke-width="4" d="M302 228C312 208 346 202 366 222L362 226C346 216 322 216 306 232Z"/>
+    <path stroke-width="3.5" d="M312 240C326 246 344 244 356 236"/>
+    <!-- brow: a hard angled feather -->
+    <path fill="#0c1113" stroke-width="4" d="M286 204C310 192 348 186 378 190L384 202C356 200 326 206 300 216Z"/>
+  </g>
+
+  <!-- ===== raised hand: big glove, ace between two fingers ===== -->
+  <g stroke-width="5">
+    <path fill="#22292c" d="M640 800V676C624 640 596 618 566 614C536 612 512 628 504 652C504 704 512 752 524 800Z"/>
+    <path stroke="none" fill="#14181a" d="M504 652C504 704 512 752 524 800H554C540 752 534 700 540 640C524 636 510 640 504 652Z"/>
+    <path fill="#c4f450" d="M496 618C520 594 574 592 600 616L592 654C568 634 528 636 506 654Z"/>
+    <path stroke-width="3" d="M510 606l-4 40M528 598l-2 42M546 596v42M564 598l2 40M582 604l4 38"/>
+    <path fill="#1a2023" d="M500 628 470 612 492 644ZM602 630 630 618 608 648Z"/>
+
+    <!-- middle finger, behind the card -->
+    <path fill="#121618" d="M552 528C552 486 558 450 568 424C574 410 592 412 594 426C596 458 588 496 582 528Z"/>
+    <g transform="translate(560 384) rotate(12)" stroke-width="4.5">
+      <rect x="-50" y="-70" width="100" height="140" rx="10" fill="#fff5de"/>
+      <path stroke="none" fill="#e2d1ab" d="M-50 40H50V60C50 66 46 70 40 70H-40C-46 70 -50 66 -50 60Z"/>
+      <path stroke="none" fill="#0c1113" d="M0 -26C11 -10 27 -3 27 13C27 27 11 31 3 20L7 38H-7L-3 20C-11 31 -27 27 -27 13C-27 -3 -11 -10 0 -26Z"/>
+      <path stroke-width="3.5" d="M-40 -46l6 -14 6 14M-38 -51h8"/>
+      <path stroke-width="3.5" d="M40 46l-6 14 -6 -14M38 51h-8"/>
+    </g>
+    <!-- index finger, in front of the card: the pinch -->
+    <path fill="#121618" d="M516 528C510 486 512 448 522 420C530 404 548 406 552 422C556 454 554 494 548 528Z"/>
+    <!-- the fist: flat run of knuckles, curled fingers, thumb across -->
+    <path fill="#121618" d="M498 614C488 576 490 544 504 524C520 516 586 514 602 524C612 546 612 582 602 614Z"/>
+    <path fill="#121618" d="M584 526C600 520 616 528 618 544C620 560 606 568 590 562Z"/>
+    <path fill="#121618" d="M590 562C604 558 618 568 618 582C618 596 604 600 592 594Z"/>
+    <path fill="#121618" d="M498 570C482 554 484 530 502 524C522 524 536 542 534 562Z"/>
+    <!-- leather: knuckle creases, sheen, stitching -->
+    <path stroke-width="3" stroke="#2c3438" d="M524 456h22M526 486h20M570 462h18M568 490h16"/>
+    <path stroke="none" fill="#3e494e" d="M540 426C544 452 544 482 540 512L536 510C538 482 538 454 536 428ZM586 432C588 458 584 488 578 514L574 512C580 488 582 460 582 434ZM600 532C610 540 610 556 602 566L598 562C604 554 604 544 596 538Z"/>
+    <path stroke="#56636a" stroke-width="2.5" stroke-dasharray="6 6" d="M512 582C534 572 566 572 592 582M520 600C540 594 566 594 588 600"/>
+    <path stroke-width="3.5" d="M520 528C540 522 566 522 584 528"/>
+  </g>
+</svg>

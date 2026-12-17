@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, Player, RoomState } from "@/lib/types";
+import { getLegalActions } from "@/server/engine/betting";
 import { Deck } from "@/server/engine/deck";
 import { HAND_CATEGORY } from "@/server/engine/evaluator";
 import {
@@ -256,6 +257,45 @@ describe("full hand flow with side pots", () => {
   });
 });
 
+describe("hand history detail", () => {
+  it("notes the street a player folded on", () => {
+    const room = makeRoom([makePlayer("p1", 0, 100), makePlayer("p2", 1, 100), makePlayer("p3", 2, 100)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    submitAction(room, deck, room.hand.activePlayerId!, { action: "fold" });
+    const smallBlind = room.hand.activePlayerId!;
+    submitAction(room, deck, smallBlind, { action: "fold" });
+    expect(room.hand.phase).toBe("hand-complete");
+    // The small blind put chips in, so it gets an entry.
+    expect(room.players.find((p) => p.id === smallBlind)!.handHistory.at(-1)).toMatchObject({
+      wasInHand: false,
+      foldedOn: "preflop",
+      showdown: false,
+      boards: [],
+    });
+  });
+
+  it("keeps the board and the showdown", () => {
+    const room = makeRoom([makePlayer("p1", 0, 100), makePlayer("p2", 1, 100)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    for (let i = 0; i < 20 && room.hand.phase !== "hand-complete"; i++) {
+      const id = room.hand.activePlayerId!;
+      const player = room.players.find((p) => p.id === id)!;
+      const info = getLegalActions(player, room.hand, room.settings.bigBlind);
+      submitAction(room, deck, id, { action: info.legalActions.includes("check") ? "check" : "call" });
+    }
+    expect(room.hand.phase).toBe("hand-complete");
+    for (const player of room.players) {
+      const entry = player.handHistory.at(-1)!;
+      expect(entry.showdown).toBe(true);
+      expect(entry.boards).toEqual([room.hand.communityCards]);
+      expect(entry.boards![0]).toHaveLength(5);
+      expect(entry.foldedOn).toBeUndefined();
+    }
+  });
+});
+
 describe("uncontested pot (everyone folds but one)", () => {
   it("awards the entire pot to the last remaining player without showdown", () => {
     const room = makeRoom([makePlayer("p1", 0, 100), makePlayer("p2", 1, 100), makePlayer("p3", 2, 100)]);
@@ -277,6 +317,15 @@ describe("uncontested pot (everyone folds but one)", () => {
 });
 
 describe("betting validation", () => {
+  it("rejects a bet that isn't a whole number of chips", () => {
+    const room = makeRoom([makePlayer("p1", 0, 100), makePlayer("p2", 1, 100), makePlayer("p3", 2, 100)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    const result = submitAction(room, deck, room.hand.activePlayerId!, { action: "raise", amount: 20.5 });
+    expect(result).toEqual({ ok: false, error: "Bets are in whole chips." });
+    expect(room.players.every((p) => Number.isInteger(p.chips))).toBe(true);
+  });
+
   it("rejects a raise below the minimum raise amount", () => {
     const room = makeRoom([makePlayer("p1", 0, 100), makePlayer("p2", 1, 100), makePlayer("p3", 2, 100)]);
     const deck = new Deck();
@@ -403,6 +452,31 @@ describe("paced all-in runout (single board)", () => {
     continueRunout(room, deck);
     expect(room.hand.result).not.toBeNull();
     expect(room.hand.phase).toBe("hand-complete");
+    expect(room.hand.runout).toBeNull();
+  });
+
+  it("carries everyone's odds from the moment the hands are turned over, to the result on the last card", () => {
+    const room = makeRoom([makePlayer("p1", 0, 20), makePlayer("p2", 1, 100)], { runItTwiceEnabled: false });
+    const deck = new Deck();
+    startHand(room, deck);
+    submitAction(room, deck, "p1", { action: "all-in" }, { paced: true });
+    submitAction(room, deck, "p2", { action: "call" }, { paced: true });
+
+    const total = () => {
+      const odds = room.hand.runout?.odds;
+      return odds ? Object.values(odds).reduce((a, b) => a + b, 0) : null;
+    };
+    // Before the flop, after it, after the turn: shares of the whole pot.
+    for (let street = 0; street < 3; street++) {
+      expect(Object.keys(room.hand.runout!.odds!).sort()).toEqual(["p1", "p2"]);
+      expect(total()).toBeCloseTo(1, 9);
+      continueRunout(room, deck);
+    }
+    // The river's down: the odds are the result, until it's scored.
+    expect(room.hand.communityCards).toHaveLength(5);
+    expect(total()).toBeCloseTo(1, 9);
+    expect(Object.values(room.hand.runout!.odds!).every((share) => [0, 0.5, 1].includes(share))).toBe(true);
+    continueRunout(room, deck);
     expect(room.hand.runout).toBeNull();
   });
 
@@ -878,5 +952,58 @@ describe("going all-in as a raise", () => {
     expect(submitAction(room, deck, "bb", { action: "all-in" }).ok).toBe(true);
     expect(room.hand.activePlayerId).toBe("sb");
     expect(room.players[1].hasActedThisStreet).toBe(false);
+  });
+
+  it("a short all-in lets a player who already acted call or fold, but not re-raise", () => {
+    // 5/10. The button raises to 100 (a 90 raise); the small blind calls; the
+    // big blind shoves 150 — 50 more, short of a full raise.
+    const room = makeRoom([makePlayer("button", 0, 1000), makePlayer("sb", 1, 1000), makePlayer("bb", 2, 150)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    expect(submitAction(room, deck, "button", { action: "raise", amount: 100 }).ok).toBe(true);
+    expect(submitAction(room, deck, "sb", { action: "call" }).ok).toBe(true);
+    expect(submitAction(room, deck, "bb", { action: "all-in" }).ok).toBe(true);
+    expect(room.hand.currentBetAmount).toBe(150);
+
+    // Back to the button, who has acted and faces only 50 more: call or fold.
+    expect(room.hand.activePlayerId).toBe("button");
+    const button = room.players[0];
+    const info = getLegalActions(button, room.hand, room.settings.bigBlind);
+    expect(info.legalActions).toEqual(["fold", "call"]);
+    expect(info.minRaiseToAmount).toBeNull();
+    expect(submitAction(room, deck, "button", { action: "raise", amount: 400 }).ok).toBe(false);
+    expect(submitAction(room, deck, "button", { action: "all-in" }).ok).toBe(false);
+    expect(submitAction(room, deck, "button", { action: "call" }).ok).toBe(true);
+    // ...and the same for the small blind, after which the street is over.
+    expect(getLegalActions(room.players[1], room.hand, room.settings.bigBlind).legalActions).toEqual(["fold", "call"]);
+    expect(submitAction(room, deck, "sb", { action: "call" }).ok).toBe(true);
+    expect(room.hand.phase).toBe("flop");
+  });
+
+  it("short all-ins that add up to a full raise do re-open the betting", () => {
+    // 5/10. The button raises to 100 (a 90 raise). The small blind shoves 150
+    // (+50, short) and the big blind shoves 200 (+50, short): the button now
+    // faces 100 more, a full raise's worth, so may raise again.
+    const room = makeRoom([makePlayer("button", 0, 1000), makePlayer("sb", 1, 150), makePlayer("bb", 2, 200)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    expect(submitAction(room, deck, "button", { action: "raise", amount: 100 }).ok).toBe(true);
+    expect(submitAction(room, deck, "sb", { action: "all-in" }).ok).toBe(true);
+    expect(submitAction(room, deck, "bb", { action: "all-in" }).ok).toBe(true);
+    expect(room.hand.activePlayerId).toBe("button");
+    expect(getLegalActions(room.players[0], room.hand, room.settings.bigBlind).legalActions).toContain("raise");
+  });
+
+  it("a player who hasn't acted yet may still raise over a short all-in", () => {
+    // 5/10, four handed. UTG raises to 100; the next player shoves 150 (short);
+    // the button, yet to act, can raise.
+    const room = makeRoom([makePlayer("dealer", 0, 1000), makePlayer("sb", 1, 1000), makePlayer("bb", 2, 1000), makePlayer("utg", 3, 1000), makePlayer("short", 4, 150)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    expect(room.hand.activePlayerId).toBe("utg");
+    expect(submitAction(room, deck, "utg", { action: "raise", amount: 100 }).ok).toBe(true);
+    expect(submitAction(room, deck, "short", { action: "all-in" }).ok).toBe(true);
+    expect(room.hand.activePlayerId).toBe("dealer");
+    expect(getLegalActions(room.players[0], room.hand, room.settings.bigBlind).legalActions).toContain("raise");
   });
 });

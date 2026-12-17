@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "./fixtures";
-import { approveLatestRequest, createRoom, joinRoom, playHandToCompletion, requestBuyIn } from "./helpers";
+import { approveLatestRequest, createRoom, joinRoom, playHandToCompletion, requestBuyIn, confirmRegularIfAsked } from "./helpers";
 
 /** A laptop screen once the browser's own toolbars are taken off it. */
 const LAPTOP = { width: 1366, height: 650 };
@@ -210,6 +210,34 @@ test.describe("desktop table", () => {
     await expect(host.getByTestId("action-fold")).toHaveCount(0);
   });
 
+  test("once a move is accepted its buttons stay gone, even before the turn has passed on", async ({ browser }) => {
+    // The server answers a move before it sends the next turn, and for that
+    // round trip the room still says it's your go. The bar used to come back
+    // to life in that gap, as the raise panel shut, ready to send a second,
+    // stray action from a quick double tap.
+    const { pages, host } = await seatPlayers(browser, [2000, 2000]);
+    const bob = pages[1];
+    await startHand(host);
+    await host.getByTestId("action-raise").click();
+    await expect(host.getByTestId("betcontrols-confirm")).toBeVisible();
+    // Note every time the bar is put back into the page, however briefly.
+    await host.evaluate(() => {
+      const w = window as unknown as { __barBack: number };
+      w.__barBack = 0;
+      new MutationObserver((records) => {
+        for (const r of records) {
+          for (const node of r.addedNodes) {
+            if (node instanceof Element && (node.matches('[data-testid="action-fold"]') || node.querySelector('[data-testid="action-fold"]'))) w.__barBack++;
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await host.getByTestId("betcontrols-confirm").click();
+    await expect(bob.getByTestId("action-fold")).toBeVisible();
+    await expect(host.getByTestId("action-fold")).toHaveCount(0);
+    expect(await host.evaluate(() => (window as unknown as { __barBack: number }).__barBack)).toBe(0);
+  });
+
   test("room settings refuse a blank timer and a minimum buy-in above the maximum", async ({ page }) => {
     await createRoom(page, "Gabriel");
     await page.getByTestId("host-settings-trigger").click();
@@ -275,6 +303,7 @@ test.describe("desktop table", () => {
     await guest.goto(`/table/${roomId}`);
     await guest.getByLabel("Your display name").fill("Bob");
     await guest.getByTestId("table-join-submit").click();
+    await confirmRegularIfAsked(guest);
     await expect(guest.locator("[data-top-seat-button]")).toBeVisible();
 
     const covered = () =>

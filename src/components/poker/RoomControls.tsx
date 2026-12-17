@@ -7,7 +7,9 @@ import { copyInviteLink, copyRoomCode } from "@/lib/invite";
 import { HostRequestsPanel } from "./HostRequestsPanel";
 import { HostSettingsDialog } from "./HostSettingsDialog";
 import { LedgerPanel } from "./LedgerPanel";
-import { PlayerAvatar } from "./PlayerAvatar";
+import { toast } from "sonner";
+import { useRoomStore } from "@/hooks/useRoomStore";
+import { RegularPickerButton } from "./RegularPickerButton";
 import { SoundControl } from "./SoundControl";
 
 interface RoomControlsProps {
@@ -111,7 +113,20 @@ export function RoomControls({
           </HostSettingsDialog>
         )}
 
-        {me && <PlayerAvatar name={me.displayName} size="sm" className="ml-0.5" />}
+        {me && (
+          <RegularPickerButton
+            variant="table"
+            name={me.displayName}
+            current={me.character ?? null}
+            pending={me.pendingCharacter ?? null}
+            taken={Object.fromEntries(room.players.flatMap((p) => (p.id !== me.id && p.character ? [[p.character, p.displayName]] : [])))}
+            yourTurn={room.hand.activePlayerId === me.id}
+            onChoose={async (id) => {
+              const res = await useRoomStore.getState().setCharacter(id);
+              if (!res.ok) toast.error(res.error);
+            }}
+          />
+        )}
 
         <Button
           variant="ghost"

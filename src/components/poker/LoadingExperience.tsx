@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { SafeImg } from "./SafeImg";
 
 interface LoadingExperienceProps {
   show: boolean;
@@ -30,10 +31,16 @@ export function LoadingExperience({ show, text }: LoadingExperienceProps) {
           transition={{ duration: reduce ? 0 : 0.16 }}
           className="loading-club fixed inset-0 z-50 flex flex-col items-center justify-center gap-6"
         >
-          {/* The title screen's gloved hand, dealing — the game's mascot. */}
+          {/* Ace, the title screen's host, running a shell game while you wait. */}
           <div className="loading-deal" aria-hidden>
             <span className="loading-burst" />
-            <span className="loading-glove" />
+            <SafeImg className="loading-ace" src="/characters/ace/head.svg" />
+            <SafeImg className="loading-ace is-grin" src="/characters/ace/head-win.svg" />
+            <span className="loading-cards">
+              <i />
+              <i />
+              <i />
+            </span>
           </div>
 
           <motion.p

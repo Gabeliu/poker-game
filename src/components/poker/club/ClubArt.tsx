@@ -1,0 +1,97 @@
+import type { ThrowItem } from "@/lib/club";
+
+/** The club's props, drawn like the rest of the room: flat colour, heavy
+ * ink, one highlight. All on a 48×48 box. */
+
+const INK = "#0b1012";
+
+function Tomato() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M24 13C11 13 5 21 5 29c0 9 8 15 19 15s19-6 19-15c0-8-6-16-19-16Z" fill="#ff493b" stroke={INK} strokeWidth="3" />
+      <path d="M11 30c0 6 5 10 12 10" fill="none" stroke="#b81f17" strokeWidth="3" strokeLinecap="round" />
+      <path d="M14 21c2-3 5-4 8-4" fill="none" stroke="#ffd2c7" strokeWidth="3" strokeLinecap="round" />
+      <path d="M24 15 18 9l6 2 2-7 3 7 7-2-6 6 5 3-7 0-2 5-2-5-7 1Z" fill="#62d26f" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Splat() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path
+        d="M24 6c3 0 3 7 6 7s5-6 8-3-3 7 0 9 9-1 9 3-7 3-7 6 5 8 2 10-6-4-9-2-1 9-6 9-3-7-6-7-6 6-9 3 4-7 1-9-9 0-9-4 7-3 6-6-6-6-3-9 7 2 9-1-1-9 4-9Z"
+        fill="#ff493b" stroke={INK} strokeWidth="2.5" strokeLinejoin="round"
+      />
+      <path d="M18 20c2-2 5-2 7-1" fill="none" stroke="#ffd2c7" strokeWidth="2.5" strokeLinecap="round" />
+      <g fill="#fff1a8" stroke={INK} strokeWidth="1.2">
+        <ellipse cx="22" cy="27" rx="2" ry="1.4" />
+        <ellipse cx="28" cy="23" rx="2" ry="1.4" />
+        <ellipse cx="27" cy="31" rx="2" ry="1.4" />
+      </g>
+    </svg>
+  );
+}
+
+function Rose() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M25 24c-1 8-4 15-9 21" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+      <path d="M25 24c-1 8-4 15-9 21" fill="none" stroke="#3fb35a" strokeWidth="3" strokeLinecap="round" />
+      <path d="M21 36c-6-1-9 1-11-3 5-2 9-1 11 3Z" fill="#62d26f" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M24 4c-9 0-14 6-13 13 1 6 6 9 13 9s13-3 13-10c0-7-5-12-13-12Z" fill="#e8264f" stroke={INK} strokeWidth="3" />
+      <path d="M17 14c1-4 5-6 8-5 4 1 5 5 3 8-2 2-5 2-6 0-1-1 0-3 2-3" fill="none" stroke="#8c0f2c" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M14 18c1 3 4 5 8 5" fill="none" stroke="#ff8aa2" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Ice() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M8 16 25 8l16 8v18L25 43 8 34Z" fill="#bdf3ff" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M8 16l17 8 16-8M25 24v19" fill="none" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M25 24 41 16v18L25 43Z" fill="#7fd6ec" />
+      <path d="M25 24 41 16v18L25 43" fill="none" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M13 21v8M18 23v4" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Fish() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M36 24 46 14v20Z" fill="#ff8a2a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M4 24c5-9 14-13 22-12 6 1 10 6 12 12-2 6-6 11-12 12-8 1-17-3-22-12Z" fill="#7fe3ef" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M17 15c3 4 3 14 0 18" fill="none" stroke="#2fa6b8" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="11" cy="22" r="3" fill="#fff" stroke={INK} strokeWidth="2" />
+      <circle cx="11" cy="22" r="1.2" fill={INK} />
+      <path d="M5 27c2 1 4 1 5 0" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+      <path d="M24 17c3 0 6 2 7 4" fill="none" stroke="#e8fdff" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Drink() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M10 10h28l-3 32H13Z" fill="#e8f6f2" fillOpacity=".55" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M12 22h24l-2 18H14Z" fill="#ffb347" />
+      <rect x="16" y="17" width="9" height="9" rx="2" transform="rotate(-12 20 21)" fill="#e9fbff" stroke={INK} strokeWidth="2" />
+      <path d="M12 22h24" stroke={INK} strokeWidth="2.5" />
+      <path d="M10 10h28l-3 32H13Z" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M31 14l-1 10" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const ITEMS: Record<ThrowItem, () => React.JSX.Element> = { tomato: Tomato, rose: Rose, ice: Ice, fish: Fish, drink: Drink };
+
+export function ThrowItemArt({ item }: { item: ThrowItem }) {
+  const Art = ITEMS[item];
+  return <Art />;
+}
+
+export function SplatArt() {
+  return <Splat />;
+}

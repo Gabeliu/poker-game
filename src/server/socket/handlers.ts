@@ -9,10 +9,13 @@ import {
   getRoomOrThrow,
   joinRoom,
   removePlayer,
+  setPlayerCharacter,
   takeSeat,
+  takenCharacters,
   transferOwnership,
   updateSettings,
 } from "@/server/services/roomService";
+import type { RoomState } from "@/lib/types";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import {
   removeSeatClaim,
@@ -24,6 +27,7 @@ import { generatePlayerToken } from "@/server/utils/ids";
 import { postChatMessage, postSystemMessage } from "@/server/services/chatService";
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
 import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
+import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -35,9 +39,25 @@ function errorMessage(err: unknown): string {
 }
 
 export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
+  // Every event our client sends is (payload object, answer callback).
+  // Anything else didn't come from it, and is dropped before a handler runs:
+  // each handler answers its own errors through the callback, so without
+  // one, a bad message would throw straight out of the handler — and an
+  // uncaught throw ends the server, with every table on it.
+  socket.use((packet, next) => {
+    const [event, payload, ack] = packet;
+    if (packet.length !== 3 || typeof ack !== "function" || typeof payload !== "object" || payload === null) return;
+    if (!withinRateLimit(socket.id, String(event))) {
+      ack({ ok: false, error: event === "chat:send" ? "You're sending messages too fast." : "Too many requests. Slow down a little." });
+      return;
+    }
+    next();
+  });
+
   socket.on("room:create", (payload, ack) => {
     try {
       const { room, playerId, playerToken } = createRoom(payload.displayName, payload.settings ?? {});
+      applyJoinCharacter(room, playerId, payload.character);
       detachFromRoom(io, socket, "left the table");
       socket.join(room.id);
       socket.data.roomId = room.id;
@@ -59,6 +79,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         payload.displayName,
         payload.playerToken
       );
+      applyJoinCharacter(room, playerId, payload.character);
       // One connection is only ever at one table. Without this, a player who
       // went back to the home page and into another room stayed subscribed
       // to the first one, and its broadcasts kept overwriting their screen.
@@ -85,7 +106,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       }
       void broadcastRoomState(io, room.id);
     } catch (err) {
-      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError ? err.code : undefined });
+      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && err.code === "name-taken" ? err.code : undefined });
     }
   });
 
@@ -314,6 +335,37 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
+  socket.on("player:setCharacter", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      const playerId = requirePlayerId(socket);
+      // Cosmetic and cheap, but each change is a room-wide broadcast, so a
+      // held-down arrow key or a script can't turn it into a flood.
+      const now = Date.now();
+      if (now - (lastCharacterChange.get(socket.id) ?? 0) < CHARACTER_CHANGE_GAP_MS) {
+        throw new RoomServiceError("Slow down a little.");
+      }
+      lastCharacterChange.set(socket.id, now);
+      setPlayerCharacter(room, playerId, payload.character ?? null);
+      ack({ ok: true });
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  // Which Regulars are spoken for at a table, so the picker that comes
+  // before joining it can offer only the free ones. Anyone with the room
+  // code may ask (they could join and see as much); it names no one.
+  socket.on("room:characters", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      ack({ ok: true, taken: takenCharacters(room) });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
   socket.on("action:submit", (payload, ack) => {
     try {
       const room = getRoomOrThrow(payload.roomId);
@@ -419,9 +471,64 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
+  // The club: cosmetic, so each just updates the room and broadcasts.
+  const clubCommand = <P extends { roomId: string }>(run: (room: RoomState, playerId: string, payload: P) => void) =>
+    (payload: P, ack: (res: { ok: true } | { ok: false; error: string }) => void) => {
+      try {
+        const room = getRoomOrThrow(payload.roomId);
+        run(room, requirePlayerId(socket), payload);
+        ack({ ok: true });
+        void broadcastRoomState(io, room.id);
+      } catch (err) {
+        ack({ ok: false, error: errorMessage(err) });
+      }
+    };
+  socket.on("club:call", clubCommand((room, playerId, p) => makeCall(room, playerId, p.kind, p.pick)));
+  socket.on("club:throw", clubCommand((room, playerId, p) => throwAt(room, playerId, p.targetId, p.item)));
+  socket.on("club:show", clubCommand((room, playerId) => showCards(room, playerId)));
+  socket.on("club:rabbit", clubCommand((room, playerId) => rabbitHunt(room, playerId, roomStore.getOrCreateDeck(room.id))));
+
   socket.on("disconnect", () => {
+    lastCharacterChange.delete(socket.id);
+    rateBySocket.delete(socket.id);
     detachFromRoom(io, socket, "disconnected");
   });
+}
+
+/** Per connection: anything over a generous ceiling (a busy player sends a
+ * handful a second at most), and chat a little tighter, since every
+ * message redraws the table for everyone in the room. */
+const RATE_WINDOW_MS = 5_000;
+const RATE_MAX = 60;
+const CHAT_WINDOW_MS = 10_000;
+const CHAT_MAX = 8;
+const rateBySocket = new Map<string, { at: number; count: number; chatAt: number; chats: number }>();
+
+function withinRateLimit(socketId: string, event: string): boolean {
+  const now = Date.now();
+  const r = rateBySocket.get(socketId) ?? { at: now, count: 0, chatAt: now, chats: 0 };
+  if (now - r.at >= RATE_WINDOW_MS) Object.assign(r, { at: now, count: 0 });
+  if (now - r.chatAt >= CHAT_WINDOW_MS) Object.assign(r, { chatAt: now, chats: 0 });
+  r.count += 1;
+  if (event === "chat:send") r.chats += 1;
+  rateBySocket.set(socketId, r);
+  return r.count <= RATE_MAX && (event !== "chat:send" || r.chats <= CHAT_MAX);
+}
+
+const CHARACTER_CHANGE_GAP_MS = 250;
+const lastCharacterChange = new Map<string, number>();
+
+/** The Regular a player picked on their device before joining. Purely
+ * cosmetic, so anything unusable (unknown, unfinished, or just taken by
+ * someone else) is ignored rather than failing the join: the seat keeps
+ * whatever it had, and the table asks a player with none to pick. */
+function applyJoinCharacter(room: RoomState, playerId: string, character: unknown): void {
+  if (character === undefined) return;
+  try {
+    setPlayerCharacter(room, playerId, character);
+  } catch {
+    // An unknown or unfinished character: join without one.
+  }
 }
 
 /**

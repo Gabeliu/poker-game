@@ -9,7 +9,8 @@ interface EmptySeatProps {
   /** The viewer hasn't sat down yet — this seat is a real, clickable invitation to sit. */
   canSit: boolean;
   onSit: () => void;
-  /** The host, already seated elsewhere — a quieter "invite someone here" affordance. */
+  /** Anyone already seated (host or not) — a quieter "invite someone here"
+   * affordance that copies the table's invite link. */
   canInvite: boolean;
   onInvite: () => void;
 }

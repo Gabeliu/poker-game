@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, History, MessageSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,16 @@ export function AppShell({ left, right, children }: AppShellProps) {
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<"left" | "right" | null>(null);
+
+  // Escape closes an open drawer, as it does every other panel here.
+  useEffect(() => {
+    if (!mobileDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDrawer(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileDrawer]);
 
   return (
     <div className="relative flex min-h-0 flex-1">
@@ -68,7 +78,7 @@ export function AppShell({ left, right, children }: AppShellProps) {
       </aside>
 
       {/* Mobile drawer triggers */}
-      <div className="absolute left-2 top-2 z-30 flex gap-1.5 md:hidden">
+      <div className="absolute left-2 top-2 z-30 flex gap-1.5 md:hidden" data-keep-clear>
         <button
           aria-label="Open players and history"
           onClick={() => setMobileDrawer("left")}
@@ -77,7 +87,7 @@ export function AppShell({ left, right, children }: AppShellProps) {
           <History className="h-4 w-4" />
         </button>
       </div>
-      <div className="absolute right-2 top-2 z-30 flex gap-1.5 md:hidden">
+      <div className="absolute right-2 top-2 z-30 flex gap-1.5 md:hidden" data-keep-clear>
         <button
           aria-label="Open chat"
           onClick={() => setMobileDrawer("right")}
@@ -92,6 +102,9 @@ export function AppShell({ left, right, children }: AppShellProps) {
         <div className="absolute inset-0 z-40 flex md:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setMobileDrawer(null)} />
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={mobileDrawer === "left" ? "Players and history" : "Chat"}
             className={cn(
               "relative flex h-full w-[78%] max-w-xs flex-col bg-[var(--surface-app)] p-3 shadow-2xl animate-in duration-200",
               mobileDrawer === "left" ? "slide-in-from-left" : "ml-auto slide-in-from-right"

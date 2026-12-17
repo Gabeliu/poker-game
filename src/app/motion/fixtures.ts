@@ -1,7 +1,7 @@
 import type { Card, ClientRoomView, PublicPlayer, SeatNumber } from "@/lib/types";
 import { evaluateBestHand } from "@/server/engine/evaluator";
 
-export const scenes = ["Deal", "Flop", "River", "Check", "Raise", "All in", "Fold", "Showdown"] as const;
+export const scenes = ["Deal", "Flop", "River", "Check", "Raise", "All in", "Fold", "Face-off", "Run once", "Run twice", "Showdown"] as const;
 export type Scene = typeof scenes[number];
 
 function cards(sequence: string): Card[] {
@@ -28,9 +28,8 @@ function player(name: string, seat: SeatNumber): PublicPlayer {
 }
 
 /** A pair of immutable inputs for the live table. No socket or mock clock. */
-export function preview(scene: Scene, rank: number, local: boolean): [ClientRoomView, ClientRoomView] {
+export function preview(scene: Scene, rank: number, actor: number): [ClientRoomView, ClientRoomView] {
   const players = [player("Pip", 0), player("Clover", 2), player("Scout", 6)];
-  const actor = local ? 0 : 1;
   const board = cards(boards[rank]);
   const before: ClientRoomView = {
     id: "PREVIEW", createdAt: 0, serverNow: 0, stateVersion: 1, status: "in-hand",
@@ -90,6 +89,49 @@ export function preview(scene: Scene, rank: number, local: boolean): [ClientRoom
     p.hasActedThisStreet = true;
     if (!p.chips) p.handStatus = "all-in";
     hand.lastAggressorId = p.id;
+  } else if (scene === "Face-off" || scene === "Run once" || scene === "Run twice") {
+    // Heads-up on the turn: the third player has folded and the other one
+    // has shoved; the actor calls, and betting is over.
+    const other = actor === 0 ? 1 : 0;
+    for (const view of [before, after]) {
+      const them = view.players[other];
+      view.players[3 - actor - other].handStatus = "folded";
+      them.currentBet = them.chips;
+      them.totalCommittedThisHand += them.chips;
+      them.chips = 0;
+      them.handStatus = "all-in";
+      them.hasActedThisStreet = true;
+      view.players[actor].chips = 4000;
+      Object.assign(view.hand, {
+        phase: "turn", communityCards: board.slice(0, 4), currentBetAmount: them.currentBet,
+        lastAggressorId: them.id, activePlayerId: view.players[actor].id,
+      });
+    }
+    p.currentBet = hand.currentBetAmount;
+    p.totalCommittedThisHand += p.currentBet;
+    p.chips -= p.currentBet;
+    p.hasActedThisStreet = true;
+    hand.activePlayerId = null;
+    hand.phase = "showdown";
+    hand.runItDecision = {
+      eligiblePlayerIds: after.players.filter((_, i) => i === actor || i === other).map(q => q.id),
+      choices: {}, deadline: 0,
+    };
+    if (scene !== "Face-off") {
+      // That call already happened; this time the decision resolves.
+      before.players = structuredClone(after.players);
+      before.hand = structuredClone(hand);
+      const runs = scene === "Run twice" ? 2 : 1;
+      hand.runItDecision = null;
+      hand.phase = "turn";
+      hand.runout = { runs, streetsRemaining: 1, nextRevealAt: null, activeRun: 1 };
+      if (runs === 2) hand.secondBoard = { communityCards: board.slice(0, 4), result: null };
+      for (const i of [actor, other]) {
+        const q = after.players[i];
+        q.holeCardsRevealed = true;
+        q.holeCards = cards(i === 0 ? "Ad Kd" : i === 2 ? "3s 8h" : "4c 6s");
+      }
+    }
   } else {
     before.hand.phase = "river";
     before.hand.communityCards = hand.communityCards = board;

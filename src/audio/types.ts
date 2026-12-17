@@ -23,7 +23,24 @@ export type SoundEventName =
   | "turn"
   | "river"
   | "showdown"
-  | "winner";
+  | "winner"
+  | "allin-showdown"
+  | "runit-lock"
+  | "runit-ask"
+  | "river-sweat"
+  | "runout-flop"
+  | "river-peel"
+  | "runit-once"
+  | "runit-twice"
+  | "run-two"
+  // The club (lib/club.ts): a call locked in, Rep earned, a dare done, and
+  // things landing on avatars.
+  | "club-call"
+  | "club-rep"
+  | "club-dare"
+  | "throw-splat"
+  | "throw-soft"
+  | "throw-ice";
 
 export type SoundBus = "game" | "notify";
 
@@ -41,9 +58,16 @@ export interface AudioSettings {
   masterVolume: number;
   gameVolume: number;
   notifyVolume: number;
+  /** The house band's music (home, character select, table). */
+  musicEnabled: boolean;
+  musicVolume: number;
+  /** Character stingers: the instrument each Regular plays under a move. */
+  characterVolume: number;
   /** iPhone/iPad only: keep playing when the ring/silent switch is set to
    * silent. Web Audio is otherwise treated like a ringtone there and muted
    * outright, which reads as "sound is broken". The trade-off is that it
    * takes over from music playing in another app, hence the setting. */
   playWhenSilenced: boolean;
+  /** A voice calls "All in!" whenever anyone at the table shoves. */
+  allInVoice: boolean;
 }

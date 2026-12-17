@@ -21,7 +21,10 @@ import { summarizeHandResult } from "@/lib/handResultSummary";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { ChipStack } from "./ChipStack";
 import { RunResultTags } from "./RunResultTags";
+import { SeatOdds } from "./SeatOdds";
+import { useShownOdds } from "@/hooks/useShownOdds";
 import { cn } from "@/lib/utils";
+import { AvatarFx, ThrowMenu, useClubSounds } from "./club/AvatarFx";
 
 interface PokerTableProps {
   room: ClientRoomView;
@@ -40,6 +43,8 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
   if (baseline.session !== session) setBaseline({ session, hand: room.hand.handNumber });
   const dealing = baseline.session === session && baseline.hand !== room.hand.handNumber;
   const dealKey = session + ":" + room.hand.handNumber;
+  const odds = useShownOdds(room);
+  useClubSounds(room);
   const me = room.players.find((p) => p.id === room.you.playerId);
   const mySeat = me?.seat ?? null;
   const canSit = Boolean(me) && mySeat === null;
@@ -74,6 +79,8 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
   // fully-focused board on run 1, even though `secondBoard` already exists
   // as an empty placeholder the moment both players agree to run it twice.
   const showDualBoard = Boolean(room.hand.secondBoard) && (room.hand.runout?.activeRun === 2 || !room.hand.runout);
+  // A runout waiting on its run's last card (the river slot).
+  const lastCardDue = room.hand.runout?.streetsRemaining === 1;
   const winners = result?.winners ?? [];
   const allWinnerIds = new Set([...winners, ...(secondResult?.winners ?? [])].map((w) => w.playerId));
   // Reached showdown (present in revealedHands) but didn't win a share of
@@ -153,15 +160,25 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                   cards={room.hand.communityCards}
                   label="Run 1"
                   highlightCards={highlightForBoard(result)}
+                  sweat={lastCardDue && (room.hand.runout?.activeRun ?? 1) === 1}
+                  runout={Boolean(room.hand.runout)}
                 />
                 <CommunityCards
                   cards={room.hand.secondBoard.communityCards}
                   label="Run 2"
                   highlightCards={highlightForBoard(secondResult)}
+                  sweat={lastCardDue && room.hand.runout?.activeRun === 2}
+                  runout={Boolean(room.hand.runout)}
                 />
               </div>
             ) : (
-              <CommunityCards cards={room.hand.communityCards} highlightCards={highlightForBoard(result)} />
+              <CommunityCards
+                cards={room.hand.communityCards}
+                highlightCards={highlightForBoard(result)}
+                sweat={lastCardDue}
+                runout={Boolean(room.hand.runout)}
+                rabbit={room.hand.phase === "hand-complete" && room.club?.rabbit?.handNumber === room.hand.handNumber ? room.club.rabbit.cards : undefined}
+              />
             )}
             </div>}
             {waiting && (
@@ -204,7 +221,9 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 highlightCards={winningCards(player.id)}
                 runResult={runResultByPlayerId.get(player.id) ?? null}
                 isRunItTwice={isRunItTwice}
+                odds={odds?.[player.id] ?? null}
                 onRemove={() => onRemovePlayer(player.id)}
+                avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} />}</>}
               />
             );
           }
@@ -214,7 +233,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
               position={position}
               canSit={canSit}
               onSit={() => onSit(seat)}
-              canInvite={isHost && !canSit}
+              canInvite={!canSit}
               onInvite={() => copyInviteLink(room.id)}
             />
           );
@@ -232,8 +251,17 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
             </div>
             {me.currentBet > 0 && <ChipStack amount={me.currentBet} variant="bet" className="self-bet" />}
             <div className="self-identity">
-              <PlayerAvatar name={me.displayName} size="sm" illustrated />
-              <div><span className="self-name">{me.displayName} <small>(you)</small></span><ChipStack amount={me.chips} /></div>
+              <div className="self-avatar relative">
+                <PlayerAvatar
+                  name={me.displayName}
+                  size="sm"
+                  illustrated
+                  character={me.character}
+                  expression={allWinnerIds.has(me.id) ? "win" : isLoser(me.id) ? "lose" : "neutral"}
+                />
+                <AvatarFx room={room} playerId={me.id} />
+              </div>
+              <div><span className="self-name">{me.displayName} <small>(you)</small></span>{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
               {me.isHost && <span className="host-label">Host</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>

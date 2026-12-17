@@ -6,7 +6,21 @@ import { audioManager } from "@/audio/AudioManager";
 import { panForPlayer } from "@/lib/seatLayout";
 import { boardResultKey } from "@/lib/resultKey";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
+import { allInFaceoff, runItResolved } from "@/lib/tableMotion";
 import { useRoomStore } from "@/hooks/useRoomStore";
+import { PEEL_REVEAL_MS } from "@/lib/runoutReveal";
+
+/** How long the last-card heartbeat runs before the peeled card's face
+ * shows (it lands PEEL_REVEAL_MS before that). */
+const RIVER_SWEAT_SECONDS = 4.0;
+
+/** A street's sound. A runout's flop goes down a card at a time and its last
+ * card is peeled (runoutReveal.ts), and they sound that way. */
+function playStreet(street: "flop" | "turn" | "river" | "showdown", runout: boolean): void {
+  if (runout && street === "flop") return audioManager.play("runout-flop");
+  audioManager.play(street);
+  if (runout && street === "river") audioManager.play("river-peel", { delaySeconds: PEEL_REVEAL_MS / 1000 });
+}
 
 interface PlayerSnapshot {
   handStatus: string;
@@ -43,6 +57,7 @@ export function useGameAudio(room: ClientRoomView | null): void {
   const prevBuyInRef = useRef<Map<string, string>>(new Map());
   const prevChatCountRef = useRef(0);
   const prevSeatClaimIdsRef = useRef<Set<string>>(new Set());
+  const prevRoomRef = useRef<ClientRoomView | null>(null);
 
   useEffect(() => {
     audioManager.attachUnlockListeners();
@@ -62,11 +77,27 @@ export function useGameAudio(room: ClientRoomView | null): void {
       prevBuyInRef.current = new Map(room.buyInRequests.map((r) => [r.id, r.status]));
       prevChatCountRef.current = room.chatMessages.length;
       prevSeatClaimIdsRef.current = new Set((room.seatClaims ?? []).map((c) => c.id));
+      prevRoomRef.current = room;
       return;
     }
 
     const prevPlayers = prevPlayersRef.current;
     const nextPlayers = snapshotPlayers(room);
+
+    // "All in!" for anyone's shove, this player's own included: an all-in
+    // that puts in more than the bet it faced. Calling all in (or a blind
+    // that happens to take the whole stack) gets the chips sound only, so a
+    // shove and its call aren't announced twice.
+    const lastView = prevRoomRef.current;
+    if (lastView && lastView.hand.handNumber === room.hand.handNumber) {
+      for (const [id, cur] of nextPlayers) {
+        const prev = prevPlayers.get(id);
+        if (prev && cur.handStatus === "all-in" && prev.handStatus !== "all-in" && cur.currentBet > lastView.hand.currentBetAmount) {
+          audioManager.playAllInVoice();
+          break;
+        }
+      }
+    }
 
     for (const p of room.players) {
       // The viewer's own actions are sounded optimistically from the action
@@ -105,9 +136,36 @@ export function useGameAudio(room: ClientRoomView | null): void {
     // that resolves the phase just falls back to whatever street the board
     // is already on (possibly "preflop") — that's not a new deal, so it
     // mustn't replay the hand-start/street sounds.
-    if (room.hand.phase !== prevPhaseRef.current && prevPhaseRef.current !== "showdown") {
+    // A run-it decision appearing is the face-off, which has its own sound.
+    if (room.hand.phase !== prevPhaseRef.current && prevPhaseRef.current !== "showdown" && !room.hand.runItDecision) {
       if (room.hand.phase === "preflop") audioManager.play("hand-start");
-      else if (DEALT_PHASES.has(room.hand.phase)) audioManager.play(room.hand.phase as "flop" | "turn" | "river" | "showdown");
+      else if (DEALT_PHASES.has(room.hand.phase)) playStreet(room.hand.phase as "flop" | "turn" | "river" | "showdown", Boolean(room.hand.runout));
+    }
+
+    // Heads-up all-in and run it once/twice: the same moments the table
+    // stamps (see tableMotion.ts), heard by everyone at the table.
+    const before = prevRoomRef.current;
+    if (before && before.hand.handNumber === room.hand.handNumber) {
+      if (allInFaceoff(before, room)) audioManager.play("allin-showdown");
+      const runs = runItResolved(before, room);
+      if (runs) audioManager.play(runs === 2 ? "runit-twice" : "runit-once");
+      // Run 2 keeps the phase run 1 finished on, so its streets are dealt
+      // without a phase change: sound them from its own board instead.
+      if (before.hand.runout?.activeRun !== 2 && room.hand.runout?.activeRun === 2) {
+        audioManager.play("run-two", { delaySeconds: 0.9 });
+      }
+      // Waiting on the last card of a run: a heartbeat that swells into it,
+      // timed to land with the card (the server says when that is).
+      const runout = room.hand.runout, was = before.hand.runout;
+      if (runout && runout.streetsRemaining === 1 && runout.nextRevealAt != null &&
+          !(was && was.streetsRemaining === 1 && was.activeRun === runout.activeRun)) {
+        const wait = runout.nextRevealAt - useRoomStore.getState().clockOffset - Date.now();
+        if (wait > 900) audioManager.play("river-sweat", { delaySeconds: Math.max(0, (wait + PEEL_REVEAL_MS) / 1000 - RIVER_SWEAT_SECONDS) });
+      }
+      const dealt = (room.hand.secondBoard?.communityCards.length ?? 0) - (before.hand.secondBoard?.communityCards.length ?? 0);
+      if (before.hand.runout?.activeRun === 2 && dealt > 0) {
+        playStreet(dealt >= 3 ? "flop" : room.hand.secondBoard!.communityCards.length === 5 ? "river" : "turn", true);
+      }
     }
 
     if (room.hand.activePlayerId === meId && prevActivePlayerRef.current !== meId) {
@@ -126,7 +184,7 @@ export function useGameAudio(room: ClientRoomView | null): void {
     ] as const) {
       if (!result || key === prevKey) continue;
       audioManager.play("pot-collect");
-      audioManager.play("winner", { delaySeconds: 0.25 });
+      audioManager.playWinnerChime(0.25);
       for (const w of result.winners) {
         audioManager.play("pot-win", { pan: panForPlayer(room.players, meId, w.playerId), delaySeconds: 0.15 });
       }
@@ -162,6 +220,7 @@ export function useGameAudio(room: ClientRoomView | null): void {
     prevSecondResultKeyRef.current = secondResultKey;
     prevBuyInRef.current = new Map(room.buyInRequests.map((r) => [r.id, r.status]));
     prevChatCountRef.current = room.chatMessages.length;
+    prevRoomRef.current = room;
   }, [room, baseline]);
 
   const turnDeadline = room?.hand.turnDeadline ?? null;

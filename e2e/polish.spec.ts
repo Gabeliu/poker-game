@@ -97,13 +97,12 @@ test("hero: cursor parallax moves the ace without shifting the layout, and is of
   await phone.close();
 });
 
-test("hero: the generated hand and chip artwork load and are drawn as image layers", async ({ page }) => {
+test("hero: Ace is drawn live and the chip artwork loads", async ({ page }) => {
   await page.goto("/");
-  const hand = page.getByTestId("hero-ace").locator("img.hero-raster");
+  const ace = page.getByTestId("hero-ace").locator("svg.ace-art");
   const chips = page.locator(".hero-chips-raster img.hero-raster");
-  await expect(hand).toBeVisible();
+  await expect(ace).toBeVisible();
+  expect(await ace.evaluate((el) => el.querySelectorAll("path").length)).toBeGreaterThan(60);
   await expect(chips).toBeVisible();
-  for (const img of [hand, chips]) {
-    expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-  }
+  expect(await chips.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 });

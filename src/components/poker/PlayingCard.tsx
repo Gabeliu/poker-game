@@ -4,6 +4,7 @@ import { CardArt } from "./CardArt";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Card } from "@/lib/types";
+import { DEAL_FLIP_WAIT_MS, PEEL_FLIP_MS, PEEL_WAIT_MS, RUNOUT_TURN_FLIP_MS } from "@/lib/runoutReveal";
 
 const SUIT_SYMBOL: Record<Card["suit"], string> = {
   clubs: "♣",
@@ -13,9 +14,9 @@ const SUIT_SYMBOL: Record<Card["suit"], string> = {
 };
 
 const SUIT_COLOR: Record<Card["suit"], string> = {
-  clubs: "text-suit-black",
+  clubs: "text-suit-black suit-clubs",
   spades: "text-suit-black",
-  diamonds: "text-suit-red",
+  diamonds: "text-suit-red suit-diamonds",
   hearts: "text-suit-red",
 };
 
@@ -62,6 +63,10 @@ interface PlayingCardProps {
   /** Where the card is dealt from, relative to its resting spot (any CSS
    * length, e.g. container-query units so it scales with the table). */
   dealFrom?: { x: string; y: string };
+  /** A runout's card turning over for effect: "peel" lands face down, waits
+   * and peels slowly over (the last card of a run); "slow" just turns a
+   * little slower than a deal. */
+  reveal?: "peel" | "slow";
 }
 
 function CardBack() {
@@ -85,6 +90,7 @@ export function PlayingCard({
   empty,
   instant,
   dealFrom,
+  reveal,
 }: PlayingCardProps) {
   // Whether this card was dealt already face-up (it travels in, then flips
   // over) or was already on the table face-down and is only now being
@@ -94,7 +100,7 @@ export function PlayingCard({
   // Animation settings are read once, at mount. A parent re-rendering with
   // different values later (e.g. the next street arriving) must never
   // retarget a card that's already mid-flight or mid-flip.
-  const [mounted] = useState({ instant: Boolean(instant), delayMs: dealDelayMs, dealFrom });
+  const [mounted] = useState({ instant: Boolean(instant), delayMs: dealDelayMs, dealFrom, reveal: instant ? undefined : reveal });
 
   if (empty) {
     return (
@@ -104,7 +110,8 @@ export function PlayingCard({
     );
   }
 
-  const flipDelayMs = dealtFaceUp ? mounted.delayMs + 177 : revealDelayMs;
+  const flipDelayMs = dealtFaceUp ? mounted.delayMs + (mounted.reveal === "peel" ? PEEL_WAIT_MS : DEAL_FLIP_WAIT_MS) : revealDelayMs;
+  const flipMs = mounted.reveal === "peel" ? PEEL_FLIP_MS : mounted.reveal === "slow" ? RUNOUT_TURN_FLIP_MS : undefined;
 
   return (
     <div
@@ -136,8 +143,8 @@ export function PlayingCard({
           key={`${card.rank}-${card.suit}`}
           // Static only if it was already face-up when it mounted; a card that
           // was on the table face-down still flips when it's turned over.
-          className={cn("card-flipper", mounted.instant && dealtFaceUp && "card-flipper-static")}
-          style={{ animationDelay: `${flipDelayMs}ms`, "--flip-delay": `${flipDelayMs}ms` } as React.CSSProperties}
+          className={cn("card-flipper", mounted.instant && dealtFaceUp && "card-flipper-static", mounted.reveal === "peel" && "card-flipper-peel")}
+          style={{ animationDelay: `${flipDelayMs}ms`, "--flip-delay": `${flipDelayMs}ms`, "--flip-time": flipMs ? `${flipMs}ms` : undefined } as React.CSSProperties}
         >
           {COMPACT_SIZES.has(size) ? (
             <div

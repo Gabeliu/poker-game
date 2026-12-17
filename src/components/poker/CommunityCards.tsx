@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Card } from "@/lib/types";
 import { PlayingCard } from "./PlayingCard";
 import { cn } from "@/lib/utils";
+import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 // Fixed, subtle per-slot tilt so dealt cards don't look mechanically perfect,
 // while staying deterministic (no layout shift on re-render).
@@ -33,6 +34,15 @@ interface CommunityCardsProps {
   /** Board cards that are part of the winning hand at showdown — outlined
    * once the result is in. */
   highlightCards?: Card[];
+  /** The runout is waiting on this board's last card: its empty slot beats
+   * in time with the heartbeat (river-sweat) until the card lands. */
+  sweat?: boolean;
+  /** All in and being run out: the flop goes down a card at a time, the
+   * turn turns over slower, and the last card is peeled. */
+  runout?: boolean;
+  /** A rabbit hunt (the club): the cards that would have come, dealt into
+   * the empty slots as ghosts once the hand is over. */
+  rabbit?: Card[];
 }
 
 /**
@@ -52,7 +62,7 @@ interface CommunityCardsProps {
  * very first paint of a new street) and without a mutated ref (which a
  * double-render, e.g. React Strict Mode, would read back already-updated).
  */
-export function CommunityCards({ cards, label, dimmed, highlightCards }: CommunityCardsProps) {
+export function CommunityCards({ cards, label, dimmed, highlightCards, sweat, runout, rabbit }: CommunityCardsProps) {
   // `prev` is how many cards were on the board before the current street
   // arrived, and it's seeded from what's already there at mount — so cards
   // dealt before this board rendered (a reconnect, or the board swapping
@@ -72,8 +82,10 @@ export function CommunityCards({ cards, label, dimmed, highlightCards }: Communi
   return (
     <div
       className={cn("community-board relative flex gap-2", dimmed && "community-board-dimmed")}
+      data-rabbit={rabbit?.length ? "" : undefined}
       aria-label={label ? `${label} community cards` : "Community cards"}
     >
+      {rabbit?.length ? <span className="sr-only">Rabbit hunt: the cards that would have come.</span> : null}
       {label && (
         <span className="board-run-label" aria-hidden="true">
           {label}
@@ -81,9 +93,23 @@ export function CommunityCards({ cards, label, dimmed, highlightCards }: Communi
       )}
       {Array.from({ length: 5 }).map((_, i) => {
         const card = cards[i];
+        const ghost = !card ? rabbit?.[i - cards.length] : undefined;
+        if (ghost) {
+          return (
+            <PlayingCard
+              key={`rabbit-${i}`}
+              card={ghost}
+              size="lg"
+              rotationDeg={NATURAL_TILT[i]}
+              dealDelayMs={(i - cards.length) * 140}
+              dealFrom={dealFromDeck(i)}
+              className="rabbit-card"
+            />
+          );
+        }
         // Distinct keys: the card that fills a slot must mount fresh (with its own
         // deal settings), not reuse the empty placeholder's instance.
-        if (!card) return <PlayingCard key={`empty-${i}`} empty size="lg" />;
+        if (!card) return <PlayingCard key={`empty-${i}`} empty size="lg" className={sweat && i === 4 ? "board-sweat" : undefined} />;
         const isHighlighted = highlightKeys?.has(cardKey(card)) ?? false;
         return (
           <PlayingCard
@@ -92,7 +118,8 @@ export function CommunityCards({ cards, label, dimmed, highlightCards }: Communi
             size="lg"
             rotationDeg={NATURAL_TILT[i]}
             instant={i < alreadyShown}
-            dealDelayMs={i < alreadyShown ? 0 : (i - alreadyShown) * 85}
+            dealDelayMs={i < alreadyShown ? 0 : (i - alreadyShown) * (runout ? RUNOUT_FLOP_STAGGER_MS : 85)}
+            reveal={!runout || i < alreadyShown ? undefined : i === 4 ? "peel" : i === 3 ? "slow" : undefined}
             dealFrom={dealFromDeck(i)}
             className={cn(isHighlighted && "card-winning")}
           />

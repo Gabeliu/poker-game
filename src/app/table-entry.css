@@ -50,7 +50,7 @@
 }
 .opening-action:disabled { background: #b8b8a8; --depth: #817f72; cursor: default; }
 /* A paper slip on the same ink as the buttons. */
-body:has(.opening-dialog) [data-slot="dialog-overlay"] { background: #050909ce; backdrop-filter: none; }
+html[data-opening] [data-slot="dialog-overlay"] { background: #050909ce; backdrop-filter: none; }
 .opening-dialog[data-slot="dialog-content"], .opening-dialog.entry-slip {
   background: linear-gradient(#fff5decc, #fff5decc), var(--paper) url("/hero/ink.svg");
   color: var(--ink);
@@ -155,10 +155,12 @@ body:has(.opening-dialog) [data-slot="dialog-overlay"] { background: #050909ce; 
   background: url("/hero/ink.svg"), #0c1113;
   clip-path: polygon(26% 0, 95% 0, 72% 100%, 6% 100%);
 }
+/* Ace, flicking his card as he deals you in. */
 #deal-through::after {
-  background: url("/hero/hand-ace.webp") center 10vh / auto 118vh no-repeat;
-  filter: grayscale(1) sepia(.22) contrast(1.25);
-  transform: rotate(-11deg);
+  inset: 6vh 0 0;
+  background: url("/characters/ace/skill.svg") 45% 92% / auto min(94vh, 100vw) no-repeat;
+  filter: drop-shadow(-9px 9px 0 #ff493b);
+  transform: rotate(-4deg);
 }
 .table-wordmark {
   background: url("/hero/wordmark.svg") center / contain no-repeat;

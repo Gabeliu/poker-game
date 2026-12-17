@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { approveLatestRequest, createRoom, joinRoom, requestBuyIn } from "./helpers";
+import { approveLatestRequest, createRoom, joinRoom, requestBuyIn, confirmRegularIfAsked } from "./helpers";
 
 test.describe("blind inputs only accept valid values", () => {
   test("creating a table: negatives can't be typed, and invalid pairs can't be submitted", async ({ page }) => {
@@ -40,6 +40,7 @@ test.describe("blind inputs only accept valid values", () => {
     await big.fill("20");
     await expect(submit).toBeEnabled();
     await submit.click();
+    await confirmRegularIfAsked(page);
     await page.waitForURL(/\/table\/[A-Z0-9]+/);
     await expect(page.getByText("10 / 20").first()).toBeVisible();
   });

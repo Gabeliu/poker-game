@@ -1,5 +1,8 @@
 import { SOUND_LIBRARY } from "./sounds";
 import type { AudioSettings, PlayOptions, SoundEventName } from "./types";
+import { CONFIRM_STINGER, MUSIC_LIBRARY, STINGERS, type MusicMood, type MusicTrack } from "./music";
+import { ABILITY_MS, type AbilityKind, type AbilityVariant } from "@/lib/abilityDirector";
+import type { CharacterId } from "@/lib/characters";
 
 const STORAGE_KEY = "felt-audio-settings-v1";
 
@@ -8,8 +11,37 @@ const DEFAULT_SETTINGS: AudioSettings = {
   masterVolume: 0.6,
   gameVolume: 1,
   notifyVolume: 1,
+  musicEnabled: true,
+  musicVolume: 0.45,
+  characterVolume: 0.85,
   playWhenSilenced: true,
+  allInVoice: true,
 };
+
+/** "All in!" (Kokoro-82M, Apache-2.0, studio-treated; see AUDIO_LICENSES.md). */
+const ALL_IN_VOICE = "/audio/voice/all-in.mp3";
+/** One call per shove: two all-ins landing together (a shove and a call
+ * that puts the caller all in) get one. */
+const VOICE_GAP_MS = 1500;
+/** Skipped rather than played this late (it's preloaded, so it shouldn't be). */
+const VOICE_LATE_MS = 350;
+/** Sits on the sound-effects volume, a touch under full so the character's
+ * all-in music still carries the moment. */
+const VOICE_GAIN = 0.9;
+
+/** Crossfade between music tracks (and between moods). */
+const CROSSFADE_S = 2.2;
+/** A stinger that isn't decoded within this long of its move is skipped
+ * rather than played late. */
+const STINGER_LATE_MS = 160;
+/** How far the music dips under an ultimate's (or a full win's) stinger,
+ * and for how long: the length of the move, less the exit it comes back up
+ * under. */
+const DUCK_LEVEL = 0.38;
+const duckHold = (kind: "ultimate" | "win") => ABILITY_MS[kind].full / 1000 - 0.45;
+/** A stinger stops with its move: cut where the move leaves the screen,
+ * faded over this long so it never clicks off. */
+const STINGER_FADE_S = { full: 0.08, lite: 0.22, stamp: 0.22 } as const;
 
 /** A sound asked for while the context was still waking up is only worth
  * playing if it starts within this long — anything later would land as a
@@ -32,6 +64,8 @@ const MIN_REPEAT_GAP_MS = 35;
 declare global {
   interface Window {
     __feltAudioLog?: { event: SoundEventName; at: number }[];
+    /** When each "All in!" call started (performance.now()) — for tests. */
+    __feltVoiceLog?: number[];
     /** The audio context's live state ("none" before one exists) — for tests. */
     __feltAudioState?: () => string;
     /** Suspends the context the way a phone does when the page is
@@ -55,8 +89,12 @@ function loadSettings(): AudioSettings {
       masterVolume: clamp01(parsed.masterVolume, DEFAULT_SETTINGS.masterVolume),
       gameVolume: clamp01(parsed.gameVolume, DEFAULT_SETTINGS.gameVolume),
       notifyVolume: clamp01(parsed.notifyVolume, DEFAULT_SETTINGS.notifyVolume),
+      musicEnabled: typeof parsed.musicEnabled === "boolean" ? parsed.musicEnabled : DEFAULT_SETTINGS.musicEnabled,
+      musicVolume: clamp01(parsed.musicVolume, DEFAULT_SETTINGS.musicVolume),
+      characterVolume: clamp01(parsed.characterVolume, DEFAULT_SETTINGS.characterVolume),
       playWhenSilenced:
         typeof parsed.playWhenSilenced === "boolean" ? parsed.playWhenSilenced : DEFAULT_SETTINGS.playWhenSilenced,
+      allInVoice: typeof parsed.allInVoice === "boolean" ? parsed.allInVoice : DEFAULT_SETTINGS.allInVoice,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -87,6 +125,21 @@ class AudioManager {
   private masterGain: GainNode | null = null;
   private gameGain: GainNode | null = null;
   private notifyGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  /** Between the music and its volume: dips under an ultimate. */
+  private duckGain: GainNode | null = null;
+  private characterGain: GainNode | null = null;
+  private music: MusicPlayer | null = null;
+  private mood: MusicMood | null = null;
+  private stingerBuffers = new Map<string, Promise<AudioBuffer | null>>();
+  private currentStinger: { source: AudioBufferSourceNode; gain: GainNode; ticket: number } | null = null;
+  /** The newest stinger asked for; one still loading when a newer one (or
+   * its move's early end) comes along never starts. */
+  private stingerTicket = 0;
+  /** When the last win stinger started (performance.now()), so the table's
+   * own winner chime can step aside for it. */
+  private winStingerAt = -Infinity;
+  private voiceAt = -Infinity;
   private settings: AudioSettings = DEFAULT_SETTINGS;
   private listeners = new Set<() => void>();
   private lastPlayedAt = new Map<SoundEventName, number>();
@@ -122,6 +175,7 @@ class AudioManager {
     // Turning sound on is itself a tap — start the context right here
     // instead of waiting for the next one.
     if (enabled) this.unlock();
+    this.syncMusic();
   }
 
   setPlayWhenSilenced(playWhenSilenced: boolean): void {
@@ -165,6 +219,240 @@ class AudioManager {
     this.persist();
   }
 
+  setMusicEnabled(musicEnabled: boolean): void {
+    this.settings = { ...this.settings, musicEnabled };
+    this.persist();
+    this.syncMusic();
+  }
+
+  setMusicVolume(volume: number): void {
+    this.settings = { ...this.settings, musicVolume: Math.max(0, Math.min(1, volume)) };
+    this.persist();
+    this.syncMusic();
+  }
+
+  setAllInVoice(allInVoice: boolean): void {
+    this.settings = { ...this.settings, allInVoice };
+    this.persist();
+    if (allInVoice && this.ctx) void this.loadBuffer(ALL_IN_VOICE);
+  }
+
+  setCharacterVolume(volume: number): void {
+    this.settings = { ...this.settings, characterVolume: Math.max(0, Math.min(1, volume)) };
+    this.persist();
+  }
+
+  // ---------------- Music ----------------
+
+  /** What the band should be playing for where the player is now. Changing
+   * mood crossfades; the same mood again changes nothing, so music carries
+   * on through hands, navigation and re-renders. Null fades it out. */
+  setMood(mood: MusicMood | null, layer: "page" | "overlay" = "page"): void {
+    this.moods[layer] = mood;
+    const next = this.moods.overlay ?? this.moods.page;
+    if (next === this.mood) return;
+    this.mood = next;
+    if (this.moodTimer) clearTimeout(this.moodTimer);
+    this.moodTimer = null;
+    if (!next) {
+      // Navigating unmounts one screen a moment before the next mounts:
+      // wait a beat, so the band plays straight through a page change.
+      this.moodTimer = setTimeout(() => {
+        this.moodTimer = null;
+        this.syncMusic();
+      }, 400);
+      return;
+    }
+    this.syncMusic();
+  }
+  private moodTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The page's own mood, and one an overlay (the character picker) puts on
+   * top while it's open; closing the overlay returns to the page's. */
+  private moods: { page: MusicMood | null; overlay: MusicMood | null } = { page: null, overlay: null };
+
+  /** The track playing now, for the credits line. */
+  nowPlaying(): MusicTrack | null {
+    return this.music?.current ?? null;
+  }
+
+  private wantsMusic(): boolean {
+    const s = this.settings;
+    return Boolean(this.mood) && s.enabled && s.musicEnabled && s.musicVolume > 0;
+  }
+
+  /** Starts, switches or stops the music to match settings and mood. Only
+   * ever starts once the context is running (after a tap), so the page
+   * never tries to autoplay. */
+  private syncMusic(): void {
+    try {
+      if (!this.wantsMusic()) {
+        this.music?.stop();
+        return;
+      }
+      const ctx = this.ctx;
+      if (!ctx || ctx.state !== "running" || !this.duckGain) return;
+      this.music ??= new MusicPlayer(ctx, this.duckGain, () => this.notify());
+      this.music.play(this.mood!);
+    } catch {
+      // Music is decoration; it must never break anything.
+    }
+  }
+
+  // ---------------- Character stingers ----------------
+
+  private loadBuffer(url: string): Promise<AudioBuffer | null> {
+    let pending = this.stingerBuffers.get(url);
+    if (!pending) {
+      const ctx = this.ensureContext();
+      pending = !ctx
+        ? Promise.resolve(null)
+        : fetch(url)
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+            .then((data) => ctx.decodeAudioData(data))
+            .catch(() => null);
+      this.stingerBuffers.set(url, pending);
+    }
+    return pending;
+  }
+
+  /** Fetches and decodes these characters' stingers ahead of time (they're
+   * small), so the first move isn't silent. */
+  preloadCharacters(ids: readonly CharacterId[]): void {
+    for (const id of ids) this.wantedStingers.add(id);
+    // Decoding needs a context, and one is only made once a tap has
+    // started audio; whatever was asked for before then loads at that point.
+    if (this.ctx) this.loadWantedStingers();
+  }
+  private wantedStingers = new Set<CharacterId>();
+  private loadWantedStingers(): void {
+    if (this.wantedStingers.size) void this.loadBuffer(CONFIRM_STINGER);
+    if (this.wantedStingers.size && this.settings.allInVoice) void this.loadBuffer(ALL_IN_VOICE);
+    for (const id of this.wantedStingers) {
+      const set = STINGERS[id];
+      if (set) for (const url of Object.values(set)) void this.loadBuffer(url);
+    }
+  }
+
+  /** The table's "winner" chime as a pot is paid, unless the winner's own
+   * win stinger has just started: the two are in different keys and would
+   * clash. A short wait lets the win show (which starts on the same
+   * broadcast) get there first; the chime still sounds at the same moment. */
+  playWinnerChime(delaySeconds: number): void {
+    const wait = 0.06;
+    setTimeout(() => {
+      if (performance.now() - this.winStingerAt < 600) return;
+      this.play("winner", { delaySeconds: Math.max(0, delaySeconds - wait) });
+    }, wait * 1000);
+  }
+
+  /** A Regular's instrument under one of their moves, lasting exactly as
+   * long as the move is on screen (each is written to the full length, and
+   * a shorter variant is cut, with a fade, where it leaves). One at a time:
+   * a new one fades the last out instead of piling on. An ultimate also
+   * dips the music; nothing ever stops or restarts it. Returns a ticket for
+   * stopStinger. */
+  playStinger(id: CharacterId, kind: AbilityKind | "select", variant: AbilityVariant = "full"): number {
+    const url = STINGERS[id]?.[kind];
+    if (!url) return 0;
+    const ticket = ++this.stingerTicket;
+    if (kind === "win") this.winStingerAt = performance.now();
+    const cut = kind === "select" ? null : { at: ABILITY_MS[kind][variant] / 1000, fade: STINGER_FADE_S[variant] };
+    const duck = (kind === "ultimate" || kind === "win") && variant === "full" ? duckHold(kind) : null;
+    this.playOneShot(url, duck, cut, ticket);
+    return ticket;
+  }
+
+  /** Its move left early (covered by something that must stay readable, or
+   * the hand moved on): the stinger goes with it. */
+  stopStinger(ticket: number): void {
+    if (!ticket) return;
+    if (this.stingerTicket === ticket) this.stingerTicket++;
+    const playing = this.currentStinger;
+    if (!playing || playing.ticket !== ticket || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    playing.gain.gain.cancelScheduledValues(now);
+    playing.gain.gain.setTargetAtTime(0, now, 0.04);
+    playing.source.stop(now + 0.2);
+    if (this.duckGain) {
+      this.duckGain.gain.cancelScheduledValues(now);
+      this.duckGain.gain.setTargetAtTime(1, now, 0.2);
+    }
+  }
+
+  /** "All in!", when anyone shoves. Never stacked, never late, and never
+   * in the way: it doesn't touch the stinger playing under the move. */
+  playAllInVoice(): void {
+    try {
+      const s = this.settings;
+      if (!s.enabled || !s.allInVoice) return;
+      const askedAt = performance.now();
+      if (askedAt - this.voiceAt < VOICE_GAP_MS) return;
+      this.voiceAt = askedAt;
+      const ctx = this.ensureContext();
+      if (!ctx || !this.gameGain || ctx.state !== "running") return;
+      void this.loadBuffer(ALL_IN_VOICE).then((buffer) => {
+        if (!buffer || !this.gameGain || performance.now() - askedAt > VOICE_LATE_MS) return;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        const gain = ctx.createGain();
+        gain.gain.value = VOICE_GAIN;
+        source.connect(gain).connect(this.gameGain);
+        source.start();
+        if (typeof window !== "undefined") (window.__feltVoiceLog ??= []).push(performance.now());
+      });
+    } catch {
+      // A voice line is decoration; it must never break a hand.
+    }
+  }
+
+  /** The select screen's "locked in" accent. */
+  playConfirm(): void {
+    this.playOneShot(CONFIRM_STINGER, null, null, 0);
+  }
+
+  private playOneShot(url: string, duck: number | null, cut: { at: number; fade: number } | null, ticket: number): void {
+    try {
+      const s = this.settings;
+      if (!s.enabled || s.characterVolume <= 0) return;
+      const ctx = this.ensureContext();
+      if (!ctx || !this.characterGain || ctx.state !== "running") return;
+      const askedAt = performance.now();
+      void this.loadBuffer(url).then((buffer) => {
+        if (!buffer || !this.characterGain || performance.now() - askedAt > STINGER_LATE_MS) return;
+        if (ticket && ticket !== this.stingerTicket) return;
+        const now = ctx.currentTime;
+        if (this.currentStinger) {
+          const old = this.currentStinger;
+          old.gain.gain.setTargetAtTime(0, now, 0.02);
+          old.source.stop(now + 0.12);
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        const gain = ctx.createGain();
+        source.connect(gain).connect(this.characterGain);
+        source.start(now);
+        if (cut && cut.at < buffer.duration) {
+          gain.gain.setValueAtTime(1, now + cut.at - cut.fade);
+          gain.gain.linearRampToValueAtTime(0, now + cut.at);
+          source.stop(now + cut.at + 0.02);
+        }
+        const entry = { source, gain, ticket };
+        this.currentStinger = entry;
+        source.onended = () => {
+          if (this.currentStinger === entry) this.currentStinger = null;
+        };
+        if (duck !== null && this.duckGain) {
+          const d = this.duckGain.gain;
+          d.cancelScheduledValues(now);
+          d.setTargetAtTime(DUCK_LEVEL, now, 0.03);
+          d.setTargetAtTime(1, now + duck, 0.25);
+        }
+      });
+    } catch {
+      // Never let a stinger break a move.
+    }
+  }
+
   /** Starts listening for user gestures to start (and, after an
    * interruption, restart) the AudioContext, per browser autoplay policy.
    * Safe to call repeatedly.
@@ -201,8 +489,12 @@ class AudioManager {
       if (!this.settings.enabled) return;
       this.applyAudioSession();
       const ctx = this.ensureContext();
-      if (!ctx || ctx.state === "running") return;
-      void ctx.resume().catch(() => {});
+      if (!ctx) return;
+      if (ctx.state === "running") {
+        if (this.wantsMusic() && !this.music?.isPlaying()) this.syncMusic();
+        return;
+      }
+      void ctx.resume().then(() => this.syncMusic()).catch(() => {});
       // iOS only counts the context as user-started once a source has
       // actually been started inside the gesture — a silent single-sample
       // buffer is the standard way to do that.
@@ -225,14 +517,23 @@ class AudioManager {
       const master = ctx.createGain();
       const game = ctx.createGain();
       const notify = ctx.createGain();
+      const music = ctx.createGain();
+      const duck = ctx.createGain();
+      const character = ctx.createGain();
       game.connect(master);
       notify.connect(master);
+      duck.connect(music).connect(master);
+      character.connect(master);
       master.connect(ctx.destination);
       this.ctx = ctx;
       this.masterGain = master;
       this.gameGain = game;
       this.notifyGain = notify;
+      this.musicGain = music;
+      this.duckGain = duck;
+      this.characterGain = character;
       this.applyGains();
+      queueMicrotask(() => this.loadWantedStingers());
       return ctx;
     } catch {
       return null;
@@ -246,6 +547,10 @@ class AudioManager {
     this.masterGain.gain.setTargetAtTime(master, now, 0.03);
     this.gameGain.gain.setTargetAtTime(this.settings.gameVolume, now, 0.03);
     this.notifyGain.gain.setTargetAtTime(this.settings.notifyVolume, now, 0.03);
+    // Music volume is perceptual: squared, so the low half of the slider is usable.
+    const music = this.settings.musicEnabled ? this.settings.musicVolume ** 2 : 0;
+    this.musicGain?.gain.setTargetAtTime(music, now, 0.08);
+    this.characterGain?.gain.setTargetAtTime(this.settings.characterVolume, now, 0.03);
   }
 
   /** Plays a semantic sound event. Never throws — a failure here should
@@ -304,6 +609,112 @@ class AudioManager {
     const log = (window.__feltAudioLog ??= []);
     log.push({ event, at });
     if (log.length > 200) log.splice(0, log.length - 200);
+  }
+}
+
+/**
+ * Two <audio> elements routed through Web Audio, crossfading between them.
+ * Elements (not decoded buffers) because a three-minute track decoded into
+ * memory is tens of megabytes — too much for a phone — while an element
+ * streams it. Routing through Web Audio is what makes the volume work on
+ * iPhone (which ignores element.volume) and lets ultimates duck it.
+ *
+ * Tracks rotate within a mood and hand over to each other before they end,
+ * so the music runs continuously and never restarts with a new hand.
+ */
+class MusicPlayer {
+  private decks: { el: HTMLAudioElement; gain: GainNode; track: MusicTrack | null }[] = [];
+  private active = 0;
+  private mood: MusicMood | null = null;
+  private nextIndex = new Map<MusicMood, number>();
+  private failures = 0;
+  current: MusicTrack | null = null;
+
+  constructor(private ctx: AudioContext, out: AudioNode, private onChange: () => void) {
+    for (let i = 0; i < 2; i++) {
+      const el = new Audio();
+      el.preload = "none";
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      ctx.createMediaElementSource(el).connect(gain).connect(out);
+      const deck = { el, gain, track: null as MusicTrack | null };
+      // Hand over to the next track a little before this one ends.
+      el.addEventListener("timeupdate", () => {
+        if (this.decks[this.active] !== deck || !el.duration || !this.mood) return;
+        if (el.duration - el.currentTime < CROSSFADE_S + 0.3) this.advance();
+      });
+      el.addEventListener("error", () => {
+        if (this.decks[this.active] !== deck) return;
+        // A missing or broken file: try the next one, but give up after a
+        // full lap rather than spin.
+        if (++this.failures <= MUSIC_LIBRARY.length) this.advance();
+        else this.stop();
+      });
+      this.decks.push(deck);
+    }
+  }
+
+  isPlaying(): boolean {
+    const deck = this.decks[this.active];
+    return Boolean(deck.track) && !deck.el.paused;
+  }
+
+  play(mood: MusicMood): void {
+    if (mood === this.mood && this.isPlaying()) return;
+    // Still a fitting track for the new mood? Keep it rather than cut away.
+    if (this.isPlaying() && this.current?.moods.includes(mood)) {
+      this.mood = mood;
+      return;
+    }
+    this.mood = mood;
+    this.advance();
+  }
+
+  private advance(): void {
+    if (!this.mood) return;
+    const list = MUSIC_LIBRARY.filter((t) => t.moods.includes(this.mood!));
+    if (!list.length) return this.stop();
+    const index = (this.nextIndex.get(this.mood) ?? 0) % list.length;
+    this.nextIndex.set(this.mood, index + 1);
+    // Don't play the same track twice in a row when there's a choice.
+    const track = list.length > 1 && list[index].id === this.current?.id ? list[(index + 1) % list.length] : list[index];
+    this.crossfadeTo(track);
+  }
+
+  private crossfadeTo(track: MusicTrack): void {
+    const now = this.ctx.currentTime;
+    const old = this.decks[this.active];
+    this.active = 1 - this.active;
+    const deck = this.decks[this.active];
+    deck.track = track;
+    this.current = track;
+    deck.el.src = track.src;
+    deck.el.currentTime = 0;
+    deck.gain.gain.cancelScheduledValues(now);
+    deck.gain.gain.setValueAtTime(0, now);
+    deck.gain.gain.linearRampToValueAtTime(track.gain, now + CROSSFADE_S);
+    void deck.el.play().then(() => { this.failures = 0; }).catch(() => {});
+    if (old.track) {
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(0, now + CROSSFADE_S);
+      const el = old.el;
+      setTimeout(() => { if (this.decks[this.active].el !== el) el.pause(); }, CROSSFADE_S * 1000 + 100);
+    }
+    this.onChange();
+  }
+
+  stop(): void {
+    const now = this.ctx.currentTime;
+    this.mood = null;
+    for (const deck of this.decks) {
+      deck.gain.gain.cancelScheduledValues(now);
+      deck.gain.gain.setTargetAtTime(0, now, 0.3);
+      const el = deck.el;
+      setTimeout(() => { if (!this.mood) el.pause(); }, 1500);
+    }
+    this.current = null;
+    this.onChange();
   }
 }
 

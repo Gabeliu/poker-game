@@ -11,6 +11,7 @@ import { getStoredDisplayName, getStoredToken, storeDisplayName } from "@/lib/so
 import { RoomControls } from "@/components/poker/RoomControls";
 import { PokerTable } from "@/components/poker/PokerTable";
 import { ActionDock } from "@/components/poker/ActionDock";
+import { ClubBoard, DareTicket } from "@/components/poker/club/ClubPanels";
 import { HostDisconnectedBanner } from "@/components/poker/HostDisconnectedBanner";
 import { AppShell } from "@/components/poker/AppShell";
 import { HandHistoryPanel } from "@/components/poker/HandHistoryPanel";
@@ -18,8 +19,13 @@ import { PlayerListPanel } from "@/components/poker/PlayerListPanel";
 import { ChatPanel } from "@/components/poker/ChatPanel";
 import { LoadingExperience } from "@/components/poker/LoadingExperience";
 import { useGameAudio } from "@/hooks/useGameAudio";
+import { useMusicMood } from "@/hooks/useAudioSettings";
+import { audioManager } from "@/audio/AudioManager";
+import type { CharacterId } from "@/lib/characters";
 import { SeatClaimRequests } from "@/components/poker/SeatClaimRequests";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
+import { useRegularGate } from "@/components/poker/RegularPickerButton";
+import { DocumentFlag } from "@/components/poker/DocumentFlag";
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId: roomIdParam } = use(params);
@@ -131,8 +137,22 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   if (isJoined && joining) setJoining(false);
 
   useGameAudio(isJoined ? room : null);
+  useMusicMood(isJoined ? "table" : "home");
+  // The Regulars sitting here: their stingers are fetched ahead of their
+  // first move (a few small files), so a raise never waits on the network.
+  const castKey = isJoined
+    ? [...new Set(room.players.flatMap((p) => (p.character ? [p.character] : [])))].sort().join(",")
+    : "";
+  useEffect(() => {
+    if (castKey) audioManager.preloadCharacters(castKey.split(",") as CharacterId[]);
+  }, [castKey]);
 
-  const handleJoin = async () => {
+  const gate = useRegularGate();
+  const handleJoin = () => {
+    if (!displayName.trim()) return;
+    void gate.ensure(() => void joinAsSelf(), undefined, roomId);
+  };
+  const joinAsSelf = async () => {
     const name = displayName.trim();
     if (!name) return;
     setJoining(true);
@@ -177,10 +197,12 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   if (!isJoined) {
     return (
       <main className="invite-entry">
+        {gate.picker}
         <LoadingExperience show={joining || seatClaim.status === "approved"} text="Taking your seat…" />
         <div className="table-wordmark" role="img" aria-label="Felt Poker" />
 
         <div className="opening-dialog entry-slip">
+          <DocumentFlag name="opening" />
           <h1 className="mb-2">Join table</h1>
           <p className="mb-4">
             Room code{" "}
@@ -287,6 +309,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   return (
     <main className="ambient-page-bg game-page">
       <div className="game-client">
+        <DocumentFlag name="game" />
         <RoomControls
           room={room}
           isHost={isHost}
@@ -310,6 +333,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             <>
               <HandHistoryPanel entries={room.you.handHistory} />
               <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} />
+              <ClubBoard room={room} />
             </>
           }
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} />}
@@ -320,10 +344,11 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               <b /><b /><b /><b /><i /><i />
             </div>
             <HostDisconnectedBanner room={room} />
+            <DareTicket room={room} />
             <PokerTable room={room} isHost={isHost} onRemovePlayer={removePlayer} onSit={handleSit} onStartHand={startHand} />
           </div>
 
-          <div className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
+          <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
             <ActionDock
               room={room}
               isHost={isHost}

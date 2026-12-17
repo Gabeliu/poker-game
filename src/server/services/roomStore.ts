@@ -28,6 +28,8 @@ const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();
 /** roomId -> active reveal/runout timer (all-in staged reveal, run-it decision) — a
  * separate slot from turnTimers so the two systems can never clobber each other. */
 const revealTimers = new Map<string, ReturnType<typeof setTimeout>>();
+/** roomId -> the pending automatic deal of the next hand. */
+const autoDealTimers = new Map<string, ReturnType<typeof setTimeout>>();
 /** roomId -> monotonic broadcast counter, so a client can tell a stale snapshot
  * (e.g. a slow resync ack landing after a newer push) from the current one. */
 const stateVersions = new Map<string, number>();
@@ -53,6 +55,7 @@ export const roomStore = {
     }
     clearTurnTimer(roomId);
     clearRevealTimer(roomId);
+    roomStore.clearAutoDealTimer(roomId);
   },
   has(roomId: string): boolean {
     return rooms.has(roomId);
@@ -160,6 +163,16 @@ export const roomStore = {
   },
   clearRevealTimer(roomId: string): void {
     clearRevealTimer(roomId);
+  },
+
+  setAutoDealTimer(roomId: string, timer: ReturnType<typeof setTimeout>): void {
+    roomStore.clearAutoDealTimer(roomId);
+    autoDealTimers.set(roomId, timer);
+  },
+  clearAutoDealTimer(roomId: string): void {
+    const existing = autoDealTimers.get(roomId);
+    if (existing) clearTimeout(existing);
+    autoDealTimers.delete(roomId);
   },
 
   /** Call when the last connected player in a room drops. */

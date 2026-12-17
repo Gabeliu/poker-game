@@ -12,6 +12,7 @@ import { TurnTimer } from "./TurnTimer";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RunResultTags } from "./RunResultTags";
+import { SeatOdds } from "./SeatOdds";
 import { Crown, WifiOff, X } from "lucide-react";
 
 type BadgeKind = "D" | "SB" | "BB" | null;
@@ -41,6 +42,12 @@ interface PlayerSeatProps {
   /** Whether this hand ran it twice at all — controls whether the compact
    * per-run tags render, independent of whether Run 2 has resolved yet. */
   isRunItTwice?: boolean;
+  /** Their share of the pot while a runout is dealt (0–1), if it's being
+   * shown: it takes the stack's place. */
+  odds?: number | null;
+  /** The club's layer on the avatar (things thrown, Rep) and the button to
+   * throw something: drawn inside the avatar's square. */
+  avatarExtras?: React.ReactNode;
 }
 
 export function PlayerSeat({
@@ -59,6 +66,8 @@ export function PlayerSeat({
   highlightCards,
   runResult,
   isRunItTwice,
+  odds,
+  avatarExtras,
 }: PlayerSeatProps) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const clockOffset = useRoomStore((s) => s.clockOffset);
@@ -73,7 +82,9 @@ export function PlayerSeat({
     <div
       className={cn("player-seat group absolute flex flex-col items-center", isActiveTurn && "seat-active", isWinner && "seat-winner", isLoser && "seat-loser", folded && "seat-folded")}
       data-testid="player-seat"
+      data-player-id={player.id}
       data-player-name={player.displayName}
+      data-character={player.character ?? undefined}
       data-player-chips={player.chips}
       data-player-status={player.handStatus}
       data-bet-edge={position.yPct > 65 ? "bottom" : isTopCenterPosition(position) ? "top-center" : position.yPct < 35 ? "top" : position.xPct < 50 ? "left" : "right"}
@@ -121,7 +132,15 @@ export function PlayerSeat({
         {/* The name plate: avatar tile on the left, name and stack on the
             right, drawn as a slanted card in table-club.css. */}
         <div className="seat-avatar relative">
-          <PlayerAvatar name={player.displayName} size="table" illustrated dimmed={folded || sittingOut} />
+          <PlayerAvatar
+            name={player.displayName}
+            size="table"
+            illustrated
+            dimmed={folded || sittingOut}
+            character={player.character}
+            expression={isWinner ? "win" : isLoser ? "lose" : "neutral"}
+          />
+          {avatarExtras}
           {player.isHost && (
             <Crown className="seat-crown absolute -top-2 -left-1.5 h-3.5 w-3.5 text-[var(--accent-lime)]" fill="currentColor" />
           )}
@@ -141,7 +160,9 @@ export function PlayerSeat({
 
         <div className="seat-info">
           <span className="seat-name truncate">{player.displayName}</span>
-          {allIn ? (
+          {odds != null ? (
+            <SeatOdds share={odds} />
+          ) : allIn ? (
             <span className="seat-allin">All-in</span>
           ) : sittingOut ? (
             <span className="seat-note">

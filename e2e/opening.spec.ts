@@ -12,7 +12,7 @@ test("title menu stays in reach in portrait and landscape", async ({ page }) => 
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
-  await page.getByRole("button", { name: "Flick the ace of spades" }).click();
+  await page.getByRole("button", { name: "Play Find the Ace" }).click();
   await page.getByRole("button", { name: "Flip the near chip" }).click();
   expect(await page.getByTestId("hero-stage").evaluate((el) =>
     el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,

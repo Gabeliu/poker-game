@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/fetch-music.mjs",
     "dev": "tsx watch server.ts",
+    "prebuild": "node scripts/fetch-music.mjs",
     "build": "next build",
     "start": "cross-env NODE_ENV=production tsx server.ts",
+    "fetch-music": "node scripts/fetch-music.mjs",
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",

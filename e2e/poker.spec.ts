@@ -326,6 +326,8 @@ test.describe("Felt poker table — full multiplayer flow", () => {
   });
 
   test("table layout stays usable with a larger player count", async ({ browser }) => {
+    // Seven fresh players, each picking a Regular on the way in.
+    test.setTimeout(90_000);
     const names = ["Host", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"];
     const contexts = await Promise.all(names.map(() => browser.newContext()));
     const pages = await Promise.all(contexts.map((c) => c.newPage()));

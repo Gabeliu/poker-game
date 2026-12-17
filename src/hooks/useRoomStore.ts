@@ -10,6 +10,9 @@ import type {
   SeatNumber,
 } from "@/lib/types";
 import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, storeToken } from "@/lib/socketClient";
+import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
+import type { CharacterId } from "@/lib/characters";
+import type { CallKind, ThrowItem } from "@/lib/club";
 
 type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" };
 
@@ -81,6 +84,18 @@ interface RoomStoreState {
   submitAction: (action: ActionRequest) => Promise<Ack>;
   chooseRunIt: (choice: RunItChoice) => Promise<Ack>;
   sendChat: (text: string) => Promise<Ack>;
+  /** The club (lib/club.ts) — cosmetic, never chips. */
+  makeCall: (kind: CallKind, pick: string) => Promise<Ack>;
+  throwAt: (targetId: string, item: ThrowItem) => Promise<Ack>;
+  showCards: () => Promise<Ack>;
+  rabbitHunt: () => Promise<Ack>;
+  /** At a table, tells the server (which holds it until the next deal if
+   * this player is in a hand, and refuses a Regular someone else has), and
+   * once it's taken saves the pick on this device. Cosmetic. */
+  setCharacter: (character: CharacterId | null) => Promise<Ack>;
+  /** The Regulars already spoken for at a table this client hasn't joined
+   * yet; null if that couldn't be found out in time. */
+  peekCharacters: (roomId: string) => Promise<CharacterId[] | null>;
   dismissToast: (id: number) => void;
 }
 
@@ -230,7 +245,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const socket = getSocket();
       expectedRoomId = null;
       set({ room: null, appliedStateVersion: -1, joinError: null });
-      socket.emit("room:create", { displayName, settings }, (res) => {
+      const character = getPresentationPrefs().character ?? undefined;
+      socket.emit("room:create", { displayName, settings, character }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
           storeToken(res.roomId, res.playerToken);
@@ -253,7 +269,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       if (get().room && get().room!.id !== expectedRoomId) set({ room: null, appliedStateVersion: -1 });
       // Trying again (under another name, say) puts an earlier "no" behind us.
       if (get().seatClaim.status === "rejected") set({ seatClaim: NO_SEAT_CLAIM });
-      socket.emit("room:join", { roomId, displayName, playerToken: token }, (res) => {
+      const character = getPresentationPrefs().character ?? undefined;
+      socket.emit("room:join", { roomId, displayName, playerToken: token, character }, (res) => {
         if (joinInFlight?.promise === promise) joinInFlight = null;
         if (res.ok) {
           storeToken(roomId, res.playerToken);
@@ -327,6 +344,29 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   submitAction: (action) => emitWithAck("action:submit", { roomId: get().room!.id, action }),
   chooseRunIt: (choice) => emitWithAck("runIt:choose", { roomId: get().room!.id, choice }),
   sendChat: (text) => emitWithAck("chat:send", { roomId: get().room!.id, text }),
+  makeCall: (kind, pick) => emitWithAck("club:call", { roomId: get().room!.id, kind, pick }),
+  throwAt: (targetId, item) => emitWithAck("club:throw", { roomId: get().room!.id, targetId, item }),
+  showCards: () => emitWithAck("club:show", { roomId: get().room!.id }),
+  rabbitHunt: () => emitWithAck("club:rabbit", { roomId: get().room!.id }),
+  setCharacter: async (character) => {
+    const room = get().room;
+    if (!room?.you.playerId) {
+      storeCharacter(character);
+      return { ok: true };
+    }
+    const res = await emitWithAck("player:setCharacter", { roomId: room.id, character });
+    if (res.ok) storeCharacter(character);
+    return res;
+  },
+  peekCharacters: (roomId) =>
+    new Promise((resolve) => {
+      // Best effort and quick: the server checks again when they join.
+      const timer = setTimeout(() => resolve(null), 1500);
+      getSocket().emit("room:characters", { roomId }, (res) => {
+        clearTimeout(timer);
+        resolve(res.ok ? res.taken : null);
+      });
+    }),
 
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

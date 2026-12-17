@@ -1,0 +1,2581 @@
+/* Character performances (AbilityShow). Each one plays inside a rectangle
+   chosen to be clear of every seat, card, bet, timer and the board, and
+   `contain: paint` clips it to that rectangle, so nothing it draws can
+   spill over the HUD. Nothing here takes input. Timings are fractions of
+   --dur so the same choreography plays at every length (full, lite). */
+
+.ability-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ability {
+  --ink: #0c1113;
+  --paper: #fff5de;
+  position: absolute;
+  pointer-events: none;
+  container-type: size;
+  contain: layout paint;
+  user-select: none;
+}
+.ability * { pointer-events: none; }
+.ability[data-leaving] { animation: ab-leave 110ms ease-in forwards; }
+@keyframes ab-leave { to { opacity: 0; transform: scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ability-layer { display: none; }
+}
+
+/* ---------------- Seat portraits ---------------- */
+
+/* A player's Regular in their seat tile. The expression comes from the
+   hand's public result (winner / reached showdown and lost), never from
+   anything private. */
+.seat-character {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle, rgb(0 0 0 / .22) 1px, transparent 1.3px) 0 0 / 5px 5px,
+    linear-gradient(160deg, var(--c) 0 38%, var(--d) 38%);
+}
+.seat-character img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 90%;
+}
+.seat-character[data-expression="win"] img { animation: face-win .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.seat-character[data-expression="win"] { box-shadow: 0 0 0 2px var(--c), -3px 3px 0 2px #000 !important; }
+.seat-character[data-expression="lose"] img { animation: face-lose .7s ease-out both; filter: saturate(.55) brightness(.85); }
+@keyframes face-win {
+  0% { transform: scale(.8) rotate(-8deg); }
+  100% { transform: none; }
+}
+@keyframes face-lose {
+  0% { transform: none; }
+  100% { transform: translateY(5%) rotate(3deg); }
+}
+.seat-active .seat-character img { animation: face-turn .44s ease-out; }
+@keyframes face-turn { 40% { transform: rotate(-7deg) scale(1.06); } }
+
+/* A bet's restrained flourish: the callout wears the bettor's colour and mark. */
+.callout[data-char]:is([data-action=Raise], [data-action=Bet], [data-action="All in"]) { --badge: var(--char); }
+.callout .callout-mark {
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  margin-right: .25em;
+  vertical-align: -.08em;
+  background: var(--char);
+  clip-path: path("M7 0C5 4 1 6 1 9a3 3 0 0 0 5 2l-1 3h4l-1-3a3 3 0 0 0 5-2C13 6 9 4 7 0Z");
+  scale: .9;
+}
+.callout[data-char="shark"] .callout-mark { clip-path: polygon(10% 100%, 45% 30%, 95% 0, 75% 45%, 100% 100%); }
+.callout[data-char="zip"] .callout-mark { clip-path: polygon(0 46%, 52% 22%, 66% 4%, 90% 8%, 100% 34%, 96% 66%, 72% 92%, 50% 80%, 0 58%); }
+.callout[data-char="jinx"] .callout-mark { clip-path: polygon(52% 0, 100% 42%, 56% 100%, 0 54%); }
+.callout[data-char="ghost"] .callout-mark { clip-path: polygon(50% 34%, 84% 2%, 100% 40%, 72% 66%, 50% 100%, 28% 66%, 0 40%, 16% 2%); }
+.callout[data-char="monarch"] .callout-mark { clip-path: polygon(0 92%, 0 30%, 25% 56%, 50% 4%, 75% 56%, 100% 30%, 100% 92%); }
+.callout[data-char="gremlin"] .callout-mark { clip-path: path("M0 13L4 0H6.4L2.4 13ZM4.2 13L8.2 0H10.6L6.6 13ZM8.4 13L12.4 0H14.8L10.8 13Z"); }
+.callout[data-char="riot"] .callout-mark { clip-path: polygon(62% 0, 8% 56%, 46% 56%, 24% 100%, 94% 38%, 56% 38%, 82% 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .seat-character img { animation: none !important; }
+}
+
+/* ---------------- The panel ---------------- */
+
+.ab-frame, .ab-eyes {
+  position: absolute;
+  inset: 24cqh 0 0;
+  clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%);
+}
+.ab-frame {
+  background: var(--ink);
+  transform-origin: left center;
+  animation: ab-frame var(--dur) cubic-bezier(.2, .85, .25, 1) both;
+}
+.ability[data-art="right"] .ab-frame { transform-origin: right center; }
+.ab-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px 4px;
+  clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%);
+  background:
+    radial-gradient(circle, rgb(12 17 19 / .2) 1.15px, transparent 1.5px) 0 0 / 7px 7px,
+    linear-gradient(104deg, transparent 0 58%, rgb(255 255 255 / .22) 58% 66%, transparent 66% 70%, rgb(255 255 255 / .12) 70% 72%, transparent 72%),
+    var(--c);
+}
+.ab-band {
+  position: absolute;
+  inset: auto 4px 3px;
+  height: 24%;
+  background:
+    repeating-linear-gradient(-60deg, transparent 0 6px, rgb(255 255 255 / .06) 6px 8px),
+    var(--d);
+  clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%);
+}
+@keyframes ab-frame {
+  0% { transform: scaleX(0) skewX(-14deg); }
+  12% { transform: scaleX(1.05) skewX(-3deg); }
+  19%, 86% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(var(--dir) * 6%)) scaleX(.15) skewX(10deg); opacity: 0; }
+}
+
+/* Speed smears: tapered, thick at the head, laid in from the actor's side. */
+.ab-smears {
+  position: absolute;
+  left: 0;
+  top: 30cqh;
+  width: 74cqw;
+  height: 58cqh;
+  fill: var(--paper);
+  transform-origin: left center;
+  animation: ab-smear var(--dur) cubic-bezier(.2, .8, .3, 1) both;
+}
+.ability[data-art="right"] .ab-smears { left: auto; right: 0; scale: -1 1; }
+@keyframes ab-smear {
+  0% { transform: scaleX(0); opacity: 1; }
+  13% { transform: scaleX(1); opacity: .95; }
+  32% { transform: scaleX(1) translateX(26%); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* The character: stands on the actor's side and breaks out of the top of
+   the frame (the panel's own box still contains it). */
+.ab-art {
+  position: absolute;
+  bottom: 0;
+  left: 1cqw;
+  height: 100cqh;
+  width: 48cqw;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+  animation: ab-art var(--dur) cubic-bezier(.15, .9, .25, 1) both;
+}
+.ability[data-art="right"] .ab-art { left: auto; right: 1cqw; object-position: right bottom; scale: -1 1; }
+@keyframes ab-art {
+  0% { transform: translateX(-36cqw) skewX(16deg); opacity: 0; }
+  9% { opacity: 1; }
+  16% { transform: translateX(3cqw) skewX(-5deg); }
+  25%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(-12cqw); opacity: 0; }
+}
+
+/* Name of the move, and what actually happened. */
+.ab-title {
+  position: absolute;
+  top: 27cqh;
+  bottom: 7cqh;
+  right: 4cqw;
+  width: 56cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2.5cqh;
+  animation: ab-title var(--dur) cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.ability[data-art="right"] .ab-title { right: auto; left: 4cqw; align-items: flex-start; text-align: left; }
+.ab-title small {
+  display: flex;
+  gap: .6ch;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 700 clamp(8px, 9cqh, 13px)/1.15 var(--font-geist-mono), monospace;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: var(--ink);
+  padding: .7cqh 1.6cqh;
+  clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+}
+/* The amount always shows in full; a long name gives way instead (the
+   action is an anonymous flex item, which never shrinks below its text). */
+.ab-title small b { flex: 0 1 auto; min-width: 2ch; max-width: 10ch; overflow: hidden; text-overflow: ellipsis; color: var(--c); font-weight: 800; }
+@keyframes ab-title {
+  0%, 13% { transform: scale(1.5) rotate(-5deg); opacity: 0; }
+  22% { transform: scale(.96) rotate(1deg); opacity: 1; }
+  28%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(var(--dir) * 10cqw)); opacity: 0; }
+}
+
+/* ---------------- Ultimates: eyes first, then the move ---------------- */
+
+.ab-eyes {
+  z-index: 3;
+  background: var(--ink);
+  animation: ab-eyes var(--dur) linear both;
+}
+.ab-eyes img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: ab-eyes-push var(--dur) cubic-bezier(.2, .7, .2, 1) both;
+}
+.ab-eyes b {
+  position: absolute;
+  bottom: 6%;
+  right: 5%;
+  font: 900 clamp(10px, 11cqh, 22px)/1 var(--font-geist-sans), sans-serif;
+  font-style: italic;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--c);
+  padding: .6cqh 2cqh;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.ability[data-art="right"] .ab-eyes b { right: auto; left: 5%; }
+@keyframes ab-eyes {
+  0%, 4% { clip-path: polygon(3.5% 0, 3.5% 0, 0 100%, 0 100%); }
+  9%, 33% { clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%); opacity: 1; }
+  36%, 100% { clip-path: polygon(100% 0, 100% 0, 96.5% 100%, 96.5% 100%); opacity: 0; }
+}
+@keyframes ab-eyes-push {
+  0% { transform: scale(1.18) translateX(-3%); }
+  33% { transform: scale(1.04) translateX(0); }
+  34% { transform: scale(1.04) translate(-.6%, .4%); }
+  35% { transform: scale(1.04) translate(.6%, -.4%); }
+  100% { transform: scale(1.04); }
+}
+/* The impact frame between the beats: one inverted flash. */
+.ability[data-kind="ultimate"][data-variant="full"]::after {
+  content: "";
+  position: absolute;
+  inset: 24cqh 0 0;
+  z-index: 4;
+  background: #fff;
+  mix-blend-mode: difference;
+  clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%);
+  opacity: 0;
+  animation: ab-impact var(--dur) steps(1) both;
+}
+@keyframes ab-impact {
+  0%, 35% { opacity: 0; }
+  36%, 39% { opacity: 1; }
+  40%, 100% { opacity: 0; }
+}
+/* After the eyes, the pose, the smears and the name play in the rest of the
+   time: the same choreography, compressed into the second beat. */
+.ability[data-kind="ultimate"][data-variant="full"] :is(.ab-art, .ab-title, .ab-smears) {
+  animation-duration: calc(var(--dur) * .62);
+  animation-delay: calc(var(--dur) * .38);
+}
+
+/* ---------------- Lettering ---------------- */
+
+.letters { display: block; max-width: 100%; line-height: 1; }
+
+/* Ace: the move dealt out on playing-card tiles. */
+.letters-ace { display: flex; flex-wrap: wrap; gap: 1.6cqh 3cqh; justify-content: inherit; }
+.ability[data-art="left"] .letters-ace { justify-content: flex-end; }
+.letters-ace .word { display: flex; gap: .9cqh; }
+.letters-ace i {
+  position: relative;
+  display: block;
+  font: 400 clamp(11px, 14.5cqh, 34px)/1 var(--font-ace), Georgia, serif;
+  font-style: normal;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  padding: 1.6cqh 1cqh 1cqh;
+  box-shadow: 2px 2px 0 var(--ink);
+  rotate: var(--r);
+  /* Dealt fast enough that the whole name is down when the title block
+     settles (28% in, 55% for a full ultimate) — the moment every other
+     Regular's name is readable — so Ace's move reads for as long as theirs. */
+  animation: ace-deal calc(var(--dur) * .14) cubic-bezier(.2, 1.5, .4, 1) both;
+  animation-delay: calc(var(--dur) * (.08 + var(--i) * .011));
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-ace i {
+  animation-delay: calc(var(--dur) * (.39 + var(--i) * .007));
+  animation-duration: calc(var(--dur) * .1);
+}
+.letters-ace i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 4.5cqh;
+  height: 4.5cqh;
+  background: var(--d);
+  clip-path: path("M5 0C4 2 1 3 1 5a2 2 0 0 0 3.4 1.2L4 9h2L5.6 6.2A2 2 0 0 0 9 5C9 3 6 2 5 0Z");
+  scale: .4;
+  transform-origin: 0 0;
+}
+@keyframes ace-deal {
+  0% { transform: translate(calc(var(--dir) * -14cqw), 10cqh) rotate(-40deg) scale(.4); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Shark: tall, cold, condensed — and sliced through. */
+.letters-shark {
+  position: relative;
+  /* Sized by height, and by width so the longest name still fits: Big
+     Shoulders at 900 runs about .62em a character in capitals, less room
+     for the slice offset and the panel's slanted edge. */
+  font: 900 clamp(13px, min(27cqh, calc((var(--title-w, 56cqw) - 7cqw) / (var(--chars, 8) * .62))), 64px)/.84 var(--font-shark), Impact, sans-serif;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.letters-shark .half { display: block; color: var(--paper); text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); }
+.letters-shark .top { clip-path: polygon(-5% -10%, 105% -10%, 105% 44%, -5% 60%); animation: shark-slice-top var(--dur) cubic-bezier(.2, .9, .3, 1) both; }
+.letters-shark .bottom {
+  position: absolute;
+  inset: 0;
+  color: var(--c);
+  clip-path: polygon(-5% 60%, 105% 44%, 105% 110%, -5% 110%);
+  animation: shark-slice-bottom var(--dur) cubic-bezier(.2, .9, .3, 1) both;
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-shark .half {
+  animation-duration: calc(var(--dur) * .62);
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes shark-slice-top {
+  0%, 30% { transform: none; }
+  38%, 86% { transform: translate(calc(var(--dir) * -2.4cqw), -.6cqh); }
+  100% { transform: translate(calc(var(--dir) * -4cqw), -1cqh); }
+}
+@keyframes shark-slice-bottom {
+  0%, 30% { transform: none; }
+  38%, 86% { transform: translate(calc(var(--dir) * 2.4cqw), .6cqh); }
+  100% { transform: translate(calc(var(--dir) * 4cqw), 1cqh); }
+}
+
+/* Riot: sprayed on in marker, each word slammed down on a beat, and the
+   paint runs. Sized like Shark's, by height and by the longest name. */
+.letters-riot:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .3em;
+  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .72))), 58px)/1.04 var(--font-riot), "Arial Black", sans-serif;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+.ability[data-art="left"] .letters-riot { justify-content: flex-end; }
+.letters-riot .word {
+  position: relative;
+  display: block;
+  color: var(--paper);
+  -webkit-text-stroke: .1em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: .07em .07em 0 var(--d);
+  /* Down by 28% (55% after an ultimate's eyes), like everyone's name. */
+  animation: riot-slam calc(var(--dur) * .14) cubic-bezier(.25, 1.5, .5, 1) both;
+  animation-delay: calc(var(--dur) * (.1 + var(--w) * .035));
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-riot .word {
+  animation-duration: calc(var(--dur) * .1);
+  animation-delay: calc(var(--dur) * (.39 + var(--w) * .025));
+}
+@keyframes riot-slam {
+  0% { transform: scale(2.3) rotate(-10deg); opacity: 0; }
+  35% { transform: scale(.86) rotate(2deg); opacity: 1; }
+  65% { transform: scale(1.07); }
+  100% { transform: none; opacity: 1; }
+}
+/* The paint running off the letters. */
+.letters-riot .word::before,
+.letters-riot .word::after {
+  content: "";
+  position: absolute;
+  top: 80%;
+  left: 24%;
+  width: .1em;
+  height: .46em;
+  border-radius: 0 0 .08em .08em;
+  background: var(--paper);
+  box-shadow: 0 0 0 .035em var(--ink);
+  transform-origin: top;
+  animation: riot-drip var(--dur) cubic-bezier(.5, 0, .7, 1) both;
+}
+.letters-riot .word::after { left: 70%; height: .3em; }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-riot .word::before,
+.ability[data-kind="ultimate"][data-variant="full"] .letters-riot .word::after {
+  animation-duration: calc(var(--dur) * .62);
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes riot-drip {
+  0%, 28% { transform: scaleY(0); }
+  84% { transform: scaleY(1); opacity: 1; }
+  92%, 100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* Zip: racing italics streak in from the actor's side, overshoot the mark
+   and settle, each word trailing a speed line that burns off. */
+.letters-zip:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .26em;
+  font: 400 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .6))), 60px)/1 var(--font-zip), Impact, sans-serif;
+  text-transform: uppercase;
+}
+.ability[data-art="left"] .letters-zip { justify-content: flex-end; }
+.letters-zip .word {
+  position: relative;
+  display: block;
+  color: var(--paper);
+  -webkit-text-stroke: .09em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: .08em .06em 0 var(--d);
+  /* Down by 28% (55% after an ultimate's eyes), like everyone's name. */
+  animation: zip-in calc(var(--dur) * .14) cubic-bezier(.2, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.1 + var(--w) * .035));
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-zip .word {
+  animation-duration: calc(var(--dur) * .1);
+  animation-delay: calc(var(--dur) * (.39 + var(--w) * .025));
+}
+@keyframes zip-in {
+  0% { transform: translateX(calc(var(--dir) * -30cqw)) skewX(-28deg) scaleX(1.5); opacity: 0; }
+  40% { opacity: 1; }
+  70% { transform: translateX(calc(var(--dir) * 1.5cqw)) skewX(10deg); }
+  100% { transform: none; opacity: 1; }
+}
+.letters-zip .word::before {
+  content: "";
+  position: absolute;
+  top: 40%;
+  right: 98%;
+  width: 1.8em;
+  height: .14em;
+  border-radius: 99px;
+  background: linear-gradient(to left, var(--paper), transparent);
+  transform-origin: right center;
+  animation: zip-trail calc(var(--dur) * .3) ease-out both;
+  animation-delay: calc(var(--dur) * (.1 + var(--w) * .035));
+}
+.ability[data-art="right"] .letters-zip .word::before { right: auto; left: 98%; background: linear-gradient(to right, var(--paper), transparent); transform-origin: left center; }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-zip .word::before {
+  animation-duration: calc(var(--dur) * .22);
+  animation-delay: calc(var(--dur) * (.39 + var(--w) * .025));
+}
+@keyframes zip-trail {
+  0% { transform: scaleX(0); opacity: 0; }
+  25% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(0); opacity: 0; }
+}
+
+/* Jinx: the letters turn up in the wrong order and in everyone else's
+   typefaces, then swap into place in Jinx's own. The word itself only
+   settles (a small snap) once every letter is home — by the time the title
+   block is fully in (19%, 50% for a full all-in), when every other
+   Regular's name is readable, so Jinx's reads for as long as theirs. */
+.letters-jinx:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .32em;
+  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .62))), 58px)/1.08 var(--font-jinx), "Arial Black", sans-serif;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ability[data-art="left"] .letters-jinx { justify-content: flex-end; }
+.letters-jinx .word { display: flex; animation: jinx-word calc(var(--dur) * .14) linear both; animation-delay: calc(var(--dur) * .05); }
+.letters-jinx i {
+  display: block;
+  font-style: normal;
+  color: var(--paper);
+  -webkit-text-stroke: .09em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: .06em .07em 0 var(--ink);
+  rotate: calc(var(--s) * 1.5deg);
+  animation: jinx-swap calc(var(--dur) * .14) cubic-bezier(.3, 1.3, .5, 1) both, jinx-face calc(var(--dur) * .14) linear both;
+  animation-delay: calc(var(--dur) * .05), calc(var(--dur) * (.05 - var(--i) * .01));
+}
+.letters-jinx i:nth-child(3n + 2) { color: #c8f56a; }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-jinx .word { animation-delay: calc(var(--dur) * .39); animation-duration: calc(var(--dur) * .105); }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-jinx i {
+  animation-duration: calc(var(--dur) * .105), calc(var(--dur) * .105);
+  animation-delay: calc(var(--dur) * .39), calc(var(--dur) * (.39 - var(--i) * .007));
+}
+@keyframes jinx-word { 0%, 96% { transform: scale(.92); } 100% { transform: none; } }
+@keyframes jinx-swap {
+  0% { transform: translate(calc(var(--s) * .7em), -.5em); opacity: 0; }
+  18% { transform: translate(calc(var(--s) * .7em), 0); opacity: 1; }
+  55% { transform: translate(calc(var(--s) * .7em), 0); }
+  78% { transform: translate(calc(var(--s) * .15em), -.35em); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes jinx-face {
+  0% { font-family: var(--font-shark), Impact, sans-serif; }
+  25% { font-family: var(--font-riot), sans-serif; }
+  50% { font-family: var(--font-zip), sans-serif; }
+  75% { font-family: var(--font-ace), serif; }
+  100% { font-family: var(--font-jinx), sans-serif; }
+}
+
+/* Ghost: a soft italic that gathers out of a cloud of halftone dust —
+   no slam, no overshoot. Each word is in by the time the title block is
+   (19%, 50% for a full all-in), as every other Regular's name is. */
+.letters-ghost:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .3em;
+  font: italic 800 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .56))), 60px)/1.04 var(--font-ghost), Georgia, serif;
+  white-space: nowrap;
+}
+.ability[data-art="left"] .letters-ghost { justify-content: flex-end; }
+.letters-ghost .word {
+  position: relative;
+  display: block;
+  color: var(--paper);
+  text-shadow: .04em .05em 0 var(--d), .08em .09em 0 var(--ink);
+  animation: ghost-in calc(var(--dur) * (.12 - var(--w) * .02)) cubic-bezier(.3, .1, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.07 + var(--w) * .02));
+}
+.letters-ghost .word::before {
+  content: "";
+  position: absolute;
+  inset: -.2em -.3em;
+  background: radial-gradient(circle, var(--paper) 1.2px, transparent 1.7px) 0 0 / 7px 7px;
+  rotate: 45deg;
+  opacity: 0;
+  animation: ghost-dust calc(var(--dur) * .2) ease-out both;
+  animation-delay: calc(var(--dur) * .03);
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-ghost .word {
+  animation-delay: calc(var(--dur) * (.39 + var(--w) * .015));
+  animation-duration: calc(var(--dur) * (.105 - var(--w) * .015));
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-ghost .word::before { animation-delay: calc(var(--dur) * .37); animation-duration: calc(var(--dur) * .16); }
+@keyframes ghost-in {
+  0% { transform: translateY(.3em); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes ghost-dust {
+  0% { transform: scale(1.8); opacity: 0; }
+  35% { opacity: .8; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Monarch: a carved serif set like a crest — two rules drawn out, and the
+   name slid in along them, dead straight: no squash, no overshoot. In by
+   the time the title block is (19%, 50% for a full all-in), as every
+   other Regular's name is. */
+.letters-monarch:not(.letters-plain) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .32em;
+  padding: .2em .1em;
+  font: 900 clamp(13px, min(23cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .84))), 54px)/1.02 var(--font-monarch), Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.ability[data-art="left"] .letters-monarch { justify-content: flex-end; }
+.letters-monarch:not(.letters-plain)::before,
+.letters-monarch:not(.letters-plain)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: max(2px, .07em);
+  background: var(--paper);
+  box-shadow: 0 0 0 max(1px, .03em) var(--ink);
+  animation: monarch-rule calc(var(--dur) * .09) cubic-bezier(.6, 0, .2, 1) both;
+  animation-delay: calc(var(--dur) * .05);
+}
+.letters-monarch:not(.letters-plain)::before { top: 0; }
+.letters-monarch:not(.letters-plain)::after { bottom: 0; }
+.letters-monarch .word {
+  display: block;
+  color: var(--paper);
+  -webkit-text-stroke: .07em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: .05em .05em 0 var(--d);
+  animation: monarch-set calc(var(--dur) * (.11 - var(--w) * .02)) cubic-bezier(.6, 0, .2, 1) both;
+  animation-delay: calc(var(--dur) * (.07 + var(--w) * .02));
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-monarch::before,
+.ability[data-kind="ultimate"][data-variant="full"] .letters-monarch::after { animation-delay: calc(var(--dur) * .385); animation-duration: calc(var(--dur) * .06); }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-monarch .word {
+  animation-delay: calc(var(--dur) * (.39 + var(--w) * .015));
+  animation-duration: calc(var(--dur) * (.095 - var(--w) * .015));
+}
+@keyframes monarch-rule { 0% { transform: scaleX(0); } 100% { transform: none; } }
+@keyframes monarch-set {
+  0% { transform: translateX(calc(var(--dir) * -.7em)); opacity: 0; }
+  55% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* Gremlin: scribbled in on twitchy, uneven jumps (no easing between them),
+   and left a little crooked. In by the time the title block is (19%, 50%
+   for a full all-in). The scrawl runs wide, so a long name is sized to
+   break over two lines rather than shrink to one. */
+.letters-gremlin:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .45em;
+  font: 400 clamp(12px, min(19cqh, calc((var(--title-w, 56cqw) - 6cqw) / (max(var(--long, 8), var(--chars, 8) / 2 + 1) * .92 + 1))), 46px)/1.25 var(--font-gremlin), "Comic Sans MS", cursive;
+  text-transform: uppercase;
+}
+.ability[data-art="left"] .letters-gremlin { justify-content: flex-end; }
+.letters-gremlin .word {
+  display: block;
+  color: var(--paper);
+  -webkit-text-stroke: .08em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: .06em .07em 0 var(--d);
+  animation: gremlin-scrawl calc(var(--dur) * .12) steps(1, end) both;
+  animation-delay: calc(var(--dur) * (.05 + var(--w) * .01));
+}
+.letters-gremlin .word:nth-child(2n) { rotate: 3deg; }
+.ability[data-kind="ultimate"][data-variant="full"] .letters-gremlin .word {
+  animation-delay: calc(var(--dur) * (.385 + var(--w) * .01));
+  animation-duration: calc(var(--dur) * .09);
+}
+@keyframes gremlin-scrawl {
+  0% { transform: translate(.15em, .35em) rotate(-9deg) scale(.7); opacity: 0; }
+  18% { transform: translate(-.08em, -.1em) rotate(6deg) scale(1.08); opacity: 1; }
+  42% { transform: translate(.06em, .05em) rotate(-4deg); opacity: 1; }
+  66% { transform: translate(-.03em, -.04em) rotate(2deg); opacity: 1; }
+  88%, 100% { transform: none; opacity: 1; }
+}
+
+/* The stamp: as big as its height allows, unless that's too wide. Then
+   whichever is bigger of one line that fits the width, or the most even two
+   lines that fit both the width and the height (with the caption under
+   them). --k is the face's widest run of em per character, measured on the
+   real names; 100cqi is the room beside the head. */
+.letters-plain {
+  --k: .8;
+  --lh: 1;
+  font: 900 clamp(var(--fmin, 9px),
+    max(min(var(--fh, 34cqh), 100cqi / (var(--chars, 8) * var(--k))),
+        min((92cqh - 12px) / (2 * var(--lh)), 100cqi / (var(--half, 8) * var(--k)))),
+    var(--fmax, 18px))/var(--lh) var(--font-geist-sans), sans-serif;
+  text-wrap: balance;
+  font-style: italic;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+.letters-plain.letters-ace { font-family: var(--font-ace), Georgia, serif; font-style: normal; font-weight: 400; --k: .8; }
+.letters-plain.letters-shark { font-family: var(--font-shark), Impact, sans-serif; font-style: normal; --fh: 42cqh; --fmax: 22px; --k: .52; letter-spacing: .02em; }
+.letters-plain.letters-zip { font-family: var(--font-zip), Impact, sans-serif; font-style: normal; font-weight: 400; --fh: 40cqh; --fmax: 21px; --k: .63; }
+.letters-plain.letters-riot { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .69; }
+.letters-plain.letters-jinx { font-family: var(--font-jinx), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .54; }
+.letters-plain.letters-monarch { font-family: var(--font-monarch), Georgia, serif; font-style: normal; font-weight: 900; letter-spacing: .03em; --fh: 36cqh; --fmax: 19px; --k: .8; }
+.letters-plain.letters-gremlin { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; --lh: 1.3; --fh: 30cqh; --fmax: 16px; --k: .87; }
+.letters-plain.letters-ghost { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; --fh: 40cqh; --fmax: 21px; --k: .53; }
+
+/* ---------------- Effects ---------------- */
+
+.fx { position: absolute; inset: 0; perspective: 420px; }
+
+/* A physical playing card: face and back, turning in 3D as it flies. */
+.fly-card {
+  position: absolute;
+  left: 34cqw;
+  top: 36cqh;
+  width: 15cqh;
+  height: 21cqh;
+  transform-style: preserve-3d;
+}
+.ability[data-art="right"] .fly-card { left: auto; right: 34cqw; }
+.fly-card b {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: 1.8cqh;
+  backface-visibility: hidden;
+}
+.fly-card .face { background: var(--paper); box-shadow: inset 0 -2px rgb(0 0 0 / .12); }
+.fly-card .face span {
+  position: absolute;
+  top: 6%;
+  left: 9%;
+  font: 400 7cqh/1 var(--font-ace), Georgia, serif;
+  color: var(--ink);
+}
+.fly-card .face svg { position: absolute; inset: 34% 16% 10%; fill: var(--ink); }
+.fly-card .face[data-suit="h"] span { color: #e63849; }
+.fly-card .face[data-suit="h"] svg { fill: #e63849; }
+.fly-card .back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(circle at 50% 50%, var(--c) 0 18%, transparent 19%),
+    repeating-linear-gradient(45deg, var(--d) 0 3px, var(--ink) 3px 6px);
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+/* Ace's skill: one ace flicked off the glove and across the panel, and the
+   name cut in two behind it. */
+.fx-ace-cut .fly-card { animation: ace-flick var(--dur) cubic-bezier(.18, .75, .25, 1) both; }
+@keyframes ace-flick {
+  0%, 9% { transform: translate(0, 4cqh) rotateY(0) rotate(-24deg) scale(.5); opacity: 0; }
+  11% { opacity: 1; }
+  34% { transform: translate(calc(var(--dir) * 30cqw), -10cqh) rotateY(540deg) rotate(calc(var(--dir) * 22deg)) scale(1.06); }
+  80% { transform: translate(calc(var(--dir) * 38cqw), -8cqh) rotateY(720deg) rotate(calc(var(--dir) * 12deg)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--dir) * 58cqw), -26cqh) rotateY(860deg) rotate(calc(var(--dir) * 40deg)); opacity: 0; }
+}
+.fx-ace-cut .cut-line {
+  position: absolute;
+  left: 40cqw;
+  right: 2cqw;
+  top: 52cqh;
+  height: 8cqh;
+  fill: var(--paper);
+  filter: drop-shadow(0 2px 0 var(--ink));
+  transform-origin: left center;
+  animation: ace-cut-line var(--dur) cubic-bezier(.3, .9, .3, 1) both;
+}
+.ability[data-art="right"] .fx-ace-cut .cut-line { left: 2cqw; right: 40cqw; scale: -1 1; }
+@keyframes ace-cut-line {
+  0%, 26% { transform: scaleX(0); opacity: 1; }
+  33% { transform: scaleX(1); opacity: 1; }
+  52%, 100% { transform: scaleX(1) translateX(8%); opacity: 0; }
+}
+
+/* Ace's ultimate: a snap of the glove, and a hand of real cards thrown
+   across the panel, turning over as they go. */
+.fx-ace-storm .snap {
+  position: absolute;
+  left: 22cqw;
+  top: 26cqh;
+  width: 34cqh;
+  height: 34cqh;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+  animation: ace-snap var(--dur) ease-out both;
+}
+.ability[data-art="right"] .fx-ace-storm .snap { left: auto; right: 22cqw; }
+@keyframes ace-snap {
+  0%, 39% { transform: scale(0) rotate(0); opacity: 0; }
+  42% { transform: scale(1.2) rotate(20deg); opacity: 1; }
+  52%, 100% { transform: scale(.6) rotate(40deg); opacity: 0; }
+}
+.ability[data-variant="lite"] .fx-ace-storm .snap { animation-name: ace-snap-lite; }
+@keyframes ace-snap-lite {
+  0% { transform: scale(0); opacity: 0; }
+  8% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+  30%, 100% { transform: scale(.6); opacity: 0; }
+}
+.fx-ace-storm .fly-card {
+  animation: ace-storm calc(var(--dur) * .54) cubic-bezier(.15, .7, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.41 + var(--i) * .022));
+}
+.ability[data-variant="lite"] .fx-ace-storm .fly-card {
+  animation-duration: calc(var(--dur) * .9);
+  animation-delay: calc(var(--dur) * var(--i) * .025);
+}
+@keyframes ace-storm {
+  0% { transform: translate(0, 0) rotateY(0) rotate(0) scale(.4); opacity: 0; }
+  8% { opacity: 1; }
+  70% { opacity: 1; }
+  100% {
+    transform:
+      translate(calc(var(--dir) * (12cqw + var(--i) * 6.5cqw)), calc((var(--i) - 3.5) * 9cqh))
+      rotateY(calc(540deg + var(--i) * 90deg))
+      rotate(calc(var(--dir) * (var(--i) * 17deg - 50deg)))
+      scale(1);
+    opacity: 0;
+  }
+}
+
+/* Shark's skill: the fin cuts along the waterline, the wake curls off
+   behind it, and one cold slash splits the name. */
+.fx-shark-cut .wake {
+  position: absolute;
+  left: 2cqw;
+  bottom: 6cqh;
+  width: 90cqw;
+  height: 18cqh;
+  fill: var(--paper);
+  opacity: .85;
+  transform-origin: left center;
+  animation: shark-wake var(--dur) cubic-bezier(.2, .8, .3, 1) both;
+}
+.fx-shark-cut .fin {
+  position: absolute;
+  left: 2cqw;
+  bottom: 9cqh;
+  width: 14cqh;
+  height: 12cqh;
+  fill: var(--ink);
+  animation: shark-fin var(--dur) cubic-bezier(.3, .7, .3, 1) both;
+}
+.ability[data-art="right"] .fx-shark-cut :is(.wake, .fin) { left: auto; right: 2cqw; scale: -1 1; }
+.ability[data-art="right"] .fx-shark-cut .wake { transform-origin: left center; }
+@keyframes shark-wake {
+  0%, 6% { transform: scaleX(0); opacity: .9; }
+  34% { transform: scaleX(1); opacity: .85; }
+  60%, 100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes shark-fin {
+  0%, 6% { transform: translate(0, 6cqh); opacity: 0; }
+  10% { opacity: 1; }
+  34% { transform: translate(76cqw, 0); opacity: 1; }
+  44%, 100% { transform: translate(86cqw, 7cqh); opacity: 0; }
+}
+.fx-shark-cut .slash {
+  position: absolute;
+  left: 36cqw;
+  right: 2cqw;
+  top: 42cqh;
+  height: 16cqh;
+  fill: #fff;
+  filter: drop-shadow(0 0 3px var(--c));
+  transform-origin: left bottom;
+  animation: shark-slash var(--dur) cubic-bezier(.3, 1, .3, 1) both;
+}
+.ability[data-art="right"] .fx-shark-cut .slash { left: 2cqw; right: 36cqw; scale: -1 1; }
+@keyframes shark-slash {
+  0%, 27% { transform: scaleX(0); opacity: 1; }
+  32% { transform: scaleX(1); opacity: 1; }
+  48%, 100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Shark's ultimate: cold water floods the panel, something wide-headed
+   passes underneath, and the jaws close. */
+.fx-shark-flood .surge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60cqh;
+  fill: color-mix(in srgb, var(--d) 70%, var(--c));
+  opacity: .9;
+  animation: shark-surge calc(var(--dur) * .62) cubic-bezier(.2, .8, .3, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-shark-flood[data-variant="lite"] .surge { animation-duration: var(--dur); animation-delay: 0s; }
+@keyframes shark-surge {
+  0% { transform: translateY(100%) scaleY(.6); }
+  22% { transform: translateY(18%) scaleY(1.08); }
+  45%, 82% { transform: translateY(30%) scaleY(1); opacity: .9; }
+  100% { transform: translateY(70%); opacity: 0; }
+}
+.fx-shark-flood .shadow {
+  position: absolute;
+  left: 0;
+  bottom: 8cqh;
+  width: 60cqw;
+  height: 14cqh;
+  fill: var(--ink);
+  opacity: .55;
+  animation: shark-shadow calc(var(--dur) * .5) linear both;
+  animation-delay: calc(var(--dur) * .42);
+}
+.ability[data-art="right"] .fx-shark-flood .shadow { scale: -1 1; left: auto; right: 0; }
+@keyframes shark-shadow {
+  0% { transform: translateX(-70cqw); opacity: 0; }
+  15% { opacity: .55; }
+  85% { opacity: .55; }
+  100% { transform: translateX(110cqw); opacity: 0; }
+}
+.fx-shark-flood .jaws {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12cqh;
+  fill: var(--paper);
+  filter: drop-shadow(0 0 0 var(--ink));
+}
+.fx-shark-flood .jaws.top { top: 24cqh; animation: shark-jaw-top var(--dur) cubic-bezier(.5, 0, .4, 1.4) both; }
+.fx-shark-flood .jaws.bottom { bottom: 0; animation: shark-jaw-bottom var(--dur) cubic-bezier(.5, 0, .4, 1.4) both; }
+@keyframes shark-jaw-top {
+  0%, 74% { transform: translateY(-110%); opacity: 0; }
+  75% { opacity: 1; }
+  82% { transform: translateY(150%); }
+  90% { transform: translateY(90%); opacity: 1; }
+  100% { transform: translateY(-110%); opacity: 0; }
+}
+@keyframes shark-jaw-bottom {
+  0%, 74% { transform: translateY(110%); opacity: 0; }
+  75% { opacity: 1; }
+  82% { transform: translateY(-150%); }
+  90% { transform: translateY(-90%); opacity: 1; }
+  100% { transform: translateY(110%); opacity: 0; }
+}
+
+/* Riot's skill: a can sprays a zigzag across the banner behind the name,
+   and the paint runs. The can rides the front of the paint (both linear, so
+   they stay together). */
+.ability[data-art="right"] :is(.fx-riot-tag, .fx-riot-tear, .fx-riot-poster) { scale: -1 1; }
+.fx-riot-tag .tag {
+  position: absolute;
+  left: 28cqw;
+  width: 69cqw;
+  top: 38cqh;
+  height: 34cqh;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: riot-tag var(--dur) linear both;
+}
+.fx-riot-tag .halo { stroke: var(--paper); stroke-width: max(10px, 13cqh); opacity: .22; }
+.fx-riot-tag .edge { stroke: var(--ink); stroke-width: max(8px, 8.5cqh); }
+.fx-riot-tag .paint { stroke: var(--paper); stroke-width: max(4px, 5cqh); }
+@keyframes riot-tag {
+  0%, 6% { clip-path: inset(-30% 100% -30% 0); opacity: 1; }
+  30%, 84% { clip-path: inset(-30% 0 -30% 0); opacity: 1; }
+  92%, 100% { clip-path: inset(-30% 0 -30% 0); opacity: 0; }
+}
+.fx-riot-tag .drip {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: max(3px, 2.6cqh);
+  height: var(--h);
+  background: var(--paper);
+  border-radius: 0 0 99px 99px;
+  box-shadow: 0 0 0 2px var(--ink);
+  transform-origin: top;
+  animation: riot-drip var(--dur) cubic-bezier(.5, 0, .7, 1) both;
+  animation-delay: calc(var(--dur) * var(--i) * .03);
+}
+.fx-riot-tag .can {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17cqh;
+  height: 28cqh;
+  margin-top: -26cqh;
+  overflow: visible;
+  animation: riot-can var(--dur) linear both;
+}
+.fx-riot-tag .can .body { fill: var(--c); stroke: var(--ink); stroke-width: 2; }
+.fx-riot-tag .can :is(.cap, .nozzle) { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.fx-riot-tag .can .label { fill: var(--paper); }
+.fx-riot-tag .can .mark { fill: var(--c); }
+.fx-riot-tag .can .mist { fill: var(--paper); opacity: .5; }
+@keyframes riot-can {
+  0% { transform: translate(20cqw, 84cqh) rotate(-25deg); opacity: 0; }
+  5% { opacity: 1; }
+  6.5% { transform: translate(29.4cqw, 67.9cqh) rotate(-8deg); }
+  12.2% { transform: translate(45.9cqw, 47.5cqh) rotate(6deg); }
+  13.9% { transform: translate(50.8cqw, 65.2cqh) rotate(-6deg); }
+  20.4% { transform: translate(69.4cqw, 43.4cqh) rotate(6deg); }
+  22.1% { transform: translate(74.2cqw, 61.1cqh) rotate(-6deg); }
+  29.5% { transform: translate(95.6cqw, 42.1cqh) rotate(8deg); opacity: 1; }
+  40%, 100% { transform: translate(104cqw, 4cqh) rotate(40deg); opacity: 0; }
+}
+
+/* Riot's ultimate: in the second beat, after the eyes, a gig poster slaps
+   up over the banner, a fist punches through it, the halves tear away —
+   gone before the name settles — and the scraps come down behind the name. */
+.fx-riot-poster { z-index: 2; }
+.fx-riot-poster .half {
+  position: absolute;
+  inset: 24cqh 0 0;
+  background:
+    linear-gradient(transparent 0 72%, var(--c) 72%),
+    radial-gradient(circle, rgb(12 17 19 / .16) 1.1px, transparent 1.4px) 0 0 / 6px 6px,
+    #f3e4c4;
+  animation: riot-paste-l calc(var(--dur) * .62) cubic-bezier(.3, 1.3, .5, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-riot-poster .half::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  top: 12%;
+  width: 44%;
+  height: 26%;
+  background: linear-gradient(var(--ink) 0 40%, transparent 40% 60%, var(--ink) 60% 84%, transparent 84%);
+}
+.fx-riot-poster .half::after {
+  content: "";
+  position: absolute;
+  right: 9%;
+  top: 6%;
+  width: 15%;
+  height: 58%;
+  background: var(--c);
+  clip-path: polygon(62% 0, 8% 56%, 46% 56%, 24% 100%, 94% 38%, 56% 38%, 82% 0);
+}
+.fx-riot-poster .half.l { clip-path: polygon(3.5% 0, 53% 0, 47% 20%, 55% 38%, 45% 56%, 53% 76%, 46% 100%, 0 100%); }
+.fx-riot-poster .half.r { clip-path: polygon(53% 0, 100% 0, 96.5% 100%, 46% 100%, 53% 76%, 45% 56%, 55% 38%, 47% 20%); animation-name: riot-paste-r; }
+@keyframes riot-paste-l {
+  0% { transform: translateY(-14cqh) rotate(-2deg) scale(1.06); opacity: 0; }
+  4% { opacity: 1; }
+  8% { transform: scale(.985); opacity: 1; }
+  11% { transform: none; opacity: 1; }
+  13% { transform: translateX(-.8cqw); opacity: 1; }
+  20%, 100% { transform: translate(-46cqw, 10cqh) rotate(-16deg); opacity: 0; }
+}
+@keyframes riot-paste-r {
+  0% { transform: translateY(-14cqh) rotate(-2deg) scale(1.06); opacity: 0; }
+  4% { opacity: 1; }
+  8% { transform: scale(.985); opacity: 1; }
+  11% { transform: none; opacity: 1; }
+  13% { transform: translateX(.8cqw); opacity: 1; }
+  20%, 100% { transform: translate(46cqw, 14cqh) rotate(13deg); opacity: 0; }
+}
+.fx-riot-tear .punch {
+  position: absolute;
+  left: 24cqw;
+  top: 30cqh;
+  width: 50cqh;
+  height: 50cqh;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 4;
+  animation: riot-punch calc(var(--dur) * .62) ease-out both;
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes riot-punch {
+  0%, 10% { transform: scale(0) rotate(0); opacity: 0; }
+  13% { transform: scale(1.25) rotate(14deg); opacity: 1; }
+  24%, 100% { transform: scale(.7) rotate(30deg); opacity: 0; }
+}
+.fx-riot-tear .bolt {
+  position: absolute;
+  width: 9cqh;
+  height: 15cqh;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: riot-bolt calc(var(--dur) * .62) steps(1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-riot-tear .bolt.a { left: 4cqw; top: 30cqh; rotate: -16deg; }
+.fx-riot-tear .bolt.b { left: 42cqw; top: 32cqh; rotate: 14deg; }
+@keyframes riot-bolt {
+  0%, 12% { opacity: 0; }
+  14% { opacity: 1; transform: scale(1.12); }
+  24% { opacity: 0; }
+  30% { opacity: 1; transform: none; }
+  42%, 100% { opacity: 0; }
+}
+.fx-riot-tear .scrap {
+  position: absolute;
+  left: calc(14cqw + var(--i) * 11cqw);
+  top: 34cqh;
+  width: 7cqh;
+  height: 5cqh;
+  background: #f3e4c4;
+  border: 2px solid var(--ink);
+  animation: riot-scrap calc(var(--dur) * .5) cubic-bezier(.3, .2, .6, 1) both;
+  animation-delay: calc(var(--dur) * (.47 + var(--i) * .012));
+}
+.fx-riot-tear .scrap[data-tone="print"] { background: var(--d); }
+@keyframes riot-scrap {
+  0% { transform: translate(0, 0) rotate(0) scale(.5); opacity: 0; }
+  8% { transform: translate(calc((var(--i) - 3) * 2cqw), -14cqh) rotate(60deg) scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(calc((var(--i) - 3) * 4cqw), 62cqh) rotate(calc(var(--i) * 70deg + 200deg)); opacity: 0; }
+}
+/* Lite: no poster, just the punch, the bolts and a few scraps. */
+.fx-riot-tear[data-variant="lite"] :is(.punch, .bolt) { animation-duration: var(--dur); animation-delay: 0s; }
+.fx-riot-tear[data-variant="lite"] .scrap { animation-duration: calc(var(--dur) * .8); animation-delay: calc(var(--dur) * (.12 + var(--i) * .02)); }
+
+/* Zip's skill: a dash. Zip squashes in from the floor, a comet streaks
+   through the banner with speed lines behind it, the banner stretches and
+   snaps back, and on the way out Zip is off again, forwards. */
+.ability[data-char="zip"] .ab-art { transform-origin: 50% 100%; animation-name: zip-art; }
+@keyframes zip-art {
+  0% { transform: translateX(-46cqw) scale(1.5, .72); opacity: 0; }
+  9% { opacity: 1; }
+  15% { transform: translateX(3cqw) scale(.86, 1.12); }
+  20% { transform: scale(1.04, .97); }
+  25%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(16cqw) scale(1.35, .85); opacity: 0; }
+}
+.ability[data-char="zip"][data-kind="skill"] .ab-frame { animation-name: zip-frame; }
+@keyframes zip-frame {
+  0% { transform: scaleX(0) skewX(-14deg); }
+  10% { transform: scaleX(1.1) skewX(-9deg); }
+  15% { transform: scaleX(.97) skewX(3deg); }
+  20%, 86% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(var(--dir) * 6%)) scaleX(.15) skewX(10deg); opacity: 0; }
+}
+.ability[data-art="right"] .fx-zip-dash { scale: -1 1; }
+.fx-zip-dash .line {
+  position: absolute;
+  left: 2cqw;
+  right: 2cqw;
+  top: var(--y);
+  height: max(2px, 1.4cqh);
+  border-radius: 99px;
+  background: var(--paper);
+  transform-origin: left center;
+  animation: zip-line var(--dur) cubic-bezier(.3, .8, .3, 1) both;
+  animation-delay: calc(var(--dur) * var(--i) * .015);
+}
+@keyframes zip-line {
+  0%, 5% { transform: scaleX(0); opacity: .9; }
+  18% { transform: scaleX(1); opacity: .8; }
+  34%, 100% { transform: scaleX(1) translateX(30%); opacity: 0; }
+}
+.fx-zip-dash .comet, .fx-zip-finish .runner { position: absolute; left: 0; overflow: visible; }
+.fx-zip-dash .comet { top: 42cqh; height: 18cqh; aspect-ratio: 10 / 3; animation: zip-comet var(--dur) cubic-bezier(.4, 0, .6, 1) both; }
+:is(.fx-zip-dash, .fx-zip-finish) .tail { fill: var(--c); stroke: var(--ink); stroke-width: 3; }
+:is(.fx-zip-dash, .fx-zip-finish) .core { fill: var(--paper); }
+:is(.fx-zip-dash, .fx-zip-finish) .head { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+@keyframes zip-comet {
+  0%, 4% { transform: translateX(-60cqw); opacity: 0; }
+  5% { opacity: 1; }
+  18% { transform: translateX(110cqw); opacity: 1; }
+  19%, 100% { transform: translateX(110cqw); opacity: 0; }
+}
+
+/* Zip's ultimate, in the second beat: runners at three depths, the nearest
+   breaks the ALL IN tape, and the camera catches it — corner marks and a
+   slit-scan strip in the band. The tape keeps its lettering the right way
+   round whichever side Zip is on; only the runners turn. */
+.fx-zip-finish .runner {
+  top: var(--y);
+  height: calc(var(--s) * 16cqh);
+  aspect-ratio: 10 / 3;
+  animation: zip-run calc(var(--dur) * .62 * var(--t)) cubic-bezier(.35, .1, .7, 1) both;
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .02));
+}
+.ability[data-art="right"] .fx-zip-finish .runner { left: auto; right: 0; scale: -1 1; }
+@keyframes zip-run {
+  0% { transform: translateX(-50cqw); opacity: 0; }
+  10%, 88% { opacity: 1; }
+  100% { transform: translateX(112cqw); opacity: 0; }
+}
+.fx-zip-finish .tape {
+  position: absolute;
+  top: 57cqh;
+  width: 50%;
+  height: 8cqh;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--paper);
+  border-block: 2px solid var(--ink);
+  font: 400 6cqh/calc(8cqh - 4px) var(--font-zip), Impact, sans-serif;
+  font-style: normal;
+  color: var(--ink);
+  animation: zip-tape-l calc(var(--dur) * .62) cubic-bezier(.3, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-zip-finish .tape.l { left: 0; transform-origin: left center; }
+.fx-zip-finish .tape.r { right: 0; transform-origin: right center; text-align: right; direction: rtl; animation-name: zip-tape-r; }
+@keyframes zip-tape-l {
+  0% { transform: scaleX(0); }
+  8%, 20% { transform: none; opacity: 1; }
+  24% { transform: rotate(-3deg) scaleX(1.03); }
+  40% { transform: rotate(18deg) scaleX(.72) translateY(8cqh); opacity: 1; }
+  52%, 100% { transform: rotate(30deg) scaleX(.5) translateY(24cqh); opacity: 0; }
+}
+@keyframes zip-tape-r {
+  0% { transform: scaleX(0); }
+  8%, 20% { transform: none; opacity: 1; }
+  24% { transform: rotate(3deg) scaleX(1.03); }
+  40% { transform: rotate(-18deg) scaleX(.72) translateY(8cqh); opacity: 1; }
+  52%, 100% { transform: rotate(-30deg) scaleX(.5) translateY(24cqh); opacity: 0; }
+}
+.fx-zip-finish .shot {
+  position: absolute;
+  inset: 28cqh 3cqw 4cqh;
+  opacity: 0;
+  animation: zip-shot calc(var(--dur) * .62) steps(1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-zip-finish .shot b { position: absolute; width: 7cqh; height: 7cqh; border: 0 solid var(--paper); filter: drop-shadow(1px 1px 0 var(--ink)); }
+.fx-zip-finish .shot b:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; }
+.fx-zip-finish .shot b:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; }
+.fx-zip-finish .shot b:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+.fx-zip-finish .shot b:nth-child(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+@keyframes zip-shot {
+  0%, 21% { opacity: 0; }
+  22%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.fx-zip-finish .strip {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  height: 18.2cqh;
+  background:
+    linear-gradient(90deg, transparent 0 62%, var(--c) 62% 63.4%, transparent 63.4%),
+    repeating-linear-gradient(90deg, rgb(255 245 222 / .5) 0 1px, transparent 1px 6px),
+    var(--ink);
+  clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%);
+  animation: zip-strip calc(var(--dur) * .62) linear both;
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes zip-strip {
+  0%, 21% { clip-path: polygon(2% 0, 2% 0, 0 100%, 0 100%); opacity: 1; }
+  30%, 86% { clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%); opacity: 1; }
+  100% { clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%); opacity: 0; }
+}
+/* Lite: one runner and the tape, over the whole (short) length. */
+.fx-zip-finish[data-variant="lite"] .tape { animation-duration: var(--dur); animation-delay: 0s; }
+.fx-zip-finish[data-variant="lite"] .runner { animation-duration: calc(var(--dur) * .6); animation-delay: 0s; }
+
+/* Jinx moves off the beat: in a touch late, with a stutter on landing,
+   one glitch mid-hold, and out with a twist. */
+.ability[data-char="jinx"] { --lime: #b6e84a; }
+.ability[data-char="jinx"] .ab-art { animation-name: jinx-art; }
+@keyframes jinx-art {
+  0%, 6% { transform: translateX(-36cqw) rotate(-8deg); opacity: 0; }
+  8% { opacity: 1; }
+  13% { transform: translateX(4cqw) rotate(3deg); }
+  15% { transform: translateX(-2cqw) rotate(-2deg); }
+  17% { transform: translateX(1cqw) rotate(1deg); }
+  25%, 50% { transform: none; opacity: 1; }
+  51% { transform: translateX(1.2cqw) skewX(-5deg); }
+  52%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(-12cqw) rotate(-6deg); opacity: 0; }
+}
+
+/* Jinx's skill: the cards go everywhere, fold back into one, and the joker
+   on top winks. Everything turns round when Jinx plays from the right. */
+.ability[data-art="right"] :is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) { scale: -1 1; }
+:is(.fx-jinx-shuffle .jcard, .fx-jinx-trick .shell, .fx-jinx-shuffle .joker, .fx-jinx-trick .joker) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 28cqh;
+  aspect-ratio: 76 / 108;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .back { fill: var(--d); stroke: var(--ink); stroke-width: 4; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .inner { fill: none; stroke: var(--c); stroke-width: 3; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .dia { fill: var(--lime); stroke: var(--ink); stroke-width: 3; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .face { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .pip { fill: var(--c); stroke: var(--ink); stroke-width: 3.5; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) :is(.eye, .grin) { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+:is(.fx-jinx-shuffle, .fx-jinx-trick, .fx-jinx-called) .wink { fill: var(--ink); transform-box: fill-box; transform-origin: center; }
+.fx-jinx-shuffle .jcard {
+  animation: jinx-scatter var(--dur) cubic-bezier(.3, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * var(--i) * .008);
+}
+/* Out, a beat in the air, and folded back into one before the name lands. */
+@keyframes jinx-scatter {
+  0%, 3% { transform: translate(12cqw, 48cqh) scale(.3); opacity: 0; }
+  5% { opacity: 1; }
+  11% { transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  14% { transform: translate(calc(var(--x) + 2cqw), calc(var(--y) - 2cqh)) rotate(calc(var(--r) * -.5)); opacity: 1; }
+  18.5% { transform: translate(84cqw, 3cqh) rotate(8deg) scale(.9); opacity: 1; }
+  19%, 100% { transform: translate(84cqw, 3cqh) rotate(8deg) scale(.9); opacity: 0; }
+}
+.fx-jinx-shuffle .joker { left: 84cqw; top: 3cqh; animation: jinx-joker var(--dur) cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes jinx-joker {
+  0%, 18% { transform: scaleX(0) rotate(8deg); opacity: 0; }
+  19% { opacity: 1; }
+  25%, 84% { transform: rotate(8deg); opacity: 1; }
+  100% { transform: translateY(-10cqh) rotate(24deg); opacity: 0; }
+}
+.fx-jinx-shuffle .wink { animation: jinx-wink var(--dur) linear both; }
+@keyframes jinx-wink {
+  0%, 40% { transform: none; }
+  41%, 47% { transform: scaleY(.15); }
+  48%, 100% { transform: none; }
+}
+
+/* Jinx's ultimate, in the second beat: the banner splits into three comic
+   panels for a moment; three cards drop, swap round, and the one in the
+   middle turns out to be the joker — then the tongue gets there first.
+   The trick itself is timed inside the hold (from about 28% of the second
+   beat), which AbilityShow stretches evenly: it plays at one watchable
+   pace, however long the hold. */
+.fx-jinx-trick .gutter {
+  position: absolute;
+  top: 24cqh;
+  bottom: 0;
+  width: max(6px, 2.2cqw);
+  background: var(--paper);
+  border-inline: 2px solid var(--ink);
+  transform-origin: top;
+  animation: jinx-gutter calc(var(--dur) * .62) cubic-bezier(.3, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-jinx-trick .gutter.a { left: 36%; rotate: 4deg; }
+.fx-jinx-trick .gutter.b { left: 66%; rotate: -3deg; }
+@keyframes jinx-gutter {
+  0% { transform: scaleY(0); opacity: 1; }
+  6%, 22% { transform: none; opacity: 1; }
+  30%, 100% { transform: none; opacity: 0; }
+}
+.fx-jinx-trick .shell {
+  left: calc(58cqw + var(--i) * 12cqw);
+  top: 2cqh;
+  height: 24cqh;
+  animation: jinx-shell-0 calc(var(--dur) * .62) cubic-bezier(.4, 0, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .01));
+}
+.fx-jinx-trick .shell.s1 { animation-name: jinx-shell-1; }
+.fx-jinx-trick .shell.s2 { animation-name: jinx-shell-2; }
+@keyframes jinx-shell-0 {
+  0% { transform: translateY(-30cqh); opacity: 0; }
+  8%, 28% { transform: none; opacity: 1; }
+  31% { transform: translate(12cqw, -5cqh); }
+  34%, 35% { transform: translate(24cqw, 0); }
+  37% { transform: translate(18cqw, -4cqh); }
+  39%, 41% { transform: translate(12cqw, 0); opacity: 1; }
+  43%, 100% { transform: translate(12cqw, 0) scaleX(0); opacity: 1; }
+}
+@keyframes jinx-shell-1 {
+  0% { transform: translateY(-30cqh); opacity: 0; }
+  8%, 35% { transform: none; opacity: 1; }
+  37% { transform: translate(6cqw, 4cqh); }
+  39%, 54% { transform: translate(12cqw, 0); opacity: 1; }
+  60%, 100% { transform: translate(12cqw, 14cqh) rotate(14deg); opacity: 0; }
+}
+@keyframes jinx-shell-2 {
+  0% { transform: translateY(-30cqh); opacity: 0; }
+  8%, 28% { transform: none; opacity: 1; }
+  31% { transform: translate(-12cqw, 5cqh); }
+  34%, 54% { transform: translate(-24cqw, 0); opacity: 1; }
+  60%, 100% { transform: translate(-24cqw, 14cqh) rotate(-14deg); opacity: 0; }
+}
+.fx-jinx-trick .joker {
+  left: 70cqw;
+  top: 2cqh;
+  height: 24cqh;
+  animation: jinx-snatch calc(var(--dur) * .62) cubic-bezier(.4, 0, .3, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes jinx-snatch {
+  0%, 42% { transform: scaleX(0); opacity: 0; }
+  42.5% { opacity: 1; }
+  44%, 48% { transform: none; opacity: 1; }
+  52% { transform: translate(-40cqw, 8cqh) scale(.5) rotate(-30deg); opacity: 1; }
+  53%, 100% { transform: translate(-42cqw, 8cqh) scale(.4); opacity: 0; }
+}
+.fx-jinx-trick .wink { animation: jinx-wink-t calc(var(--dur) * .62) linear both; animation-delay: calc(var(--dur) * .38); }
+@keyframes jinx-wink-t {
+  0%, 44.5% { transform: none; }
+  45%, 46% { transform: scaleY(.15); }
+  46.5%, 100% { transform: none; }
+}
+.fx-jinx-trick .tongue {
+  position: absolute;
+  left: 30cqw;
+  top: 12cqh;
+  width: 44cqw;
+  height: max(6px, 5cqh);
+  border-radius: 99px;
+  background: #f27aa4;
+  border: 2px solid var(--ink);
+  rotate: -3deg;
+  transform-origin: left center;
+  animation: jinx-tongue calc(var(--dur) * .62) cubic-bezier(.2, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-jinx-trick .tongue::after {
+  content: "";
+  position: absolute;
+  right: -2cqh;
+  top: 50%;
+  width: 9cqh;
+  height: 9cqh;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: #f27aa4;
+  border: 2px solid var(--ink);
+}
+@keyframes jinx-tongue {
+  0%, 46% { transform: scaleX(0); opacity: 0; }
+  46.5% { opacity: 1; }
+  48% { transform: none; }
+  52% { transform: scaleX(.05); opacity: 1; }
+  52.5%, 100% { transform: scaleX(0); opacity: 0; }
+}
+/* Lite: the cards and the tongue over the whole (short) length. */
+.fx-jinx-trick[data-variant="lite"] :is(.shell, .joker, .tongue, .wink) { animation-duration: var(--dur); animation-delay: 0s; }
+
+/* Ghost never hits hard: slow eases, soft stops, a faint trail. */
+.ability[data-char="ghost"] .ab-frame { animation-name: ghost-frame; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+@keyframes ghost-frame {
+  0% { transform: scaleX(.6); opacity: 0; }
+  19%, 86% { transform: none; opacity: 1; }
+  100% { transform: scaleX(.94); opacity: 0; }
+}
+.ability[data-char="ghost"] .ab-art { animation-name: ghost-art; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+@keyframes ghost-art {
+  0% { transform: translate(-10cqw, 4cqh) scale(.94); opacity: 0; }
+  25%, 84% { transform: none; opacity: 1; }
+  100% { transform: translate(4cqw, -3cqh); opacity: 0; }
+}
+.ability[data-char="ghost"] .ab-title { animation-name: ghost-title; animation-timing-function: cubic-bezier(.3, .1, .3, 1); }
+@keyframes ghost-title {
+  0%, 8% { transform: translateY(3cqh); opacity: 0; }
+  19% { opacity: 1; }
+  28%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateY(-2cqh); opacity: 0; }
+}
+.ability[data-char="ghost"] .ab-smears { opacity: .35; }
+.ability[data-char="ghost"] .ab-eyes { animation-name: ghost-eyes; }
+@keyframes ghost-eyes {
+  0%, 2% { opacity: 0; }
+  12%, 31% { opacity: 1; }
+  35%, 100% { opacity: 0; }
+}
+
+/* Ghost's skill: a wing's shadow passes over the banner, and dust hangs in
+   the air after it (the name gathers out of the same dust). */
+.ability[data-art="right"] .fx-ghost-veil { scale: -1 1; }
+.fx-ghost-veil .shade {
+  position: absolute;
+  left: 0;
+  top: 18cqh;
+  width: 70cqw;
+  height: 80cqh;
+  fill: var(--ink);
+  opacity: 0;
+  animation: ghost-shade var(--dur) cubic-bezier(.45, 0, .35, 1) both;
+}
+@keyframes ghost-shade {
+  0%, 4% { transform: translateX(-60cqw) rotate(-6deg); opacity: 0; }
+  12% { opacity: .38; }
+  26% { opacity: .3; }
+  36%, 100% { transform: translateX(80cqw) rotate(4deg); opacity: 0; }
+}
+.fx-ghost-veil .mote {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: max(3px, 1.6cqh);
+  height: max(3px, 1.6cqh);
+  border-radius: 50%;
+  background: var(--paper);
+  opacity: 0;
+  animation: ghost-mote var(--dur) ease-in-out both;
+  animation-delay: calc(var(--dur) * var(--i) * .02);
+}
+@keyframes ghost-mote {
+  0%, 14% { transform: translateY(6cqh); opacity: 0; }
+  30% { opacity: .8; }
+  84% { transform: translateY(-8cqh); opacity: .5; }
+  100% { transform: translateY(-12cqh); opacity: 0; }
+}
+
+/* Ghost's ultimate: no flash. The lamp flickers, the room dims to grey for
+   a moment, halftone smoke rises, and the wings open in the light. */
+.ability[data-char="ghost"][data-kind="ultimate"][data-variant="full"]::after {
+  background: var(--ink);
+  mix-blend-mode: normal;
+  animation-name: ghost-dim;
+  animation-timing-function: linear;
+}
+@keyframes ghost-dim {
+  0%, 33% { opacity: 0; }
+  35% { opacity: .3; }
+  36% { opacity: .1; }
+  37% { opacity: .3; }
+  39% { opacity: .16; }
+  41%, 50% { opacity: .3; }
+  62%, 100% { opacity: 0; }
+}
+.ability[data-char="ghost"][data-kind="ultimate"][data-variant="full"]::before {
+  content: "";
+  position: absolute;
+  inset: 24cqh 0 0;
+  z-index: 4;
+  background: #8a8a8a;
+  mix-blend-mode: saturation;
+  clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%);
+  opacity: 0;
+  animation: ghost-mono var(--dur) linear both;
+}
+@keyframes ghost-mono {
+  0%, 34% { opacity: 0; }
+  35%, 50% { opacity: 1; }
+  64%, 100% { opacity: 0; }
+}
+.ability[data-char="ghost"][data-kind="ultimate"] .ab-art { animation-name: ghost-open; transform-origin: 26% 80%; }
+.ability[data-char="ghost"][data-kind="ultimate"][data-art="right"] .ab-art { transform-origin: 74% 80%; }
+@keyframes ghost-open {
+  0% { transform: scale(.6, .86) translateY(6cqh); opacity: 0; }
+  12% { opacity: .9; }
+  25%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateY(-4cqh) scale(.96); opacity: 0; }
+}
+.fx-ghost-lamp .puff {
+  position: absolute;
+  bottom: -8cqh;
+  left: calc(8cqw + var(--i) * 15cqw);
+  width: 24cqh;
+  height: 24cqh;
+  background: radial-gradient(circle, var(--paper) 1.3px, transparent 1.8px) 0 0 / 6px 6px;
+  mask: radial-gradient(circle, #000 25%, transparent 70%);
+  rotate: 45deg;
+  opacity: 0;
+  animation: ghost-puff calc(var(--dur) * .62) cubic-bezier(.3, .1, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.36 + var(--i) * .025));
+}
+@keyframes ghost-puff {
+  0% { transform: translateY(0) scale(.5); opacity: 0; }
+  20% { opacity: .6; }
+  70% { opacity: .25; }
+  100% { transform: translateY(-46cqh) scale(1.5); opacity: 0; }
+}
+.fx-ghost-lamp[data-variant="lite"] .puff { animation-duration: var(--dur); animation-delay: calc(var(--dur) * var(--i) * .05); }
+
+/* Monarch moves exactly: in and out along a ruled line — no skew, no
+   squash, no overshoot, and no speed smears. */
+.ability[data-char="monarch"] .ab-frame { animation-name: monarch-frame; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+@keyframes monarch-frame {
+  0% { transform: scaleX(0); }
+  15%, 86% { transform: none; opacity: 1; }
+  100% { transform: scaleX(0); opacity: 1; }
+}
+.ability[data-char="monarch"] .ab-art { animation-name: monarch-art; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+@keyframes monarch-art {
+  0% { transform: translateX(-26cqw); opacity: 0; }
+  7% { opacity: 1; }
+  19%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(-20cqw); opacity: 0; }
+}
+.ability[data-char="monarch"] .ab-title { animation-name: monarch-title; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+@keyframes monarch-title {
+  0%, 7% { transform: translateX(calc(var(--dir) * 4cqw)); opacity: 0; }
+  17% { transform: none; opacity: .96; }
+  19%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(var(--dir) * 6cqw)); opacity: 0; }
+}
+.ability[data-char="monarch"] .ab-smears { display: none; }
+
+/* Monarch's skill: cream lines rule a square, a diagonal and a circle,
+   snap into an eight-by-eight board rank by rank, the knight makes its L
+   (two up, one across), and the board is wiped away in order. All of it
+   inside the hold, so it plays at one exact pace however long that is. */
+.ability[data-art="right"] :is(.fx-monarch-gambit, .fx-monarch-mate) { scale: -1 1; }
+.fx-monarch-gambit .board {
+  position: absolute;
+  right: 5cqw;
+  top: 24cqh;
+  height: 76cqh;
+  aspect-ratio: 1;
+  --t: max(2px, .7cqh);
+  --sq: 9.5cqh;
+}
+.fx-monarch-gambit :is(.rule, .diag) { position: absolute; background: var(--paper); box-shadow: 0 0 0 1px var(--ink); }
+.fx-monarch-gambit .r0 { left: 0; top: 0; width: 100%; height: var(--t); transform-origin: left; animation: monarch-r0 var(--dur) cubic-bezier(.6, 0, .2, 1) both; }
+.fx-monarch-gambit .r1 { right: 0; top: 0; width: var(--t); height: 100%; transform-origin: top; animation: monarch-r1 var(--dur) cubic-bezier(.6, 0, .2, 1) both; }
+.fx-monarch-gambit .r2 { left: 0; bottom: 0; width: 100%; height: var(--t); transform-origin: right; animation: monarch-r2 var(--dur) cubic-bezier(.6, 0, .2, 1) both; }
+.fx-monarch-gambit .r3 { left: 0; top: 0; width: var(--t); height: 100%; transform-origin: bottom; animation: monarch-r3 var(--dur) cubic-bezier(.6, 0, .2, 1) both; }
+.fx-monarch-gambit .diag { left: 0; top: 0; width: 141.4%; height: var(--t); rotate: 45deg; transform-origin: left; translate: 0 calc(var(--t) / -2); animation: monarch-diag var(--dur) cubic-bezier(.6, 0, .2, 1) both; }
+.fx-monarch-gambit .ring {
+  position: absolute;
+  inset: 0;
+  border: var(--t) solid var(--paper);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--ink), inset 0 0 0 1px var(--ink);
+  animation: monarch-ring var(--dur) cubic-bezier(.6, 0, .2, 1) both;
+}
+@keyframes monarch-r0 { 0%, 28% { transform: scaleX(0); opacity: 1; } 30.5%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+@keyframes monarch-r1 { 0%, 30.5% { transform: scaleY(0); opacity: 1; } 33%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+@keyframes monarch-r2 { 0%, 33% { transform: scaleX(0); opacity: 1; } 35.5%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+@keyframes monarch-r3 { 0%, 35.5% { transform: scaleY(0); opacity: 1; } 38%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+@keyframes monarch-diag { 0%, 38% { transform: scaleX(0); opacity: 1; } 40.5%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+@keyframes monarch-ring { 0%, 40.5% { transform: scale(0); opacity: 0; } 40.6% { opacity: 1; } 43%, 43.9% { transform: none; opacity: 1; } 44%, 100% { transform: none; opacity: 0; } }
+.fx-monarch-gambit .rank {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * 12.5%);
+  width: 100%;
+  height: 12.5%;
+  background: repeating-linear-gradient(90deg, rgb(255 245 222 / .34) 0 12.5%, transparent 12.5% 25%);
+  box-shadow: inset var(--t) 0 0 var(--paper), inset calc(var(--t) * -1) 0 0 var(--paper), inset 0 1px 0 rgb(255 245 222 / .5);
+  transform-origin: left;
+  animation: monarch-rank var(--dur) linear both;
+  animation-delay: calc(var(--dur) * var(--i) * .012);
+}
+.fx-monarch-gambit .rank:nth-child(2n) { background: repeating-linear-gradient(90deg, transparent 0 12.5%, rgb(255 245 222 / .34) 12.5% 25%); }
+.fx-monarch-gambit .rank:first-child { box-shadow: inset var(--t) 0 0 var(--paper), inset calc(var(--t) * -1) 0 0 var(--paper), inset 0 var(--t) 0 var(--paper); }
+.fx-monarch-gambit .rank:nth-child(8) { box-shadow: inset var(--t) 0 0 var(--paper), inset calc(var(--t) * -1) 0 0 var(--paper), inset 0 calc(var(--t) * -1) 0 var(--paper), inset 0 1px 0 rgb(255 245 222 / .5); }
+/* Snapped in at once, wiped off along a straight edge, top rank first. */
+@keyframes monarch-rank {
+  0%, 43.9% { transform: none; opacity: 0; }
+  44%, 84% { transform: none; opacity: 1; }
+  86.5%, 100% { transform: scaleX(0); opacity: 1; }
+}
+/* Standing on b1: the bottom two ranks stay clear of the name and the
+   caption in every layout, so the whole move is in view. */
+.fx-monarch-gambit .knight {
+  position: absolute;
+  left: calc(var(--sq) * 1.5 - var(--sq) * .4);
+  bottom: calc(var(--sq) * .08);
+  width: calc(var(--sq) * .8);
+  height: calc(var(--sq) * 1.3);
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  animation: monarch-knight var(--dur) linear both;
+}
+/* Two files across, then one rank up: a knight's move, exactly. */
+@keyframes monarch-knight {
+  0%, 44.9% { transform: scale(.6); opacity: 0; }
+  45% { opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  46.5%, 48% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  54%, 55.5% { transform: translateX(calc(var(--sq) * 2)); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  58.5%, 84% { transform: translate(calc(var(--sq) * 2), calc(var(--sq) * -1)); opacity: 1; }
+  86%, 100% { transform: translate(calc(var(--sq) * 2), calc(var(--sq) * -1)); opacity: 0; }
+}
+
+/* Monarch's ultimate, in the second beat: the band turns into a chessboard
+   in steep perspective, the pieces slide in along it, the king goes over
+   in three frames, and the glasses catch the light. The name is set in a
+   crest of crossed antlers. */
+.fx-monarch-mate .crest {
+  position: absolute;
+  right: 4cqw;
+  top: 25cqh;
+  width: 52cqw;
+  height: 54cqh;
+  overflow: visible;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: monarch-crest calc(var(--dur) * .62) cubic-bezier(.6, 0, .2, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.fx-monarch-mate .crest .under { stroke: var(--ink); stroke-width: 12; }
+@keyframes monarch-crest {
+  0% { transform: scale(.8); opacity: 0; }
+  8%, 84% { transform: none; opacity: .6; }
+  100% { transform: none; opacity: 0; }
+}
+.fx-monarch-mate .floor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 62cqw;
+  height: 34cqh;
+  background: repeating-conic-gradient(var(--paper) 0 25%, var(--d) 0 50%) 0 0 / 7.75cqw 7.75cqw;
+  box-shadow: 0 -3px 0 var(--ink);
+  transform-origin: bottom;
+  animation: monarch-floor calc(var(--dur) * .62) cubic-bezier(.6, 0, .2, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes monarch-floor {
+  0% { transform: perspective(30cqh) rotateX(64deg) scaleY(0); opacity: 0; }
+  1% { opacity: .92; }
+  8%, 84% { transform: perspective(30cqh) rotateX(64deg); opacity: .92; }
+  100% { transform: perspective(30cqh) rotateX(64deg) scaleX(0); opacity: .92; }
+}
+.fx-monarch-mate :is(.piece, .king) {
+  position: absolute;
+  bottom: 4cqh;
+  height: 22cqh;
+  aspect-ratio: 76 / 136;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+}
+.fx-monarch-mate .piece {
+  left: calc(48cqw + var(--i) * 10cqw);
+  animation: monarch-slide calc(var(--dur) * .62) cubic-bezier(.6, 0, .2, 1) both;
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .012));
+}
+/* Along a straight line, stopping exactly on the square. */
+@keyframes monarch-slide {
+  0%, 28% { transform: translateX(60cqw); opacity: 0; }
+  28.5% { opacity: 1; }
+  36%, 84% { transform: none; opacity: 1; }
+  100% { transform: translateX(-12cqw); opacity: 0; }
+}
+.fx-monarch-mate .king {
+  left: 84cqw;
+  height: 27cqh;
+  transform-origin: 85% 100%;
+  animation: monarch-topple calc(var(--dur) * .62) linear both;
+  animation-delay: calc(var(--dur) * .38);
+}
+/* The king goes over in three frames: no tween between them. */
+@keyframes monarch-topple {
+  0% { transform: translateY(-30cqh); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+  6% { transform: none; opacity: 1; }
+  41% { transform: none; animation-timing-function: steps(1, end); }
+  42.5% { transform: rotate(30deg); animation-timing-function: steps(1, end); }
+  44% { transform: rotate(60deg); animation-timing-function: steps(1, end); }
+  45.5%, 84% { transform: rotate(90deg); opacity: 1; }
+  100% { transform: rotate(90deg); opacity: 0; }
+}
+/* The glint, on the near lens of the head-on art (allin.svg: the lens sits
+   at 43% across and 44% down a square drawing, standing on the floor). */
+.fx-monarch-mate .glint {
+  --s: min(48cqw, 100cqh);
+  position: absolute;
+  left: calc(1cqw + var(--s) * .43 - 12cqh);
+  top: calc(100cqh - var(--s) * .56 - 12cqh);
+  width: 24cqh;
+  height: 24cqh;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: monarch-glint calc(var(--dur) * .62) linear both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.ability[data-shape="wide"] .fx-monarch-mate .glint { --s: min(34cqw, 100cqh); }
+@keyframes monarch-glint {
+  0%, 50% { transform: scale(0) rotate(0); opacity: 0; }
+  50.5% { opacity: 1; }
+  53% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+  56.5%, 100% { transform: scale(0) rotate(90deg); opacity: 0; }
+}
+/* Lite: the board, the pieces and the king over the whole (short) length. */
+.fx-monarch-mate[data-variant="lite"] :is(.floor, .piece, .king) { animation-duration: var(--dur); animation-delay: 0s; }
+
+/* Gremlin twitches: in on uneven hops, one jitter mid-hold, otherwise a
+   smug freeze — and out with a duck. */
+.ability[data-char="gremlin"] .ab-art { animation-name: gremlin-art; animation-timing-function: cubic-bezier(.3, .7, .4, 1); }
+@keyframes gremlin-art {
+  0% { transform: translate(-4cqw, 70cqh); opacity: 0; }
+  4% { opacity: 1; }
+  6% { transform: translate(-2cqw, 10cqh) rotate(-7deg); }
+  9% { transform: translate(-1cqw, 20cqh) rotate(-3deg); }
+  13% { transform: translateY(-5cqh) rotate(5deg); }
+  16% { transform: translateY(2cqh) rotate(-2deg); }
+  18% { transform: translateY(-1cqh) rotate(1deg); }
+  20%, 61% { transform: none; opacity: 1; }
+  62% { transform: translate(.8cqw, -1.5cqh) rotate(3deg); }
+  63% { transform: translate(-.5cqw, 0) rotate(-2deg); }
+  64%, 84% { transform: none; opacity: 1; }
+  90% { transform: translateY(-4cqh); opacity: 1; }
+  100% { transform: translateY(80cqh); opacity: 1; }
+}
+.ability[data-char="gremlin"] .ab-title { animation-name: gremlin-title; animation-timing-function: cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes gremlin-title {
+  0%, 9% { transform: scale(1.7) rotate(-14deg); opacity: 0; }
+  14% { transform: scale(.94) rotate(-1deg); opacity: .9; }
+  17% { transform: scale(1.03) rotate(-4deg); opacity: .95; }
+  /* fully in at 19%, with everyone else's */
+  19%, 84% { transform: rotate(-3deg); opacity: 1; }
+  100% { transform: rotate(-3deg) translateY(5cqh); opacity: 0; }
+}
+
+/* Gremlin's skill: three claws rip the banner (the slits stay, like a
+   sticker), the face hops up, and marker doodles go on everything —
+   Gremlin's own face included. */
+.ability[data-art="right"] :is(.fx-gremlin-scratch, .fx-gremlin-seams) { scale: -1 1; }
+:is(.fx-gremlin-scratch .rip, .fx-gremlin-seams .claws) {
+  position: absolute;
+  left: 30cqw;
+  top: 27cqh;
+  width: 42cqw;
+  height: 68cqh;
+  overflow: visible;
+}
+:is(.fx-gremlin-scratch .rip, .fx-gremlin-seams .claws) path {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: 0 0;
+  animation: gremlin-rip var(--dur) cubic-bezier(.2, .9, .3, 1) both;
+  animation-delay: calc(var(--dur) * var(--i) * .015);
+}
+@keyframes gremlin-rip {
+  0%, 2% { transform: scale(0); opacity: 1; }
+  7%, 92% { transform: none; opacity: 1; }
+  100% { transform: none; opacity: 0; }
+}
+.fx-gremlin-scratch .doodle {
+  position: absolute;
+  width: 12cqh;
+  height: 12cqh;
+  overflow: visible;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(1.5px 1.5px 0 var(--ink));
+  opacity: 0;
+  animation: gremlin-doodle var(--dur) steps(1, end) both;
+  animation-delay: calc(var(--dur) * var(--i) * .07);
+}
+.fx-gremlin-scratch .star { right: 3cqw; top: 25cqh; }
+.fx-gremlin-scratch .spiral { left: 36cqw; top: 26cqh; }
+/* The moustache goes on Gremlin's own face (skill.svg: the top lip sits at
+   half way across and 53% down a square drawing, standing on the floor). */
+.fx-gremlin-scratch .tache {
+  --s: min(48cqw, 100cqh);
+  left: calc(1cqw + var(--s) * .5 - 7cqh);
+  top: calc(100cqh - var(--s) * .47);
+  width: 14cqh;
+  height: 7cqh;
+  fill: var(--ink);
+  stroke: none;
+  filter: none;
+  animation-name: gremlin-tache;
+}
+.ability[data-shape="wide"] .fx-gremlin-scratch .tache { --s: min(34cqw, 100cqh); }
+@keyframes gremlin-doodle {
+  0%, 30% { transform: scale(0); opacity: 0; }
+  31% { transform: scale(1.25) rotate(-10deg); opacity: 1; }
+  33% { transform: rotate(6deg); opacity: 1; }
+  35%, 84% { transform: none; opacity: 1; }
+  92%, 100% { transform: none; opacity: 0; }
+}
+@keyframes gremlin-tache {
+  0%, 30% { transform: scale(0); opacity: 0; }
+  31% { transform: scale(1.25) rotate(-10deg); opacity: 1; }
+  33% { transform: rotate(6deg); opacity: 1; }
+  35%, 84% { transform: none; opacity: 1; }
+  85%, 100% { transform: none; opacity: 0; }
+}
+
+/* Gremlin's ultimate, in the second beat: claw marks behind the name, the
+   stitches along the rail pop one by one, the felt bulges twice, and out
+   bursts Gremlin cackling, thread flying — then the smug face, the glee,
+   the cackle again, and the seam stitched back up. The build-up and the
+   faces are timed inside the hold, at one watchable pace. */
+.fx-gremlin-seams .claws path { fill: var(--paper); stroke: var(--ink); animation-duration: calc(var(--dur) * .62); animation-delay: calc(var(--dur) * (.38 + var(--i) * .01)); }
+.fx-gremlin-seams .stitch {
+  position: absolute;
+  left: calc(4cqw + var(--i) * 7.8cqw);
+  top: 80.5cqh;
+  width: 3.8cqw;
+  height: max(3px, 1.4cqh);
+  border-radius: 99px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+  rotate: -12deg;
+  animation: gremlin-stitch calc(var(--dur) * .62) cubic-bezier(.2, .8, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .0047));
+}
+.fx-gremlin-seams .stitch:nth-of-type(2n) { rotate: 12deg; }
+@keyframes gremlin-stitch {
+  0% { transform: scaleX(0); opacity: 0; }
+  4%, 28% { transform: none; opacity: 1; }
+  32% { transform: translate(1cqw, -12cqh) rotate(200deg) scale(.8); opacity: 1; }
+  35%, 100% { transform: translate(1.5cqw, -16cqh) rotate(260deg) scale(.6); opacity: 0; }
+}
+.fx-gremlin-seams .bulge {
+  position: absolute;
+  left: 4cqw;
+  bottom: 0;
+  width: 40cqw;
+  height: 34cqh;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background:
+    radial-gradient(circle, rgb(0 0 0 / .22) 1.2px, transparent 1.6px) 0 0 / 7px 7px,
+    #1d6b66;
+  transform-origin: bottom;
+  opacity: 0;
+  animation: gremlin-bulge calc(var(--dur) * .62) cubic-bezier(.3, .7, .4, 1) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.ability[data-shape="wide"] .fx-gremlin-seams .bulge { width: 30cqw; }
+@keyframes gremlin-bulge {
+  0%, 34% { transform: scaleY(0); opacity: 0; }
+  34.5% { opacity: 1; }
+  37% { transform: scale(1.04, .8); }
+  39% { transform: scale(.98, .25); }
+  41.5% { transform: scale(1.1, 1.05); }
+  43.5% { transform: scale(1.16, 1.2); opacity: 1; }
+  44.5%, 100% { transform: scale(1.4, 1.3); opacity: 0; }
+}
+.ability[data-char="gremlin"][data-kind="ultimate"][data-variant="full"] .ab-art { animation-name: gremlin-burst; }
+@keyframes gremlin-burst {
+  0%, 43% { transform: translateY(70cqh) scale(.9); opacity: 0; }
+  43.5% { opacity: 1; }
+  45% { transform: translateY(-10cqh) rotate(-5deg) scale(1.06); }
+  46.5% { transform: translateY(3cqh) rotate(3deg); }
+  48% { transform: none; opacity: 1; }
+  /* three faces: the cackle gives way to the smug look, then the glee */
+  49.9% { transform: none; opacity: 1; animation-timing-function: steps(1, end); }
+  50%, 57.4% { transform: none; opacity: 0; animation-timing-function: steps(1, end); }
+  57.5%, 84% { transform: none; opacity: 1; }
+  90% { transform: translateY(-4cqh); opacity: 1; }
+  100% { transform: translateY(80cqh); opacity: 1; }
+}
+.fx-gremlin-seams .face {
+  position: absolute;
+  bottom: 0;
+  left: 1cqw;
+  height: 92cqh;
+  width: 48cqw;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+  opacity: 0;
+  animation: gremlin-face-1 calc(var(--dur) * .62) steps(1, end) both;
+  animation-delay: calc(var(--dur) * .38);
+}
+.ability[data-shape="wide"] .fx-gremlin-seams .face { width: 34cqw; }
+.fx-gremlin-seams .face.f2 { animation-name: gremlin-face-2; }
+@keyframes gremlin-face-1 {
+  0%, 49.9% { transform: translateY(2cqh); opacity: 0; }
+  50%, 53.6% { transform: none; opacity: 1; }
+  53.7%, 100% { transform: none; opacity: 0; }
+}
+@keyframes gremlin-face-2 {
+  0%, 53.6% { transform: none; opacity: 0; }
+  53.7%, 57.4% { transform: rotate(-3deg); opacity: 1; }
+  57.5%, 100% { transform: none; opacity: 0; }
+}
+.fx-gremlin-seams .thread {
+  position: absolute;
+  left: calc(1cqw + min(48cqw, 100cqh) * .45);
+  top: 62cqh;
+  width: 18cqh;
+  height: 6cqh;
+  overflow: visible;
+  rotate: var(--a);
+  transform-origin: left center;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(1px 1px 0 var(--ink));
+  opacity: 0;
+  animation: gremlin-thread calc(var(--dur) * .62) cubic-bezier(.2, .8, .3, 1) both;
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .003));
+}
+@keyframes gremlin-thread {
+  0%, 43.5% { transform: translateX(0) scale(.3); opacity: 0; }
+  44% { opacity: 1; }
+  52% { transform: translateX(32cqh) scale(1); opacity: 1; }
+  60%, 100% { transform: translateX(44cqh) scale(1); opacity: 0; }
+}
+/* The seam stitched back up, a stitch at a time. */
+.fx-gremlin-seams .restitch {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  top: 80.5cqh;
+  height: max(3px, 1.4cqh);
+  background: repeating-linear-gradient(90deg, var(--paper) 0 3.8cqw, transparent 3.8cqw 7.8cqw);
+  filter: drop-shadow(1px 1px 0 var(--ink));
+  transform-origin: left;
+  animation: gremlin-restitch calc(var(--dur) * .62) linear both;
+  animation-delay: calc(var(--dur) * .38);
+}
+@keyframes gremlin-restitch {
+  0%, 62% { transform: scaleX(0); opacity: 1; animation-timing-function: steps(12, end); }
+  70%, 84% { transform: none; opacity: 1; }
+  100% { transform: none; opacity: 0; }
+}
+/* Lite: the claws and the popping stitches over the whole (short) length. */
+.fx-gremlin-seams[data-variant="lite"] :is(.stitch, .claws path) { animation-duration: var(--dur); animation-delay: 0s; }
+
+/* ---------------- Stamp: rapid raises ---------------- */
+
+.ab-stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 6px;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--c);
+  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+  animation: ab-stamp var(--dur) cubic-bezier(.2, 1.3, .4, 1) both;
+}
+.ab-stamp-face { height: 86cqh; width: auto; flex: none; }
+.ab-stamp > span { flex: 1 1 0; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.ab-stamp small {
+  font: 700 10px/1 var(--font-geist-mono), monospace;
+  text-transform: uppercase;
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes ab-stamp {
+  0% { transform: translateX(calc(var(--dir) * -12px)) scale(.9); opacity: 0; }
+  16% { transform: scale(1.04); opacity: 1; }
+  26%, 80% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(var(--dir) * 8px)); opacity: 0; }
+}
+
+/* Lite: no close-up, quick in, quick out — already covered by --dur; the
+   small panel just drops the extra flourishes. */
+.ability[data-variant="lite"] .ab-smears path:nth-child(3) { display: none; }
+
+/* The 3:1 strip (a full table on a laptop): narrower character, wider name. */
+.ability[data-shape="wide"] .ab-art { width: 34cqw; }
+.ability[data-shape="wide"] .ab-title { width: 62cqw; --title-w: 62cqw; }
+.ability[data-shape="wide"] .ab-smears { width: 60cqw; }
+
+/* ---------------- Wins: the winner's celebration ----------------
+   The hand is over and the biggest winner's Regular takes a bow. Same
+   panel, same placement rules, same hold-stretching as a move; the pose
+   comes up from below rather than in from the side, rays turn behind it,
+   and a "Winner" tag sits on the frame. Each Regular's own business
+   (WinFx) happens around that. Everything fades with the panel. */
+
+.ab-rays {
+  position: absolute;
+  left: calc(25cqw - 70cqh);
+  top: -18cqh;
+  width: 140cqh;
+  height: 140cqh;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 4deg, color-mix(in srgb, var(--c) 60%, transparent) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: ab-rays var(--dur) cubic-bezier(.2, .8, .3, 1) both;
+}
+.ability[data-art="right"] .ab-rays { left: calc(75cqw - 70cqh); }
+@keyframes ab-rays {
+  0%, 4% { transform: scale(.2) rotate(-50deg); opacity: 0; }
+  16% { transform: scale(1.06) rotate(-6deg); opacity: 1; }
+  24% { transform: scale(1) rotate(0deg); opacity: 1; }
+  84% { transform: scale(1) rotate(28deg); opacity: 1; }
+  100% { transform: scale(.85) rotate(34deg); opacity: 0; }
+}
+
+.ab-win-tag {
+  position: absolute;
+  z-index: 2;
+  top: 16cqh;
+  left: 46cqw;
+  font: 800 clamp(8px, 8cqh, 13px)/1 var(--font-geist-mono), monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 -.6cqh 0 var(--c);
+  padding: .9cqh 2.2cqh 1.2cqh;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  rotate: -4deg;
+  animation: ab-win-tag var(--dur) cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.ability[data-art="right"] .ab-win-tag { left: auto; right: 46cqw; rotate: 4deg; }
+@keyframes ab-win-tag {
+  0%, 12% { transform: translateY(4cqh) scale(0); opacity: 0; }
+  20% { transform: translateY(0) scale(1.15); opacity: 1; }
+  26%, 84% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-4cqh) scale(1); opacity: 0; }
+}
+
+/* The pose comes up from below and bounces through the hold. Regulars with
+   their own entrance (Zip's squash, Jinx's stutter, Ghost's fade, Monarch's
+   slide, Gremlin's twitch) keep it: :where() keeps this rule under theirs. */
+.ability:where([data-kind="win"]) .ab-art {
+  transform-origin: 50% 100%;
+  animation-name: ab-art-win;
+  animation-timing-function: cubic-bezier(.2, .9, .3, 1);
+}
+@keyframes ab-art-win {
+  0% { transform: translateY(70cqh) scale(.9, 1.15); opacity: 0; }
+  8% { opacity: 1; }
+  15% { transform: translateY(-5cqh) scale(.95, 1.06); }
+  21% { transform: translateY(1cqh) scale(1.05, .95); }
+  27% { transform: translateY(0) scale(1); }
+  44% { transform: translateY(-2.5cqh) scale(1); }
+  58% { transform: translateY(0) scale(1); }
+  72% { transform: translateY(-1.5cqh) scale(1); }
+  84% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(40cqh) scale(1); opacity: 0; }
+}
+/* Ace takes his bow halfway through. */
+.ability[data-char="ace"][data-kind="win"] .ab-art { animation-name: ace-bow-art; transform-origin: 40% 100%; }
+@keyframes ace-bow-art {
+  0% { transform: translateY(60cqh) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  16% { transform: translateY(-3cqh) rotate(0deg); }
+  24%, 40% { transform: translateY(0) rotate(0deg); }
+  50%, 60% { transform: translateY(2cqh) rotate(7deg); }
+  72%, 84% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(30cqh) rotate(0deg); opacity: 0; }
+}
+/* Shark surfaces: no bounce, no hurry. */
+.ability[data-char="shark"][data-kind="win"] .ab-art { animation-name: shark-surface; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
+@keyframes shark-surface {
+  0% { transform: translateY(50cqh); opacity: 0; }
+  12% { opacity: 1; }
+  26%, 84% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(40cqh); opacity: 0; }
+}
+
+.ability[data-kind="win"] .fx { animation: win-fx-out var(--dur) linear both; }
+@keyframes win-fx-out { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+
+/* A chip, drawn in CSS: Shark's stack and Gremlin's strays. */
+.wchip {
+  --chip: var(--c);
+  --spot: var(--paper);
+  position: absolute;
+  width: 14cqh;
+  height: 5.2cqh;
+  border-radius: 50%;
+  border: max(1.5px, .45cqh) solid var(--ink);
+  background:
+    radial-gradient(closest-side, var(--chip) 58%, transparent 60%),
+    repeating-conic-gradient(var(--spot) 0 16deg, var(--chip) 16deg 45deg);
+  box-shadow: 0 .9cqh 0 -.1cqh var(--ink);
+}
+.wchip[data-tone="1"] { --chip: var(--paper); --spot: var(--d); }
+.wchip[data-tone="2"] { --chip: var(--d); }
+
+/* Ace: a spotlight finds him (with a flicker), and the royal flush he
+   threw comes down through it like a curtain call. */
+.fx-ace-bow .spot {
+  position: absolute;
+  left: 0;
+  width: 50cqw;
+  top: -8cqh;
+  height: 110cqh;
+  background: linear-gradient(to bottom, rgb(255 245 222 / .5), rgb(255 245 222 / .1) 75%, transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: ace-spot var(--dur) linear both;
+}
+.ability[data-art="right"] .fx-ace-bow .spot { left: auto; right: 0; }
+@keyframes ace-spot {
+  0%, 5% { opacity: 0; transform: rotate(-4deg); }
+  7% { opacity: .9; }
+  9% { opacity: .15; }
+  11% { opacity: 1; }
+  48% { transform: rotate(3deg); }
+  84% { opacity: 1; transform: rotate(-2deg); }
+  100% { opacity: 0; transform: rotate(-2deg); }
+}
+.fx-ace-bow .fly-card {
+  --x: calc((14cqw + var(--i) * 10cqw) * var(--dir));
+  left: 40cqw;
+  top: 46cqh;
+  animation: ace-curtain var(--dur) cubic-bezier(.35, .5, .55, 1) both;
+  animation-delay: calc(var(--dur) * var(--i) * .025);
+}
+.ability[data-art="right"] .fx-ace-bow .fly-card { left: auto; right: 40cqw; }
+@keyframes ace-curtain {
+  0%, 3% { transform: translate(0, 0) rotate(0deg) rotateY(0deg) scale(.5); opacity: 0; }
+  5% { opacity: 1; }
+  15% { transform: translate(calc(var(--x) * .4), -80cqh) rotate(160deg) rotateY(180deg) scale(.9); }
+  24% { transform: translate(var(--x), -60cqh) rotate(200deg) rotateY(360deg) scale(.9); }
+  84% { transform: translate(var(--x), 60cqh) rotate(380deg) rotateY(900deg) scale(.9); opacity: 1; }
+  100% { transform: translate(var(--x), 70cqh) rotate(400deg) rotateY(1000deg) scale(.9); opacity: 0; }
+}
+.fx-ace-bow[data-variant="lite"] .fly-card { --x: calc((24cqw + var(--i) * 14cqw) * var(--dir)); }
+
+/* Shark: the stack builds on the top edge of the panel, one chip at a
+   time all through the hold, and bubbles come up past him. */
+.fx-shark-stack .wchip {
+  right: 9cqw;
+  bottom: calc(76cqh + var(--i) * 3.2cqh);
+  animation: shark-chip calc(var(--dur) * .08) cubic-bezier(.5, 0, .7, .4) both;
+  animation-delay: calc(var(--dur) * (.2 + var(--i) * .085));
+}
+.ability[data-art="right"] .fx-shark-stack .wchip { right: auto; left: 9cqw; }
+@keyframes shark-chip {
+  0% { transform: translateY(-40cqh) scale(1); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translateY(0) scale(1); }
+  85% { transform: translateY(-1.2cqh) scale(1.04, .94); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.fx-shark-stack[data-variant="lite"] .wchip { animation-delay: calc(var(--dur) * (.2 + var(--i) * .14)); }
+.fx-shark-stack .bubble {
+  position: absolute;
+  left: calc(6cqw + var(--i) * 6cqw);
+  bottom: 4cqh;
+  width: 2.6cqh;
+  height: 2.6cqh;
+  border-radius: 50%;
+  border: max(1.5px, .45cqh) solid var(--c);
+  opacity: 0;
+  animation: shark-bubble calc(var(--dur) * .3) ease-in both;
+  animation-delay: calc(var(--dur) * (.28 + var(--i) * .04));
+}
+.ability[data-art="right"] .fx-shark-stack .bubble { left: auto; right: calc(6cqw + var(--i) * 6cqw); }
+@keyframes shark-bubble {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  15% { opacity: .9; }
+  50% { transform: translate(1.5cqh, -30cqh) scale(1.1); }
+  100% { transform: translate(-1cqh, -64cqh) scale(1.3); opacity: 0; }
+}
+
+/* Riot: two cymbal crashes up by the sticks, and the confetti cannon —
+   up from the bottom of the panel, then down slowly through the hold. */
+.fx-riot-confetti .conf {
+  position: absolute;
+  left: 50cqw;
+  top: 96cqh;
+  width: max(6px, 5cqh);
+  height: max(4px, 2.8cqh);
+  background: var(--c);
+  border: max(1px, .4cqh) solid var(--ink);
+  animation: riot-confetti var(--dur) cubic-bezier(.2, .7, .4, 1) both;
+  animation-delay: calc(var(--dur) * (.04 + var(--i) * .006));
+}
+.fx-riot-confetti .conf[data-tone="1"] { background: var(--paper); }
+.fx-riot-confetti .conf[data-tone="2"] { background: #f4b942; }
+.fx-riot-confetti .conf[data-tone="3"] { background: var(--ink); border-color: var(--paper); }
+@keyframes riot-confetti {
+  0% { transform: translate(0, 0) rotate(0deg) rotateX(0deg); opacity: 0; }
+  3% { opacity: 1; }
+  16% { transform: translate(var(--x), calc(var(--y) - 96cqh)) rotate(calc(var(--r) * .4)) rotateX(180deg); }
+  84% { transform: translate(calc(var(--x) * 1.1), calc(var(--y) - 30cqh)) rotate(var(--r)) rotateX(1080deg); opacity: 1; }
+  100% { transform: translate(calc(var(--x) * 1.12), calc(var(--y) - 20cqh)) rotate(var(--r)) rotateX(1200deg); opacity: 0; }
+}
+.fx-riot-confetti .crash {
+  position: absolute;
+  top: -4cqh;
+  width: 22cqh;
+  height: 22cqh;
+  fill: #f4b942;
+  stroke: var(--ink);
+  stroke-width: 4;
+  opacity: 0;
+  animation: riot-crash var(--dur) linear both;
+}
+.fx-riot-confetti .crash.a { left: 2cqw; }
+.fx-riot-confetti .crash.b { left: 30cqw; animation-delay: calc(var(--dur) * .14); }
+.ability[data-art="right"] .fx-riot-confetti .crash.a { left: auto; right: 2cqw; }
+.ability[data-art="right"] .fx-riot-confetti .crash.b { left: auto; right: 30cqw; }
+@keyframes riot-crash {
+  0%, 6% { transform: scale(.2) rotate(0deg); opacity: 0; }
+  8% { transform: scale(1.2) rotate(12deg); opacity: 1; }
+  16% { transform: scale(.9) rotate(18deg); opacity: .9; }
+  22%, 100% { transform: scale(1.4) rotate(24deg); opacity: 0; }
+}
+
+/* Zip: the chequered flag waves on the far side, and a comet laps the
+   banner — under it, round the back (small and the other way), and under
+   it again. Glints come off the medal. */
+.ability[data-art="right"] .fx-zip-lap { scale: -1 1; }
+.fx-zip-lap .flag {
+  position: absolute;
+  right: 5cqw;
+  top: 1cqh;
+  width: 26cqw;
+  height: 15cqh;
+  background: conic-gradient(var(--ink) 25%, var(--paper) 0 50%, var(--ink) 0 75%, var(--paper) 0) 0 0 / 5cqh 5cqh;
+  border: max(1.5px, .45cqh) solid var(--ink);
+  border-left-width: max(3px, 1.2cqh);
+  transform-origin: 0 50%;
+  animation: zip-flag var(--dur) linear both;
+}
+@keyframes zip-flag {
+  0%, 6% { transform: scaleX(0) skewY(0deg); opacity: 0; }
+  12% { transform: scaleX(1.05) skewY(-6deg); opacity: 1; }
+  20% { transform: scaleX(1) skewY(5deg); }
+  30% { transform: scaleX(.96) skewY(-5deg); }
+  40% { transform: scaleX(1) skewY(4deg); }
+  50% { transform: scaleX(.97) skewY(-4deg); }
+  60% { transform: scaleX(1) skewY(4deg); }
+  70% { transform: scaleX(.97) skewY(-3deg); }
+  84% { transform: scaleX(1) skewY(2deg); opacity: 1; }
+  100% { transform: scaleX(0) skewY(0deg); opacity: 0; }
+}
+.fx-zip-lap .lap { position: absolute; left: 0; overflow: visible; height: 14cqh; aspect-ratio: 10 / 3; }
+.fx-zip-lap .tail { fill: var(--c); stroke: var(--ink); stroke-width: 3; }
+.fx-zip-lap .core { fill: var(--paper); }
+.fx-zip-lap .head { fill: var(--paper); stroke: var(--ink); stroke-width: 4; }
+.fx-zip-lap .near { top: 80cqh; animation: zip-lap-near var(--dur) cubic-bezier(.45, 0, .55, 1) both; }
+.fx-zip-lap .far { top: 4cqh; height: 8cqh; animation: zip-lap-far var(--dur) cubic-bezier(.45, 0, .55, 1) both; }
+@keyframes zip-lap-near {
+  0%, 6% { transform: translateX(-50cqw); opacity: 0; }
+  7% { opacity: 1; }
+  22% { transform: translateX(110cqw); opacity: 1; }
+  23%, 62% { transform: translateX(-50cqw); opacity: 0; }
+  63% { opacity: 1; }
+  80% { transform: translateX(110cqw); opacity: 1; }
+  81%, 100% { transform: translateX(110cqw); opacity: 0; }
+}
+@keyframes zip-lap-far {
+  0%, 30% { transform: translateX(110cqw) scaleX(-1); opacity: 0; }
+  31% { opacity: .8; }
+  52% { transform: translateX(-40cqw) scaleX(-1); opacity: .8; }
+  53%, 100% { transform: translateX(-40cqw) scaleX(-1); opacity: 0; }
+}
+.fx-zip-lap[data-variant="lite"] .near { animation-name: zip-lap-lite; }
+@keyframes zip-lap-lite {
+  0%, 6% { transform: translateX(-50cqw); opacity: 0; }
+  7% { opacity: 1; }
+  40% { transform: translateX(110cqw); opacity: 1; }
+  41%, 100% { transform: translateX(110cqw); opacity: 0; }
+}
+.fx-zip-lap .glint {
+  position: absolute;
+  left: calc(1cqw + 80cqh);
+  top: 60cqh;
+  width: 7cqh;
+  height: 7cqh;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+  opacity: 0;
+  animation: zip-glint calc(var(--dur) * .2) ease-out both;
+  animation-delay: calc(var(--dur) * (.3 + var(--i) * .16));
+}
+.fx-zip-lap .glint:nth-of-type(2) { left: calc(1cqw + 92cqh); top: 70cqh; }
+.fx-zip-lap .glint:nth-of-type(3) { left: calc(1cqw + 84cqh); top: 84cqh; }
+@keyframes zip-glint {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  30% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+  100% { transform: scale(0) rotate(90deg); opacity: 0; }
+}
+
+/* Jinx: three cards land face down on the top edge, and turn over one by
+   one — every one the joker. The turn is drawn flat (the card narrows to
+   its edge, the face changes, it opens out again): a 3D turn's back face
+   doesn't hide reliably under the drop shadow. */
+.fx-jinx-called .flip {
+  position: absolute;
+  top: 3cqh;
+  right: calc(4cqw + var(--i) * 13cqh);
+  height: 16cqh;
+  aspect-ratio: 76 / 108;
+  filter: drop-shadow(2px 2px 0 var(--ink));
+  animation: jinx-called calc(var(--dur) * .62) cubic-bezier(.3, .8, .3, 1.2) both;
+  animation-delay: calc(var(--dur) * (.04 + var(--i) * .1));
+}
+.fx-jinx-called .side {
+  position: absolute;
+  inset: 0;
+  animation: jinx-face-down calc(var(--dur) * .62) linear both;
+  animation-delay: calc(var(--dur) * (.04 + var(--i) * .1));
+}
+.fx-jinx-called .side.up { animation-name: jinx-face-up; }
+@keyframes jinx-called {
+  0% { transform: translateY(-26cqh) rotate(-24deg) scaleX(1); opacity: 0; }
+  14% { opacity: 1; }
+  22% { transform: translateY(1cqh) rotate(4deg) scaleX(1); }
+  28%, 48% { transform: translateY(0) rotate(0deg) scaleX(1); }
+  56% { transform: translateY(-3cqh) rotate(0deg) scaleX(0); }
+  64% { transform: translateY(-2cqh) rotate(0deg) scaleX(1.12); }
+  72%, 100% { transform: translateY(0) rotate(0deg) scaleX(1); opacity: 1; }
+}
+@keyframes jinx-face-down { 0%, 55.9% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes jinx-face-up { 0%, 55.9% { opacity: 0; } 56%, 100% { opacity: 1; } }
+.fx-jinx-called[data-variant="lite"] .flip { right: calc(6cqw + var(--i) * 13cqh); }
+
+/* Ghost: the lamp's glow breathes, moths come to it, and the hush — rings
+   closing in to nothing by the raised finger. Motes drift up. */
+.ability[data-art="right"] .fx-ghost-hush { scale: -1 1; }
+.fx-ghost-hush .glow {
+  position: absolute;
+  left: calc(1cqw + 80cqh - 32cqh);
+  top: calc(48cqh - 32cqh);
+  width: 64cqh;
+  height: 64cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 245 222 / .55), rgb(255 245 222 / .18) 55%, transparent);
+  animation: ghost-glow var(--dur) ease-in-out both;
+}
+@keyframes ghost-glow {
+  0%, 8% { opacity: 0; transform: scale(.4); }
+  18% { opacity: 1; transform: scale(1.05); }
+  30% { opacity: .7; transform: scale(1); }
+  44% { opacity: 1; transform: scale(1); }
+  58% { opacity: .75; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1); }
+  84% { opacity: .85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.fx-ghost-hush .hush {
+  position: absolute;
+  left: calc(1cqw + 52cqh - 9cqh);
+  top: calc(56cqh - 9cqh);
+  width: 18cqh;
+  height: 18cqh;
+  border-radius: 50%;
+  border: max(1.5px, .5cqh) dashed var(--paper);
+  opacity: 0;
+  animation: ghost-hush calc(var(--dur) * .3) ease-in both;
+  animation-delay: calc(var(--dur) * (.24 + var(--i) * .12));
+}
+@keyframes ghost-hush {
+  0% { transform: scale(2.4); opacity: 0; }
+  30% { opacity: .85; }
+  100% { transform: scale(.2); opacity: 0; }
+}
+.fx-ghost-hush .moth {
+  position: absolute;
+  left: calc(1cqw + 74cqh + var(--i) * 5cqh);
+  top: calc(32cqh + var(--i) * 6cqh);
+  width: 9cqh;
+  height: 6.8cqh;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  opacity: 0;
+  animation: ghost-moth var(--dur) linear both;
+  animation-delay: calc(var(--dur) * var(--i) * .05);
+}
+@keyframes ghost-moth {
+  0%, 10% { transform: translate(-30cqh, 30cqh) rotate(30deg) scaleX(1); opacity: 0; }
+  14% { opacity: 1; }
+  22% { transform: translate(-8cqh, -6cqh) rotate(10deg) scaleX(.5); }
+  32% { transform: translate(6cqh, -12cqh) rotate(-20deg) scaleX(1); }
+  42% { transform: translate(10cqh, 2cqh) rotate(-40deg) scaleX(.5); }
+  52% { transform: translate(0cqh, 8cqh) rotate(-80deg) scaleX(1); }
+  62% { transform: translate(-9cqh, 0cqh) rotate(-140deg) scaleX(.5); }
+  72% { transform: translate(-4cqh, -10cqh) rotate(-200deg) scaleX(1); }
+  84% { transform: translate(6cqh, -6cqh) rotate(-250deg) scaleX(.5); opacity: 1; }
+  100% { transform: translate(20cqh, -30cqh) rotate(-260deg) scaleX(1); opacity: 0; }
+}
+.fx-ghost-hush .mote {
+  position: absolute;
+  left: var(--x);
+  top: calc(var(--y) + 46cqh);
+  width: max(3px, 1.4cqh);
+  height: max(3px, 1.4cqh);
+  border-radius: 50%;
+  background: var(--paper);
+  opacity: 0;
+  animation: ghost-rise calc(var(--dur) * .4) ease-out both;
+  animation-delay: calc(var(--dur) * (.2 + var(--i) * .04));
+}
+@keyframes ghost-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: .9; }
+  100% { transform: translate(3cqh, -40cqh); opacity: 0; }
+}
+
+/* Monarch: a chessboard laid along the band, three boxes ticked off in
+   order, and the other king — stood on the top edge — teeters and goes
+   over. */
+.fx-monarch-plan .floor {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  height: 18cqh;
+  background: repeating-conic-gradient(rgb(255 245 222 / .16) 0 25%, transparent 0 50%) 0 0 / 6cqh 6cqh;
+  clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%);
+  transform-origin: left center;
+  animation: monarch-floor var(--dur) cubic-bezier(.6, 0, .2, 1) both;
+}
+.ability[data-art="right"] .fx-monarch-plan .floor { transform-origin: right center; }
+@keyframes monarch-floor {
+  0%, 10% { transform: scaleX(0); }
+  24%, 100% { transform: scaleX(1); }
+}
+.fx-monarch-plan .fallen {
+  position: absolute;
+  right: 10cqw;
+  bottom: 76cqh;
+  height: 20cqh;
+  aspect-ratio: 76 / 136;
+  overflow: visible;
+  fill: #2a1c20;
+  stroke: var(--paper);
+  stroke-width: 4;
+  transform-origin: 80% 100%;
+  animation: monarch-topple var(--dur) cubic-bezier(.5, 0, .6, 1) both;
+}
+.ability[data-art="right"] .fx-monarch-plan .fallen { right: auto; left: 10cqw; transform-origin: 20% 100%; }
+@keyframes monarch-topple {
+  0%, 8% { transform: translateY(-20cqh) rotate(0deg); opacity: 0; }
+  14% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  40% { transform: translateY(0) rotate(0deg); }
+  44% { transform: translateY(0) rotate(calc(var(--dir) * -8deg)); }
+  48% { transform: translateY(0) rotate(calc(var(--dir) * 4deg)); }
+  60% { transform: translateY(0) rotate(calc(var(--dir) * 90deg)); animation-timing-function: ease-out; }
+  66% { transform: translateY(0) rotate(calc(var(--dir) * 80deg)); }
+  70%, 100% { transform: translateY(0) rotate(calc(var(--dir) * 90deg)); opacity: 1; }
+}
+.fx-monarch-plan .tick {
+  position: absolute;
+  top: 3cqh;
+  left: calc(54cqw + var(--i) * 11cqh);
+  width: 9cqh;
+  height: 9cqh;
+  overflow: visible;
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3;
+  opacity: 0;
+  animation: monarch-tick calc(var(--dur) * .12) cubic-bezier(.2, 1.6, .4, 1) both;
+  animation-delay: calc(var(--dur) * (.24 + var(--i) * .1));
+}
+.fx-monarch-plan .tick path { fill: none; stroke: var(--c); stroke-width: 5; stroke-linecap: square; }
+.ability[data-art="right"] .fx-monarch-plan .tick { left: auto; right: calc(54cqw + var(--i) * 11cqh); }
+@keyframes monarch-tick {
+  0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(1.2) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Gremlin: three old marks on the tally, a fourth scratched in, and the
+   strike through the lot; the stray chips hop back onto the pile. */
+.ability[data-art="right"] .fx-gremlin-mine { scale: -1 1; }
+.fx-gremlin-mine .tally {
+  position: absolute;
+  right: 6cqw;
+  top: 2cqh;
+  width: 24cqh;
+  height: 15cqh;
+  overflow: visible;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+  stroke-linecap: round;
+  filter: drop-shadow(1.5px 1.5px 0 var(--ink));
+}
+.fx-gremlin-mine .tally path {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: gremlin-tally calc(var(--dur) * .06) steps(3, end) both;
+  animation-delay: calc(var(--dur) * (.1 + var(--i) * .02));
+}
+.fx-gremlin-mine .tally path:nth-child(4) { animation-delay: calc(var(--dur) * .32); }
+.fx-gremlin-mine .tally .strike { stroke: var(--c); stroke-width: 8; transform-origin: 0 100%; animation-name: gremlin-strike; animation-delay: calc(var(--dur) * .5); }
+@keyframes gremlin-tally { 0% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+@keyframes gremlin-strike { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.fx-gremlin-mine .wchip {
+  left: calc(1cqw + 44cqh);
+  top: 74cqh;
+  opacity: 0;
+  animation: gremlin-hop calc(var(--dur) * .3) linear both;
+  animation-delay: calc(var(--dur) * (.28 + var(--i) * .12));
+}
+@keyframes gremlin-hop {
+  0% { transform: translate(60cqw, -20cqh) rotate(40deg); opacity: 0; }
+  10% { opacity: 1; }
+  40% { transform: translate(40cqw, -50cqh) rotate(160deg); }
+  70% { transform: translate(18cqw, -10cqh) rotate(300deg); }
+  85% { transform: translate(10cqw, -16cqh) rotate(340deg); }
+  100% { transform: translate(calc(var(--i) * 6cqh), 0cqh) rotate(360deg); opacity: 1; }
+}
+.fx-gremlin-mine .doodle {
+  position: absolute;
+  left: calc(1cqw + 74cqh);
+  top: 8cqh;
+  width: 10cqh;
+  height: 10cqh;
+  overflow: visible;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(1.5px 1.5px 0 var(--ink));
+  opacity: 0;
+  animation: gremlin-star calc(var(--dur) * .3) steps(4, end) both;
+  animation-delay: calc(var(--dur) * .4);
+}
+@keyframes gremlin-star {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  40% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+  70% { transform: scale(.9) rotate(-6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}

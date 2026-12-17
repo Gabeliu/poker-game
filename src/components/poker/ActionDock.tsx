@@ -1,16 +1,26 @@
 "use client";
 
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatChips, formatSignedChips } from "@/lib/format";
 import { summarizeHandResult } from "@/lib/handResultSummary";
 import type { ActionRequest, ClientRoomView, RunItChoice } from "@/lib/types";
-import { PokerActions } from "./PokerActions";
+import { ACTION_SOUND, PokerActions } from "./PokerActions";
+import { getLegalActions } from "@/server/engine/betting";
+import { makePreAction, preActionStillValid, resolvePreAction, type PreAction, type PreActionKind } from "@/lib/preAction";
+import { audioManager } from "@/audio/AudioManager";
+import { useMadeHand } from "@/hooks/useMadeHand";
+import { useTurnTitle } from "@/hooks/useTurnTitle";
+import { useRoomStore } from "@/hooks/useRoomStore";
+import { usePresentationPrefs } from "@/lib/presentationPrefs";
 import { PlayingCard } from "./PlayingCard";
 import { BuyInDialog } from "./BuyInDialog";
 import { RunItPrompt } from "./RunItPrompt";
 import { getStartHandError } from "@/server/engine/seats";
 import { cn } from "@/lib/utils";
+import { RabbitHuntButton, RailCalls, ShowCardsButton, isPlayingHand } from "./club/ClubPanels";
 
 interface ActionDockProps {
   room: ClientRoomView;
@@ -40,6 +50,41 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
   // Out of chips with nothing on the way: this player can't be dealt in
   // again until they buy more, so that has to be the loudest thing on screen.
   const needsChips = isBusted && queuedChips <= 0;
+  const madeHand = useMadeHand(room);
+  const { showMadeHand } = usePresentationPrefs();
+
+  // Acting in advance (Check/Fold, Call Any...). Only while this player is
+  // still to bet in a live street, with someone left to bet against.
+  const toCall = me ? Math.max(0, room.hand.currentBetAmount - me.currentBet) : 0;
+  const bettingStreet = ["preflop", "flop", "turn", "river"].includes(room.hand.phase);
+  const canPreAct =
+    Boolean(me) && me!.handStatus === "active" && bettingStreet && !room.hand.runout && !room.hand.runItDecision &&
+    room.players.filter((p) => p.handStatus === "active").length >= 2;
+  const [chosen, setChosen] = useState<PreAction | null>(null);
+  const preAction = chosen && canPreAct && preActionStillValid(chosen, room, toCall) ? chosen : null;
+  // When the turn comes round with one queued, it's sent straight away, and
+  // the buttons stay hidden for that turn — through the round trip, too, so a
+  // quick tap can't send a second action. If it's refused, the buttons come back.
+  const turnKey = `${room.hand.handNumber}|${room.hand.phase}|${room.hand.turnDeadline}`;
+  const autoAction =
+    isMyTurn && me && preAction ? resolvePreAction(preAction, getLegalActions(me, room.hand, room.settings.bigBlind)) : null;
+  const [sentTurn, setSentTurn] = useState<string | null>(null);
+  // A queued action answers the turn by itself: nothing to call them back for.
+  useTurnTitle(isMyTurn && !autoAction);
+  const fired = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoAction || fired.current === turnKey) return;
+    fired.current = turnKey;
+    const consumed = chosen;
+    void onAction(autoAction).then((res) => {
+      if (res.ok) {
+        setSentTurn(turnKey);
+        audioManager.play(ACTION_SOUND[autoAction.action]);
+      } else toast.error(res.error);
+      setChosen((c) => (c === consumed ? null : c));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAction?.action, turnKey]);
 
   return (
     <div className="action-dock flex w-full items-end justify-between gap-2 px-1 sm:gap-3">
@@ -120,15 +165,20 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             onChoose={onChooseRunIt}
           />
         ) : room.hand.runout ? (
-          room.hand.result && room.hand.secondBoard && !room.hand.secondBoard.result ? (
-            <RunOneResultBanner room={room} />
-          ) : (
-            <p className="text-sm text-[var(--text-secondary)]" data-testid="runout-indicator">
-              {room.hand.runout.runs === 2
-                ? `Running it twice — Run ${room.hand.runout.activeRun ?? 1}…`
-                : "Running it out…"}
-            </p>
-          )
+          <>
+            {room.hand.result && room.hand.secondBoard && !room.hand.secondBoard.result ? (
+              <RunOneResultBanner room={room} />
+            ) : (
+              <p className="text-sm text-[var(--text-secondary)]" data-testid="runout-indicator">
+                {room.hand.runout.runs === 2
+                  ? `Running it twice — Run ${room.hand.runout.activeRun ?? 1}…`
+                  : "Running it out…"}
+              </p>
+            )}
+            {me?.hasBoughtIn && !isPlayingHand(room) && <RailCalls room={room} />}
+          </>
+        ) : isMyTurn && (autoAction || sentTurn === turnKey) ? (
+          <p className="text-sm text-[var(--text-secondary)]" data-testid="preaction-sent">Acting&hellip;</p>
         ) : isMyTurn ? (
           <PokerActions key={`${room.hand.activePlayerId}-${room.hand.phase}`} room={room} onAction={onAction} />
         ) : (
@@ -136,6 +186,10 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             {handOver && (
               <>
                 {room.hand.result && <ResultSummary room={room} />}
+                <div className="club-after-hand">
+                  <ShowCardsButton room={room} />
+                  <RabbitHuntButton room={room} />
+                </div>
                 {isHost && room.hand.phase !== "waiting" && needsChips && startError ? null : isHost && room.hand.phase !== "waiting" ? (
                   <Button
                     size="lg"
@@ -149,9 +203,14 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                   </Button>
                 ) : (
                   !isHost && !iAmSittingOut && !needsChips && (
-                    <p className="text-center text-sm text-[var(--text-secondary)]">Waiting for the host to start the next hand&hellip;</p>
+                    room.hand.nextHandAt != null ? (
+                      <NextHandCountdown at={room.hand.nextHandAt} />
+                    ) : (
+                      <p className="text-center text-sm text-[var(--text-secondary)]">Waiting for the host to start the next hand&hellip;</p>
+                    )
                   )
                 )}
+                {isHost && room.hand.nextHandAt != null && <NextHandCountdown at={room.hand.nextHandAt} />}
                 {startError && isHost && room.hand.phase !== "waiting" && !needsChips && (
                   <p id="next-hand-status" role="status" className="text-center text-xs text-[var(--text-secondary)]">{startError}</p>
                 )}
@@ -163,14 +222,31 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                 permanently stalls the table: the host's "Start Hand" stays
                 disabled (fewer than 2 eligible) with no way to undo it. */}
             {iAmSittingOut ? (
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-[var(--text-secondary)]">You&apos;re sitting out.</p>
-                <Button size="sm" variant="outline" onClick={() => onSitOut(false)}>
-                  Sit back in
-                </Button>
-              </div>
+              <>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-[var(--text-secondary)]">You&apos;re sitting out.</p>
+                  <Button size="sm" variant="outline" onClick={() => onSitOut(false)}>
+                    Sit back in
+                  </Button>
+                </div>
+                {/* Sitting out is the rail: call the hand being played. */}
+                {!handOver && <RailCalls room={room} />}
+              </>
             ) : (
-              !handOver && <WaitingIndicator room={room} onSitOut={onSitOut} isSittable={me?.handStatus === "active"} />
+              !handOver && (
+                <>
+                  {canPreAct && (
+                    <PreActions
+                      toCall={toCall}
+                      callAmount={Math.min(toCall, me!.chips)}
+                      value={preAction?.kind ?? null}
+                      onChange={(kind) => setChosen(kind ? makePreAction(kind, room, toCall) : null)}
+                    />
+                  )}
+                  <WaitingIndicator room={room} onSitOut={onSitOut} isSittable={me?.handStatus === "active"} />
+                  {me && !isPlayingHand(room) && <RailCalls room={room} />}
+                </>
+              )
             )}
           </>
         )}
@@ -191,6 +267,13 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               <span className="text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                 {formatChips(me.chips)}
               </span>
+              {/* Its line is kept even while empty, so the dock (and the
+                  table's size) doesn't change as it comes and goes. */}
+              {showMadeHand && (
+                <span className="made-hand" data-testid={madeHand ? "made-hand" : undefined} aria-live="polite">
+                  {madeHand ?? "\u00a0"}
+                </span>
+              )}
               {Boolean(me.pendingChipTopUp) && (
                 <span className="text-[10px] font-semibold text-[var(--accent-lime)] sm:text-[11px]">
                   +{formatChips(me.pendingChipTopUp!)} next hand
@@ -223,6 +306,61 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function subscribeToTick(onTick: () => void): () => void {
+  const interval = setInterval(onTick, 250);
+  return () => clearInterval(interval);
+}
+
+/** Auto-deal's countdown to the next hand. Display only: the server deals. */
+function NextHandCountdown({ at }: { at: number }) {
+  const clockOffset = useRoomStore((s) => s.clockOffset);
+  const seconds = useSyncExternalStore(
+    subscribeToTick,
+    () => Math.max(0, Math.ceil((at - clockOffset - Date.now()) / 1000)),
+    () => 0
+  );
+  return (
+    <p className="text-center text-sm text-[var(--text-secondary)]" data-testid="next-hand-countdown" role="status">
+      {seconds > 0 ? <>Next hand in {seconds}&hellip;</> : <>Dealing&hellip;</>}
+    </p>
+  );
+}
+
+/** Tick-boxes for acting in advance, the way online rooms lay them out. */
+function PreActions({
+  toCall,
+  callAmount,
+  value,
+  onChange,
+}: {
+  toCall: number;
+  callAmount: number;
+  value: PreActionKind | null;
+  onChange: (kind: PreActionKind | null) => void;
+}) {
+  const options: { kind: PreActionKind; label: string }[] =
+    toCall === 0
+      ? [{ kind: "check-fold", label: "Check/Fold" }, { kind: "check", label: "Check" }, { kind: "call-any", label: "Call Any" }]
+      : [{ kind: "check-fold", label: "Fold" }, { kind: "call", label: `Call ${formatChips(callAmount)}` }, { kind: "call-any", label: "Call Any" }];
+  return (
+    <div className="pre-actions" role="group" aria-label="Act in advance">
+      {options.map((o) => (
+        <button
+          key={o.kind}
+          type="button"
+          data-testid={`preaction-${o.kind}`}
+          aria-pressed={value === o.kind}
+          onClick={() => onChange(value === o.kind ? null : o.kind)}
+        >
+          <span className="pre-box" aria-hidden />
+          {/* "Check/Fold" may break after its slash in a narrow box. */}
+          <span>{o.label.split("/").flatMap((part, i) => (i ? ["/", <wbr key={i} />, part] : [part]))}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -293,7 +431,8 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
       className={cn(
         "winner-summary flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-[var(--accent-lime)]/30 bg-black/55 px-5 py-3 text-center shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl",
         // Five or more results: smaller rows, so more of them fit at once.
-        summaries.length > 4 && "winner-summary-compact"
+        summaries.length > 4 && "winner-summary-compact",
+        isRunItTwice && "winner-summary-runs"
       )}
     >
       {summaries.map((summary) => {

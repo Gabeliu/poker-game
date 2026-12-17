@@ -7,6 +7,9 @@
   --suit-red: #e63849;
   --suit-black: #162337;
 }
+/* Four-colour deck (a per-browser setting): no two suits share a colour. */
+:root[data-deck="four"] .suit-clubs { color: #11803a; }
+:root[data-deck="four"] .suit-diamonds { color: #1a5fd0; }
 .table-stage {
   background: radial-gradient(ellipse at center, #23463f, transparent 72%),
     radial-gradient(#c8fae50a .9px, transparent 1px) 0 0 / 7px 7px, #0d1a1c;
@@ -70,7 +73,7 @@
   box-shadow: inset 0 2px #ffffff0a, 0 0 0 2px #08191b, 0 5px #08191b, 0 9px 12px #0319184d;
 }
 .poker-table :is(.seat-panel > span, .self-name) { font-weight: 750; }
-.poker-table :is(.self-identity, .seat-panel) span:has(> .chip-mini-stack:not(.chip-mini-stack-bet)) { color: #cae3da; }
+.poker-table :is(.self-identity, .seat-panel) span.chip-stack[data-variant=stack] { color: #cae3da; }
 .poker-table .seat-active .seat-panel, .poker-table .self-seat.seat-active {
   border-color: var(--accent-lime); background: #223d37;
   box-shadow: inset 0 2px #ffffff10, 0 0 0 2px var(--ink), 0 5px #70983e, 0 8px var(--ink);
@@ -161,6 +164,19 @@
   66% { transform: translate3d(-4%,3%,0) rotate(calc(var(--card-rot) + 6deg)) scale(1.04,.97); }
   85% { transform: translate3d(1%,-2%,0) rotate(calc(var(--card-rot) - 2deg)); }
   100% { transform: rotate(var(--card-rot)); }
+}
+/* A runout's last card: it lifts a corner, catches, then snaps over (the
+   face shows at 74%: PEEL_REVEAL_MS in runoutReveal.ts). */
+.card-flipper-peel { animation-name: card-peel; animation-timing-function: ease-in-out; }
+@keyframes card-peel {
+  0% { transform: rotateY(180deg); }
+  22% { transform: translateY(-3%) rotateY(166deg) rotateZ(-3deg); }
+  40% { transform: translateY(-5%) rotateY(156deg) rotateZ(-4deg); }
+  58% { transform: translateY(-5%) rotateY(150deg) rotateZ(-4deg); }
+  74% { transform: translateY(-9%) rotateY(90deg) rotateZ(-5deg) scale(1.1); }
+  86% { transform: translateY(2%) rotateY(-10deg) scale(1.05,.95); }
+  95% { transform: translateY(-1%) rotateY(3deg); }
+  100% { transform: none; }
 }
 @keyframes card-flip {
   0% { transform: rotateY(180deg); }

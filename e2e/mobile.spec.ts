@@ -1,5 +1,5 @@
 import { test, expect, devices, type Browser, type Page } from "./fixtures";
-import { approveLatestRequest, createRoom, goAllIn, requestBuyIn } from "./helpers";
+import { approveLatestRequest, createRoom, goAllIn, requestBuyIn, confirmRegularIfAsked } from "./helpers";
 
 /**
  * The table as it's actually used on a phone: an iPhone-sized, touch-only
@@ -45,6 +45,8 @@ async function joinAndSit(page: Page, roomId: string, name: string): Promise<voi
   await page.goto(`/table/${roomId}`);
   await page.getByLabel("Your display name").fill(name);
   await page.getByTestId("table-join-submit").click();
+
+  await confirmRegularIfAsked(page);
   await expect(page.getByTestId("buyin-trigger")).toBeVisible({ timeout: 10_000 });
   await page.locator('[data-testid="empty-seat"][data-seat-action="sit"]').first().click();
   await expect(page.locator('[data-testid="empty-seat"][data-seat-action="sit"]')).toHaveCount(0);
@@ -151,6 +153,8 @@ test.describe("on a phone", () => {
     await stranger.goto("/table/NOPE99");
     await stranger.getByLabel("Your display name").fill("Stranger");
     await stranger.getByTestId("table-join-submit").click();
+
+    await confirmRegularIfAsked(stranger);
     await expect(stranger.getByText(/This table isn't open any more/)).toBeVisible();
   });
 
@@ -171,6 +175,8 @@ test.describe("on a phone", () => {
     // The host starts a brand new table in the same browser session.
     await host.getByTestId("create-table-trigger").click();
     await host.getByTestId("create-table-submit").click();
+
+    await confirmRegularIfAsked(host);
     await host.waitForURL(/\/table\/[A-Z0-9]+/);
     const secondRoom = host.url().split("/table/")[1];
     expect(secondRoom).not.toBe(firstRoom);

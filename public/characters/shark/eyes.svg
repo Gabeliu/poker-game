@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none" stroke="#0c1113" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.9" fill="#000"/></pattern>
+<pattern id="dotl" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.7" fill="#fff5de"/></pattern>
+
+</defs>
+<rect width="800" height="320" fill="#0f3a44" stroke="none"/>
+  <path stroke="none" fill="#13505d" d="M0 0H800V140C560 120 300 140 0 190Z"/>
+  <g stroke="#7fe3ef" stroke-width="4" opacity=".35"><path d="M0 60C120 50 240 70 360 56S600 40 800 60M0 110C160 96 300 120 460 104S680 92 800 104"/></g>
+  <!-- the hammer's tip -->
+  <path fill="#5f7b88" stroke-width="9" d="M-20 70C200 50 520 60 700 120C780 146 820 200 790 250C760 290 700 300 600 296C400 288 160 300 -20 316Z"/>
+  <path stroke="none" fill="#445c67" d="M-20 220C200 210 500 216 680 232C740 238 780 236 796 222C786 270 740 294 640 296C400 290 160 300 -20 316Z"/>
+  <path stroke="none" fill="url(#dot)" opacity=".4" d="M-20 230C200 220 500 226 680 240C740 246 780 240 796 228C786 270 740 294 640 296C400 290 160 300 -20 316Z"/>
+  <path stroke="none" fill="#87a3ae" d="M-20 76C200 56 520 66 700 126C740 140 770 162 782 186C700 140 480 100 -20 110Z"/>
+  <path stroke="#b9f1f7" stroke-width="7" d="M0 72C200 54 500 62 690 120C740 136 770 156 784 180"/>
+  <g fill="#2f414a" stroke="none"><circle cx="160" cy="132" r="6"/><circle cx="210" cy="126" r="5"/><circle cx="260" cy="122" r="6"/><circle cx="310" cy="120" r="5"/></g>
+  <!-- the eye, wrapped round the end -->
+  <path fill="#0c1113" stroke-width="8" d="M480 186C530 146 640 146 690 180C640 222 530 226 480 186Z"/>
+  <path fill="#7fe3ef" stroke="none" d="M590 166C616 166 640 174 646 184C628 196 600 198 584 190C578 180 580 170 590 166Z"/>
+  <circle cx="612" cy="180" r="10" fill="#0c1113" stroke="none"/>
+  <circle cx="626" cy="170" r="5" fill="#fff5de" stroke="none"/>
+  <path fill="#0c1113" stroke="none" d="M450 160C520 120 640 118 720 158L708 174C640 146 530 148 466 182Z"/>
+  <!-- water line over the lower half -->
+  <path stroke="none" fill="#7fe3ef" opacity=".28" d="M-20 236C120 226 260 246 400 232S660 222 820 240V340H-20Z"/>
+  <path stroke="#fff5de" stroke-width="5" d="M-20 236C120 226 260 246 400 232S660 222 820 240"/>
+  <g stroke="#fff5de" stroke-width="4" opacity=".6"><path d="M60 270h90M240 286h60M520 268h120M700 292h80"/></g>
+</svg>

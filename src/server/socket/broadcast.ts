@@ -2,7 +2,9 @@ import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
 import { buildClientView } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
-import { continueRunout, forceTimeoutAction, resolveRunItByTimeout } from "@/server/engine/handEngine";
+import { continueRunout, forceTimeoutAction, resolveRunItByTimeout, startHand } from "@/server/engine/handEngine";
+import { getStartHandError } from "@/server/engine/seats";
+import { settleClub } from "@/server/services/clubService";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
@@ -10,6 +12,12 @@ type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerE
 export async function broadcastRoomState(io: AppServer, roomId: string): Promise<void> {
   const room = roomStore.get(roomId);
   if (!room) return;
+  // Every change to a room is broadcast, so this is where a finished hand
+  // (or a newly eligible table) starts its countdown to the next deal.
+  syncAutoDeal(io, roomId);
+  // And the club catches up with whatever the hand just did (a street out,
+  // a pot won), in this same update.
+  settleClub(room);
 
   // Bumped once per broadcast (not per resync ack — see room:resync in
   // handlers.ts) so a client can tell a stale snapshot from the current one.
@@ -24,6 +32,53 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
     if (!loc || loc.roomId !== roomId) continue;
     socket.emit("room:state", buildClientView(room, loc.playerId));
   }
+}
+
+/** How long a finished hand stays on screen before auto-deal deals the
+ * next: long enough to read the result, and after a showdown for the
+ * winner's show to play out. */
+const AUTO_DEAL_AFTER_FOLD_MS = 4_000;
+const AUTO_DEAL_AFTER_SHOWDOWN_MS = 7_000;
+
+/**
+ * Starts, keeps or cancels the countdown to the next hand. It runs only
+ * between hands, with auto-deal on and enough players to deal to; if any of
+ * that stops being true it's called off (the host can still deal by hand),
+ * and it starts again once it's true again.
+ */
+function syncAutoDeal(io: AppServer, roomId: string): void {
+  const room = roomStore.get(roomId);
+  if (!room) return;
+  const due = Boolean(room.settings.autoDeal) && room.hand.phase === "hand-complete" && getStartHandError(room.players) === null;
+  if (!due) {
+    if (room.hand.nextHandAt != null) room.hand.nextHandAt = null;
+    roomStore.clearAutoDealTimer(roomId);
+    return;
+  }
+  if (room.hand.nextHandAt != null) return;
+
+  const showdown = Object.keys(room.hand.result?.revealedHands ?? {}).length >= 2;
+  room.hand.nextHandAt = Date.now() + (showdown ? AUTO_DEAL_AFTER_SHOWDOWN_MS : AUTO_DEAL_AFTER_FOLD_MS);
+  const handNumber = room.hand.handNumber;
+  const timer = setTimeout(() => {
+    const current = roomStore.get(roomId);
+    // Dealt by hand in the meantime, or no longer wanted: nothing to do.
+    if (!current || current.hand.handNumber !== handNumber || current.hand.phase !== "hand-complete") return;
+    if (!current.settings.autoDeal || getStartHandError(current.players) !== null) {
+      current.hand.nextHandAt = null;
+      void broadcastRoomState(io, roomId);
+      return;
+    }
+    try {
+      roomStore.clearRevealTimer(roomId);
+      startHand(current, roomStore.replaceDeck(roomId));
+    } catch {
+      current.hand.nextHandAt = null;
+    }
+    void broadcastRoomState(io, roomId);
+    scheduleTurnTimer(io, roomId);
+  }, room.hand.nextHandAt - Date.now());
+  roomStore.setAutoDealTimer(roomId, timer);
 }
 
 /**

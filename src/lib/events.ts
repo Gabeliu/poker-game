@@ -9,17 +9,21 @@
  */
 
 import type { ActionRequest, BuyInRequestType, ClientRoomView, RoomSettings, RunItChoice, SeatNumber } from "./types";
+import type { CharacterId } from "./characters";
+import type { CallKind, ThrowItem } from "./club";
 
 // ---- Client -> Server ----
 
 export interface ClientToServerEvents {
   "room:create": (
-    payload: { displayName: string; settings: Partial<RoomSettings> },
+    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null },
     ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string }) => void
   ) => void;
 
   "room:join": (
-    payload: { roomId: string; displayName: string; playerToken?: string },
+    /** `character`: the Regular picked on this device before joining — see
+     * player:setCharacter. Omitted keeps whatever the seat already has. */
+    payload: { roomId: string; displayName: string; playerToken?: string; character?: CharacterId | null },
     ack: (
       res:
         | { ok: true; playerId: string; playerToken: string }
@@ -96,6 +100,19 @@ export interface ClientToServerEvents {
     ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 
+  /** Picks which of the Regulars this player appears as (null clears it).
+   * Cosmetic only. Mid-hand picks wait for the next deal. */
+  "player:setCharacter": (
+    payload: { roomId: string; character: CharacterId | null },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The Regulars someone at this table already has (one per player). */
+  "room:characters": (
+    payload: { roomId: string },
+    ack: (res: { ok: true; taken: CharacterId[] } | { ok: false; error: string }) => void
+  ) => void;
+
   "action:submit": (
     payload: { roomId: string; action: ActionRequest },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
@@ -118,6 +135,31 @@ export interface ClientToServerEvents {
 
   "runIt:choose": (
     payload: { roomId: string; choice: RunItChoice },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The club (see lib/club.ts): never touches chips or the hand. A call
+   * from the rail on the next card's colour or who takes the pot. */
+  "club:call": (
+    payload: { roomId: string; kind: CallKind; pick: string },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** Something thrown at another seated player's avatar. */
+  "club:throw": (
+    payload: { roomId: string; targetId: string; item: ThrowItem },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** After a hand that ended before the river: the cards that would have come. */
+  "club:rabbit": (
+    payload: { roomId: string },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The winner of an uncontested pot turning their cards over. */
+  "club:show": (
+    payload: { roomId: string },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 }

@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 test.describe("Motion Studio", () => {
   test("the real table previews both variants and retires each effect", async ({ page }) => {
     await page.goto("/motion");
+    await page.getByRole("tab", { name: "Table motion" }).click();
     const table = page.locator(".poker-table");
     await expect(table).toBeVisible();
     await expect(table.locator(".hand-stamp")).toHaveText("Full house");
@@ -27,6 +28,7 @@ test.describe("Motion Studio", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/motion");
+    await page.getByRole("tab", { name: "Table motion" }).click();
     const board = page.locator(".community-board");
     await expect(board.locator(".card-3d")).toHaveCount(5);
     await expect(page.getByTestId("win-float")).toHaveText("Takes 450");

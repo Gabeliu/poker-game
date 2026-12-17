@@ -60,4 +60,9 @@ export class Deck {
   remaining(): number {
     return this.cards.length;
   }
+
+  /** The next `count` cards in the order they'd be drawn, left in the deck. */
+  peek(count: number): Card[] {
+    return this.cards.slice(-count).reverse();
+  }
 }

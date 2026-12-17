@@ -1,4 +1,5 @@
 import type { SoundBus, SoundEventName } from "./types";
+import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 /**
  * Every Felt sound is synthesized at runtime with the Web Audio API rather
@@ -9,7 +10,8 @@ import type { SoundBus, SoundEventName } from "./types";
  * The palette stays deliberately restrained: short filtered-noise bursts for
  * card stock and felt, short resonant clicks for chips, and plain sine/
  * triangle tones (no vibrato, no square/saw "arcade" tones) for
- * notifications. Nothing here runs longer than ~600ms.
+ * notifications. Nothing here runs longer than ~600ms, bar the heads-up
+ * all-in, which takes a breath before its hit.
  */
 
 let cachedNoiseBuffer: AudioBuffer | null = null;
@@ -166,6 +168,16 @@ function playTableTap(ctx: AudioContext, dest: AudioNode, startTime: number, pan
     attack: 0.001,
     pan,
   });
+}
+
+/** The run-it stamp coming down and landing 0.185s later: air, then a
+ * table knock with a deep drop under it. */
+function playRunItSlam(ctx: AudioContext, dest: AudioNode, startTime: number, freq: number, pan: number | undefined): void {
+  playFilteredNoise(ctx, dest, { startTime, duration: 0.19, filterType: "bandpass", freq: 900, q: 0.9, peak: 0.12, attack: 0.16, pan });
+  const hit = startTime + 0.185;
+  playTableTap(ctx, dest, hit, pan);
+  playTone(ctx, dest, { startTime: hit, freq, endFreq: freq * 0.45, duration: 0.55, type: "sine", peak: 0.4, attack: 0.003, pan });
+  playFilteredNoise(ctx, dest, { startTime: hit, duration: 0.25, filterType: "lowpass", freq: 600, peak: 0.28, attack: 0.002, pan });
 }
 
 function playChime(ctx: AudioContext, dest: AudioNode, startTime: number, freqs: number[], pan: number | undefined, peak: number, noteGap = 0.09): void {
@@ -348,5 +360,158 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
     bus: "game",
     variations: 1,
     recipe: (ctx, dest, _v, pan, t) => playChime(ctx, dest, t, [523, 659, 784], pan, 0.24, 0.11),
+  },
+  // Two players, one all in, nothing left to bet: a rush of air as the two
+  // sparks fly at the pot, then a deep hit and an unresolved low stab as
+  // "ALL IN!" lands (timed to the stamp in table-club.css).
+  "allin-showdown": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playFilteredNoise(ctx, dest, { startTime: t, duration: 0.44, filterType: "bandpass", freq: 1500, q: 0.8, peak: 0.16, attack: 0.38, pan });
+      const hit = t + 0.44;
+      playTone(ctx, dest, { startTime: hit, freq: 82, endFreq: 38, duration: 0.6, type: "sine", peak: 0.42, attack: 0.004, pan });
+      playFilteredNoise(ctx, dest, { startTime: hit, duration: 0.3, filterType: "lowpass", freq: 700, peak: 0.34, attack: 0.002, pan });
+      playChipCluster(ctx, dest, hit, 4, pan, 0.4);
+      playTone(ctx, dest, { startTime: hit + 0.02, freq: 196, duration: 0.5, type: "triangle", peak: 0.11, attack: 0.01, pan });
+      playTone(ctx, dest, { startTime: hit + 0.02, freq: 277, duration: 0.5, type: "triangle", peak: 0.09, attack: 0.01, pan });
+    },
+  },
+  // Your own once/twice click, the moment it's sent.
+  "runit-lock": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playChipClick(ctx, dest, t, pan, 0.5);
+      playTone(ctx, dest, { startTime: t + 0.03, freq: 620, duration: 0.12, type: "sine", peak: 0.16, attack: 0.006, pan });
+    },
+  },
+  // The other all-in player has asked to run it twice: two quick rising
+  // taps, a nudge to look, distinct from your own click.
+  "runit-ask": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: 587, duration: 0.09, type: "sine", peak: 0.13, attack: 0.005, pan });
+      playTone(ctx, dest, { startTime: t + 0.11, freq: 880, duration: 0.16, type: "sine", peak: 0.15, attack: 0.005, pan });
+    },
+  },
+  // The decision resolving, with the stamp: a rush of air as it comes
+  // down from high above, and a heavy slam as it lands (0.185s). Once
+  // settles on two falling notes; for twice a second slam lands as the copy
+  // peels out with the "×2" (0.7s), and the chime climbs.
+  "runit-once": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playRunItSlam(ctx, dest, t, 92, pan);
+      playChime(ctx, dest, t + 0.24, [587, 440], pan, 0.17, 0.2);
+    },
+  },
+  "runit-twice": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playRunItSlam(ctx, dest, t, 92, pan);
+      playRunItSlam(ctx, dest, t + 0.515, 118, pan);
+      playChime(ctx, dest, t + 0.74, [587, 880, 1175], pan, 0.18, 0.11);
+    },
+  },
+  // The wait for the last card of a run, and its peel: a slow heartbeat
+  // that quickens, and a roll that swells right into the moment its face
+  // shows (RIVER_SWEAT_SECONDS long).
+  "river-sweat": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      [0, 0.8, 1.45, 2.0, 2.45, 2.82, 3.14, 3.42, 3.66, 3.86].forEach((beat, i) => {
+        const peak = 0.12 + i * 0.03;
+        playTone(ctx, dest, { startTime: t + beat, freq: 72, endFreq: 48, duration: 0.22, type: "sine", peak, attack: 0.004, pan });
+        playTone(ctx, dest, { startTime: t + beat + 0.16, freq: 66, endFreq: 46, duration: 0.18, type: "sine", peak: peak * 0.7, attack: 0.004, pan });
+      });
+      for (let i = 0; i < 16; i++) {
+        playFilteredNoise(ctx, dest, { startTime: t + 3.22 + i * 0.047, duration: 0.05, filterType: "bandpass", freq: 2200, q: 0.7, peak: 0.03 + i * 0.008, attack: 0.002, pan });
+      }
+    },
+  },
+  // A runout's flop, going down a card at a time (RUNOUT_FLOP_STAGGER_MS).
+  "runout-flop": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      for (let i = 0; i < 3; i++) playCardSlide(ctx, dest, t + i * (RUNOUT_FLOP_STAGGER_MS / 1000), pan, true);
+    },
+  },
+  // The peeled last card's face showing: a snap and a low thump.
+  "river-peel": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playFilteredNoise(ctx, dest, { startTime: t, duration: 0.06, filterType: "highpass", freq: 2600, q: 0.8, peak: 0.32, attack: 0.002, pan });
+      playTone(ctx, dest, { startTime: t, freq: 118, endFreq: 44, duration: 0.42, type: "sine", peak: 0.36, attack: 0.004, pan });
+    },
+  },
+  // The second board sliding in once run 1 has paid.
+  "run-two": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playFilteredNoise(ctx, dest, { startTime: t, duration: 0.26, filterType: "bandpass", freq: 2200, q: 0.7, peak: 0.2, attack: 0.12, pan });
+      playTone(ctx, dest, { startTime: t + 0.08, freq: 440, endFreq: 660, duration: 0.2, type: "sine", peak: 0.14, attack: 0.02, pan });
+    },
+  },
+  // A chip slapped down on a ticket.
+  "club-call": {
+    bus: "game",
+    variations: 2,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playChipClick(ctx, dest, t, pan, 0.4);
+      playTone(ctx, dest, { startTime: t + 0.03, freq: 520, endFreq: 600, duration: 0.09, type: "triangle", peak: 0.12, attack: 0.004, pan });
+    },
+  },
+  // Two bright notes up.
+  "club-rep": {
+    bus: "notify",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => playChime(ctx, dest, t, [880, 1320], pan, 0.2, 0.07),
+  },
+  // A little fanfare: up the chord and a chip shower.
+  "club-dare": {
+    bus: "notify",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playChime(ctx, dest, t, [660, 830, 990, 1320], pan, 0.22, 0.075);
+      playChipCluster(ctx, dest, t + 0.3, 4, pan, 0.32);
+    },
+  },
+  // Soft and wet: a low thump with a squelch on top.
+  "throw-splat": {
+    bus: "game",
+    variations: 3,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: rand(130, 160), endFreq: 60, duration: 0.12, type: "sine", peak: 0.3, attack: 0.003, pan });
+      playFilteredNoise(ctx, dest, { startTime: t + 0.01, duration: 0.16, filterType: "lowpass", freq: rand(700, 1000), peak: 0.26, attack: 0.004, pan });
+      playFilteredNoise(ctx, dest, { startTime: t + 0.07, duration: 0.1, filterType: "bandpass", freq: rand(1800, 2400), q: 2, peak: 0.08, attack: 0.01, pan });
+    },
+  },
+  // Something light landing: a rose, a fish, a glass.
+  "throw-soft": {
+    bus: "game",
+    variations: 2,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playCardSlide(ctx, dest, t, pan, false);
+      playChime(ctx, dest, t + 0.06, [rand(1100, 1250)], pan, 0.1);
+    },
+  },
+  // A clink, then frost crackling.
+  "throw-ice": {
+    bus: "game",
+    variations: 2,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: rand(2300, 2600), duration: 0.08, type: "sine", peak: 0.16, attack: 0.002, pan });
+      for (let i = 0; i < 5; i++) {
+        playFilteredNoise(ctx, dest, { startTime: t + 0.05 + i * rand(0.03, 0.05), duration: 0.02, filterType: "highpass", freq: rand(4000, 6500), peak: 0.07, attack: 0.001, pan });
+      }
+    },
   },
 };

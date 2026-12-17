@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { betPresets } from "@/lib/betPresets";
 import { formatChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ClientRoomView, PokerAction } from "@/lib/types";
@@ -12,7 +13,7 @@ import type { SoundEventName } from "@/audio/types";
 import { BetControls } from "./BetControls";
 import { TurnTimer } from "./TurnTimer";
 
-const ACTION_SOUND: Record<PokerAction, SoundEventName> = {
+export const ACTION_SOUND: Record<PokerAction, SoundEventName> = {
   fold: "fold",
   check: "check",
   call: "call",
@@ -47,6 +48,17 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   const callIsAllIn = Boolean(info && myPlayer) && info!.legalActions.includes("call") && info!.callAmount >= myPlayer!.chips;
   const raiseVerb = info?.legalActions.includes("bet") ? "Bet" : "Raise";
   const potTotal = room.players.reduce((s, p) => s + p.totalCommittedThisHand, 0);
+  // The server answers an action before it sends the turn on, so for one
+  // round trip the room still says it's this player's go. The turn that was
+  // answered is remembered and the bar stays gone for it: before, the
+  // buttons came back to life for that moment (and the raise panel shut
+  // onto them), so a quick second tap, easy on a phone, went off as a stray
+  // action the server then refused. A turn that really comes back to this
+  // player (someone raised) has a new bet to face and a new clock, so it is
+  // live again.
+  const turnId = `${room.hand.phase}|${room.hand.turnDeadline}|${room.hand.currentBetAmount}`;
+  const [spentTurn, setSpentTurn] = useState<string | null>(null);
+  const spent = spentTurn === turnId;
 
   const run = async (action: ActionRequest) => {
     setPending(true);
@@ -56,6 +68,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
       toast.error(res.error);
       return;
     }
+    setSpentTurn(turnId);
     setRaising(false);
     // Fired here (the moment we know the server accepted it) rather than
     // inferred from the next room broadcast — an action that completes a
@@ -74,7 +87,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   //  - not while the raise panel is open (it has its own buttons), and not
   //    from a key being held down.
   useEffect(() => {
-    if (!isMyTurn || !info || pending || raising) return;
+    if (!isMyTurn || !info || pending || raising || spent) return;
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
@@ -92,9 +105,9 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMyTurn, info, pending, canBetOrRaise, raising]);
+  }, [isMyTurn, info, pending, canBetOrRaise, raising, spent]);
 
-  if (!isMyTurn || !myPlayer || !info) return null;
+  if (!isMyTurn || !myPlayer || !info || spent) return null;
 
   // Own countdown, visible right above your controls on every screen size —
   // not just the small ring on other players' avatars or the desktop-only
@@ -113,13 +126,25 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   );
 
   if (raising && canBetOrRaise) {
+    const minAmount = info.minRaiseToAmount ?? room.settings.bigBlind;
+    const maxAmount = info.maxRaiseToAmount ?? myPlayer.chips;
+    const presets = betPresets({
+      phase: room.hand.phase,
+      bigBlind: room.settings.bigBlind,
+      smallBlind: room.settings.smallBlind,
+      pot: potTotal,
+      currentBet: room.hand.currentBetAmount,
+      myBet: myPlayer.currentBet,
+      min: minAmount,
+      max: maxAmount,
+    });
     return (
       <div className="raise-panel flex w-full max-w-md flex-col items-center gap-1.5">
         {timerBar}
         <BetControls
-          minAmount={info.minRaiseToAmount ?? room.settings.bigBlind}
-          maxAmount={info.maxRaiseToAmount ?? myPlayer.chips}
-          potTotal={potTotal}
+          minAmount={minAmount}
+          maxAmount={maxAmount}
+          presets={presets}
           actionLabel={raiseVerb}
           currentBetAmount={room.hand.currentBetAmount}
           playerChips={myPlayer.chips}

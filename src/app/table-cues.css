@@ -127,7 +127,7 @@
 .hand-stamp .impact { width: 137%; height: 230%; }
 /* The stamp lands where the pot is drawn: everything in the pot readout,
    including an "uncalled … returned" line, ducks out of its way. */
-.poker-table:has([data-cue=showdown]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) {
+.poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) {
   animation: clear-stamp 1.8s ease-out;
 }
 @keyframes clear-stamp {
@@ -142,8 +142,8 @@
   84% { transform: translateY(-6px) rotate(5deg); opacity: 1; }
   100% { transform: translateY(22px) rotate(-10deg) scale(.6); opacity: 0; }
 }
-.poker-table:has([data-cue=win]) .seat-winner .seat-creature svg { animation: perky .48s .72s ease-out; }
-.poker-table:has([data-cue=showdown]) .card-winning .card-art { animation: pip-jump .44s .36s ease-out; }
+.poker-table[data-cues~=win] .seat-winner .seat-creature svg { animation: perky .48s .72s ease-out; }
+.poker-table[data-cues~=showdown] .card-winning .card-art { animation: pip-jump .44s .36s ease-out; }
 .community-board .card-winning:nth-child(2n) .card-art { animation-delay: .45s !important; }
 @keyframes pip-jump {
   18% { transform: translateY(-44%) scale(1.15,.75); }
@@ -164,7 +164,7 @@
     animation: none !important; transition: none !important;
   }
   .poker-table .card-face-back-side { visibility: hidden; }
-  .poker-table:has([data-cue=showdown]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) { visibility: hidden; }
+  .poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) { visibility: hidden; }
   .poker-table :is(.muck,.pot-hit,.chip-volley,.impact) { display: none; }
   .poker-table .table-cue { animation: cue-life 1100ms linear !important; }
   .poker-table .held-cards .card-3d { translate: none; rotate: none; }

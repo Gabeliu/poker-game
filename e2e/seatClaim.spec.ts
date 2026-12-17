@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "./fixtures";
-import { approveLatestRequest, createRoom, joinRoom, requestBuyIn } from "./helpers";
+import { approveLatestRequest, createRoom, joinRoom, requestBuyIn, confirmRegularIfAsked } from "./helpers";
 
 /**
  * Getting a seat back from a browser that doesn't have its token — the same
@@ -13,6 +13,7 @@ async function arriveInAnotherBrowser(browser: Browser, roomId: string, name: st
   await page.goto(`/table/${roomId}`);
   await page.getByLabel("Your display name").fill(name);
   await page.getByTestId("table-join-submit").click();
+  await confirmRegularIfAsked(page);
   return page;
 }
 
@@ -95,6 +96,7 @@ test.describe("getting your seat back from another browser", () => {
 
     // Asking again, the host types their own reason this time.
     await stranger.getByTestId("table-join-submit").click();
+    await confirmRegularIfAsked(stranger);
     await stranger.getByTestId("seat-claim-request").click();
     await expect(card).toBeVisible({ timeout: 10_000 });
     await card.getByTestId("seat-claim-reject").click();
@@ -107,6 +109,7 @@ test.describe("getting your seat back from another browser", () => {
     // Turned down, they can still join the ordinary way under another name.
     await stranger.getByLabel("Your display name").fill("Dave");
     await stranger.getByTestId("table-join-submit").click();
+    await confirmRegularIfAsked(stranger);
     await expect(stranger.getByTestId("buyin-trigger")).toBeVisible({ timeout: 10_000 });
     await expect(stranger.getByTestId("seat-claim-rejected")).toHaveCount(0);
   });
@@ -123,6 +126,7 @@ test.describe("getting your seat back from another browser", () => {
 
     // Ask again, then close the tab: the host isn't left with a dead request.
     await asker.getByTestId("table-join-submit").click();
+    await confirmRegularIfAsked(asker);
     await asker.getByTestId("seat-claim-request").click();
     await expect(host.getByTestId("seat-claim-card")).toBeVisible({ timeout: 10_000 });
     await asker.context().close();

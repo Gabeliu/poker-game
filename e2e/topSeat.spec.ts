@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import { approveLatestRequest, createRoom, goAllIn, requestBuyIn } from "./helpers";
+import { approveLatestRequest, confirmRegularIfAsked, createRoom, goAllIn, requestBuyIn } from "./helpers";
 
 interface Box {
   l: number;
@@ -47,6 +47,7 @@ async function playRunItTwiceAcross(browser: import("@playwright/test").Browser,
   await guest.goto(`/table/${roomId}`);
   await guest.getByLabel("Your display name").fill("Guest");
   await guest.getByTestId("table-join-submit").click();
+  await confirmRegularIfAsked(guest);
   await expect(guest.getByTestId("buyin-trigger")).toBeVisible({ timeout: 10_000 });
   const openSeats = guest.locator('[data-testid="empty-seat"][data-seat-action="sit"]');
   await expect(openSeats.first()).toBeVisible();
@@ -75,7 +76,7 @@ async function shoveBoth(host: Page, guest: Page) {
   await goAllIn(other);
   await host.getByTestId("runit-twice").click();
   await guest.getByTestId("runit-twice").click();
-  await expect(host.getByTestId("hand-result-summary")).toBeVisible({ timeout: 30_000 });
+  await expect(host.getByTestId("hand-result-summary")).toBeVisible({ timeout: 45_000 });
   await host.waitForTimeout(700);
 }
 

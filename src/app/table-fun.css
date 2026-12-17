@@ -1,0 +1,523 @@
+/* ==========================================================================
+   The club: the game around the game (components/poker/club, lib/club.ts).
+   A dare ticket pinned to the wall, "Call it!" on the rail, things thrown
+   at avatars, and Rep. All of it stays out of the game's way: the ticket
+   sits in the wall's corner, throws and Rep stay inside an avatar's square,
+   and nothing here ever takes a click meant for the game.
+   ========================================================================== */
+
+/* ---------- The dare: a ticket pinned to the wall ---------- */
+.dare-ticket {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: clamp(190px, 30cqw, 310px);
+  padding: 6px 12px 7px 6px;
+  color: #0c1113;
+  background:
+    radial-gradient(circle, #0c111312 1px, transparent 1.3px) 0 0 / 6px 6px,
+    #fff5de;
+  border: 2px solid #000;
+  box-shadow: -5px 5px 0 var(--c, #ff493b);
+  rotate: -2.5deg;
+  pointer-events: none;
+  animation: dare-pin .55s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.dare-ticket::before {
+  /* the pin */
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c, #ff493b);
+  border: 2px solid #000;
+}
+.dare-head {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  background:
+    radial-gradient(circle, #0003 1px, transparent 1.3px) 0 0 / 5px 5px,
+    linear-gradient(160deg, var(--c) 0 40%, var(--d) 40%);
+  border: 2px solid #000;
+}
+.dare-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 2px dashed #0c111340;
+}
+.dare-kicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 800 9px/1.1 var(--font-geist-mono), monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #4a463d;
+}
+.dare-kicker b {
+  padding: 1px 4px;
+  color: #000;
+  background: var(--c);
+  border: 1.5px solid #000;
+  letter-spacing: 0;
+}
+.dare-text strong {
+  font: 900 italic 13px/1.1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.01em;
+}
+.dare-line {
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: #4a463d;
+}
+.dare-ticket.is-done {
+  background:
+    radial-gradient(circle, #0c111318 1px, transparent 1.3px) 0 0 / 6px 6px,
+    var(--c);
+}
+.dare-ticket.is-done .dare-line { font-weight: 800; color: #000; }
+@keyframes dare-pin {
+  from { opacity: 0; transform: translateY(-24px) rotate(-14deg); }
+  to { opacity: 1; transform: none; }
+}
+/* Where on the wall it goes is measured (DareTicket tries each spot, full
+   size, then compact, then just the face, and takes the first that covers
+   nothing): a full table on a small screen leaves only some corners free. */
+.dare-ticket[data-spot="tl"] { left: 14px; top: 14px; }
+.dare-ticket[data-spot="top"] { left: 0; right: 0; top: 10px; width: fit-content; max-width: min(340px, calc(100% - 96px)); margin-inline: auto; }
+.dare-ticket[data-spot="bl"] { left: 14px; top: auto; bottom: 14px; }
+.dare-ticket[data-spot="br"] { left: auto; right: 14px; top: auto; bottom: 14px; }
+.dare-ticket[data-fit="hidden"] { display: none; }
+.dare-ticket[data-fit="compact"] { max-width: min(210px, 46cqw); gap: 6px; padding: 3px 8px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
+.dare-ticket[data-fit="compact"]::before { display: none; }
+.dare-ticket[data-fit="compact"] .dare-head { width: 28px; height: 28px; }
+.dare-ticket[data-fit="compact"] .dare-text { padding-left: 6px; }
+.dare-ticket[data-fit="compact"] .dare-text strong {
+  font-size: 11px;
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.dare-ticket[data-fit="compact"] .dare-line { display: none; }
+/* Last resort: the Regular's face and the prize. */
+.dare-mini { display: none; }
+.dare-ticket[data-fit="mini"] { padding: 3px; gap: 0; box-shadow: -3px 3px 0 var(--c, #ff493b); }
+.dare-ticket[data-fit="mini"]::before, .dare-ticket[data-fit="mini"] .dare-text { display: none; }
+.dare-ticket[data-fit="mini"] .dare-head { width: 30px; height: 30px; }
+.dare-ticket[data-fit="mini"] .dare-mini {
+  display: block;
+  position: absolute;
+  right: -8px;
+  bottom: -7px;
+  padding: 1px 3px;
+  font: 800 8px/1.2 var(--font-geist-mono), monospace;
+  color: #000;
+  background: var(--c);
+  border: 1.5px solid #000;
+}
+@media (max-width: 767px) {
+  .dare-line { display: none; }
+  .dare-head { width: 32px; height: 32px; }
+  .dare-text strong { font-size: 12px; }
+}
+
+/* ---------- Things on avatars: throws, Rep ---------- */
+.avatar-fx {
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.self-avatar .avatar-fx { rotate: -5deg; }
+.avatar-fx > span { position: absolute; inset: 0; }
+.avatar-fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.throw-land > * { position: absolute; animation: 1.9s .3s both; }
+.throw-land .throw-obj { inset: 10%; animation-name: throw-drop; animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
+@keyframes throw-drop {
+  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
+  8% { opacity: 1; }
+  24% { transform: translate(0, 0) rotate(0) scale(1.12); }
+  30% { transform: translate(0, 5%) scale(1.06, .92); }
+  36%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(14%); }
+}
+/* A tomato bursts on impact into the splat. */
+.throw-tomato .throw-obj { animation-name: throw-burst; }
+@keyframes throw-burst {
+  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
+  8% { opacity: 1; }
+  24% { opacity: 1; transform: scale(1.1); }
+  25%, 100% { opacity: 0; transform: scale(1.3); }
+}
+/* Where each lands, so the face underneath still shows: the tomato on the
+   forehead, a rose or a drink in the corner, a fish along the bottom. */
+.throw-splat { inset: -18% 24% 30% -18%; animation-name: throw-splat; animation-timing-function: ease-out; }
+.throw-tomato .throw-obj { inset: -4% 30% 34% -4%; }
+.throw-rose .throw-obj, .throw-drink .throw-obj, .throw-ice .throw-obj { inset: 34% -6% -6% 36%; }
+.throw-fish .throw-obj { inset: 44% -4% -14% -4%; }
+@keyframes throw-splat {
+  0%, 23% { opacity: 0; transform: scale(.2) rotate(-20deg); }
+  27% { opacity: 1; transform: scale(1.16); }
+  32% { transform: scale(1); }
+  74% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(20%) scaleY(1.15); }
+}
+/* Ice frosts the picture over. */
+.throw-frost {
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 26% 30%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 72% 64%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 60% 22%, #fff 0 1px, transparent 1.5px),
+    linear-gradient(160deg, #effcffe6, #9fe6f7b3);
+  box-shadow: inset 0 0 0 2px #fff;
+  animation-name: throw-frost;
+}
+@keyframes throw-frost {
+  0%, 22% { opacity: 0; }
+  30%, 78% { opacity: .9; }
+  100% { opacity: 0; }
+}
+/* The Regular under it pulls a face for as long as it's there. */
+.throw-face {
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle, rgb(0 0 0 / .22) 1px, transparent 1.3px) 0 0 / 5px 5px,
+    linear-gradient(160deg, var(--c) 0 38%, var(--d) 38%);
+  animation-name: throw-face;
+}
+.throw-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@keyframes throw-face {
+  0%, 23% { opacity: 0; }
+  26%, 84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* A rose drifts down and settles. */
+.throw-rose .throw-obj { animation-name: throw-drift; animation-timing-function: ease-out; }
+@keyframes throw-drift {
+  0% { opacity: 0; transform: translate(30%, -130%) rotate(40deg) scale(.7); }
+  10% { opacity: 1; }
+  34% { transform: translate(0, 6%) rotate(-12deg); }
+  50% { transform: rotate(8deg); }
+  64% { transform: rotate(-4deg); }
+  80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(10%); }
+}
+/* A fish lands and flaps. */
+.throw-fish .throw-obj { animation-name: throw-flop; }
+@keyframes throw-flop {
+  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
+  8% { opacity: 1; }
+  24% { transform: none; }
+  32% { transform: translateY(-14%) rotate(14deg); }
+  40% { transform: rotate(-10deg); }
+  48% { transform: translateY(-8%) rotate(8deg); }
+  56%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+/* A drink slides in along the bar. */
+.throw-drink .throw-obj { animation-name: throw-slide; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+@keyframes throw-slide {
+  0% { opacity: 0; transform: translateX(-120%) rotate(-8deg); }
+  12% { opacity: 1; }
+  30% { transform: translateX(6%) rotate(4deg); }
+  38%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+/* Leaving the thrower's hand: up and away over the top of their picture. */
+.throw-launch { inset: 14% !important; animation: throw-launch .55s ease-in both; }
+@keyframes throw-launch {
+  0% { opacity: 0; transform: translateY(40%) scale(.4); }
+  25% { opacity: 1; transform: translateY(10%) scale(1); }
+  100% { opacity: 1; transform: translate(30%, -150%) rotate(40deg) scale(.8); }
+}
+
+/* Rep, just earned: a sticker that slaps on and peels away. */
+.rep-pop {
+  inset: auto !important;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  translate: -50% -50%;
+  padding: 2px 4px 1px;
+  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
+  color: #000;
+  background: #c4f450;
+  border: 2px solid #000;
+  animation: rep-pop 2.2s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.rep-pop.is-dare { color: #fff5de; background: #ff493b; }
+@keyframes rep-pop {
+  0% { opacity: 0; transform: scale(.3) rotate(-14deg); }
+  14% { opacity: 1; transform: scale(1.18) rotate(4deg); }
+  24% { transform: scale(1) rotate(-4deg); }
+  80% { opacity: 1; transform: rotate(-4deg); }
+  100% { opacity: 0; transform: translateY(-50%) rotate(-4deg); }
+}
+/* The night's Rep, in the corner of the picture. */
+.seat-rep {
+  right: -3px;
+  bottom: -3px;
+  z-index: 4;
+  padding: 0 3px;
+  font: 800 8px/11px var(--font-geist-mono), monospace;
+  color: #000;
+  background: #c4f450;
+  border: 1.5px solid #000;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* Tap someone's picture to throw something. */
+.throw-trigger {
+  inset: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  transition: box-shadow .15s;
+}
+.throw-trigger:hover,
+.throw-trigger:focus-visible,
+.throw-trigger[data-state="open"] { outline: none; box-shadow: 0 0 0 2px #c4f450, 0 0 12px #c4f45066; }
+/* The menu is portalled out of the room, so its colours are spelled out. */
+.throw-menu.throw-menu {
+  width: auto;
+  padding: 8px;
+  color: #fff5de;
+  background: #0c1113;
+  border: 2px solid #fff5de;
+  border-radius: 4px;
+  box-shadow: -5px 5px 0 #000;
+}
+.throw-menu-title {
+  margin: 0 2px 6px;
+  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.throw-menu-items { display: flex; gap: 4px; }
+.throw-menu-items button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 52px;
+  padding: 6px 2px 4px;
+  font: 700 10px/1 var(--font-geist-sans), sans-serif;
+  color: #b8b3a2;
+  background: #151c1f;
+  border: 1.5px solid #ffffff1f;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.throw-menu-items button:hover,
+.throw-menu-items button:focus-visible { outline: none; color: #fff5de; background: #1f2a2d; border-color: #c4f450; }
+.throw-menu-items svg { width: 30px; height: 30px; transition: transform .15s; }
+.throw-menu-items button:hover svg { transform: rotate(-10deg) scale(1.12); }
+
+/* ---------- Call it! (the rail, in the dock) ---------- */
+.rail-calls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  max-width: 100%;
+  padding: 5px 10px;
+  background: #0c1113;
+  border: 2px solid #fff5de26;
+  border-radius: 4px;
+}
+.rail-host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 900 italic 13px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  color: #fff5de;
+}
+.rail-host img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  background: linear-gradient(160deg, #a27bff 0 40%, #2a1950 40%);
+  border: 2px solid #000;
+  box-shadow: 0 0 0 1.5px #a27bff;
+  rotate: -6deg;
+}
+.rail-group { display: flex; align-items: center; gap: 5px; }
+.rail-q {
+  margin-right: 1px;
+  font: 700 10px/1 var(--font-geist-mono), monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #b8b3a2;
+}
+.rail-chip,
+.rail-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  border: 2px solid #000;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s, opacity .12s;
+}
+.rail-chip {
+  padding: 0 10px;
+  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  transform: skewX(-9deg);
+  box-shadow: -3px 3px 0 #000;
+}
+.rail-chip.is-red { color: #fff5de; background: #ff493b; }
+.rail-chip.is-black { color: #0c1113; background: #fff5de; }
+.rail-chip:not(:disabled):hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; }
+.rail-pick {
+  max-width: 120px;
+  padding: 0 8px 0 2px;
+  font: 800 11px/1 var(--font-geist-sans), sans-serif;
+  color: #fff5de;
+  background: #1f2a2d;
+}
+.rail-pick > div:first-child { width: 22px !important; height: 22px !important; flex: none; }
+.rail-pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-pick:not(:disabled):hover { border-color: #c4f450; }
+.rail-chip small,
+.rail-pick small {
+  min-width: 15px;
+  padding: 0 3px;
+  font: 800 9px/14px var(--font-geist-mono), monospace;
+  font-style: normal;
+  text-align: center;
+  color: inherit;
+  background: #0005;
+  border-radius: 7px;
+}
+.rail-chip:disabled,
+.rail-pick:disabled { cursor: default; opacity: .4; }
+.rail-chip[aria-pressed="true"],
+.rail-pick[aria-pressed="true"] { opacity: 1; outline: 2px solid #c4f450; outline-offset: 2px; }
+.rail-pick[aria-pressed="true"] { color: #000; background: #c4f450; }
+.rail-prize { font: 800 10px/1 var(--font-geist-mono), monospace; color: #c4f450; }
+.rail-score { min-width: 40px; font: 900 12px/1 var(--font-geist-mono), monospace; color: #c4f450; text-align: center; }
+.rail-score small { font-weight: 700; color: #b8b3a2; }
+.rail-won {
+  display: inline-block;
+  padding: 4px 7px 3px;
+  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  color: #000;
+  background: #c4f450;
+  border: 2px solid #000;
+  transform: skewX(-9deg);
+  animation: rail-won .5s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+@keyframes rail-won {
+  from { opacity: 0; transform: skewX(-9deg) scale(.4) rotate(-10deg); }
+  to { opacity: 1; transform: skewX(-9deg); }
+}
+@media (max-width: 639px) {
+  .rail-calls { gap: 4px 8px; padding: 4px 6px; }
+  .rail-host { font-size: 11px; }
+  .rail-host img { width: 24px; height: 24px; }
+  .rail-prize { display: none; }
+  .rail-chip, .rail-pick { height: 26px; }
+  .rail-pick { max-width: 92px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .rail-calls { gap: 3px 8px; padding: 2px 6px; }
+  .rail-host img { width: 22px; height: 22px; }
+  .rail-host span, .rail-prize { display: none; }
+  .rail-chip, .rail-pick { height: 24px; }
+}
+
+/* ---------- Show your cards (an uncontested winner) ---------- */
+.show-cards-button {
+  height: 34px;
+  padding: 0 14px;
+  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  color: #0c1113;
+  background: #fff5de;
+  border: 2px solid #000;
+  box-shadow: -3px 3px 0 #000;
+  transform: skewX(-9deg);
+  cursor: pointer;
+}
+.show-cards-button:hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; }
+.show-cards-button.is-dare { background: #c4f450; animation: show-nudge 1.6s ease-in-out infinite; }
+@keyframes show-nudge {
+  0%, 70%, 100% { transform: skewX(-9deg); }
+  78% { transform: skewX(-9deg) rotate(-3deg) scale(1.05); }
+  86% { transform: skewX(-9deg) rotate(2deg) scale(1.05); }
+}
+
+/* ---------- Rabbit hunt ---------- */
+.club-after-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.club-after-hand:empty { display: none; }
+.rabbit-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font: 800 italic 11px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  color: #fff5de;
+  background: #1f2a2d;
+  border: 2px solid #fff5de40;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: border-color .12s, background-color .12s;
+}
+.rabbit-button:hover { background: #283538; border-color: #ff7fb8; }
+/* The board that would have come: ghosts, so nobody mistakes it for the hand. */
+.community-board .rabbit-card { opacity: .78; filter: saturate(.55) brightness(.92); outline: 2px dashed #ff7fb8; outline-offset: 2px; }
+
+/* ---------- Tonight's Rep (the side panel) ---------- */
+.club-board-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--text-primary);
+  border-radius: 6px;
+}
+.club-board-row.is-me { background: #c4f45014; box-shadow: inset 0 0 0 1px #c4f45040; }
+.club-board-rank { width: 14px; font: 800 10px/1 var(--font-geist-mono), monospace; color: var(--text-secondary); text-align: center; }
+.club-board-title { font-size: 10px; white-space: nowrap; color: var(--text-secondary); }
+.club-board-rep { min-width: 28px; font: 800 11px/1 var(--font-geist-mono), monospace; text-align: right; color: #c4f450; }
+.club-board-help { padding: 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dare-ticket, .rail-won, .show-cards-button.is-dare { animation: none; }
+  .throw-launch { display: none; }
+  .throw-land > *, .rep-pop { animation-name: club-fade !important; animation-timing-function: linear !important; }
+  .throw-tomato .throw-obj { display: none; }
+}
+@keyframes club-fade {
+  0% { opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}

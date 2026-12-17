@@ -1,0 +1,305 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Card, Player, RoomState } from "@/lib/types";
+import { DARES, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
+import { Deck } from "@/server/engine/deck";
+import { startHand, submitAction } from "@/server/engine/handEngine";
+import { canRabbitHunt, clubOf, makeCall, rabbitHunt, settleClub, showCards, throwAt } from "@/server/services/clubService";
+
+function card(spec: string): Card {
+  const suitMap: Record<string, Card["suit"]> = { c: "clubs", d: "diamonds", h: "hearts", s: "spades" };
+  return { rank: spec.slice(0, -1) as Card["rank"], suit: suitMap[spec.slice(-1)] };
+}
+const cards = (...specs: string[]) => specs.map(card);
+
+function makePlayer(id: string, seat: number | null, chips = 1000, opts: Partial<Player> = {}): Player {
+  return {
+    id, displayName: id, isHost: seat === 0, connectionStatus: "connected", chips, seat: seat as Player["seat"],
+    hasBoughtIn: true, sittingOut: false, handStatus: "waiting", currentBet: 0, totalCommittedThisHand: 0,
+    hasActedThisStreet: false, holeCards: [], holeCardsRevealed: false, handHistory: [], ...opts,
+  };
+}
+
+function makeRoom(players: Player[]): RoomState {
+  return {
+    id: "CLUB01", createdAt: Date.now(), hostPlayerId: players[0].id,
+    settings: {
+      roomName: "Test", smallBlind: 5, bigBlind: 10, minBuyIn: null, maxBuyIn: null, allowAdditionalBuyIns: true,
+      allowJoinDuringHand: true, turnTimeLimitSeconds: 30, runItTwiceEnabled: true,
+    },
+    status: "lobby", players, buyInRequests: [], ledger: [], chatMessages: [],
+    hand: {
+      phase: "waiting", handNumber: 0, dealerSeat: 0, smallBlindSeat: null, bigBlindSeat: null, communityCards: [],
+      pots: [], currentBetAmount: 0, minRaiseAmount: 0, activePlayerId: null, turnDeadline: null, lastAggressorId: null,
+      result: null,
+    },
+  };
+}
+
+/** Three players, dealer a, so a acts first preflop. Seat order deals
+ * a, b, c two cards each, then burn + flop, burn + turn, burn + river. */
+function threeHanded(hole: [string, string, string, string, string, string], board: string[]) {
+  const [b1, f1, f2, f3, b2, t, b3, r] = ["2s", ...board.slice(0, 3), "3s", board[3], "4s", board[4]];
+  const deck = Deck.fromOrderedDraws(cards(...hole, b1, f1, f2, f3, b2, t, b3, r, "5s", "6s", "7s", "8s"));
+  const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1), makePlayer("c", 2)]);
+  startHand(room, deck);
+  settleClub(room);
+  return { room, deck };
+}
+
+const act = (room: RoomState, deck: Deck, id: string, action: "fold" | "call" | "check") => {
+  expect(room.hand.activePlayerId).toBe(id);
+  expect(submitAction(room, deck, id, { action }).ok).toBe(true);
+  settleClub(room);
+};
+
+function forceDare(room: RoomState, id: DareId) {
+  clubOf(room).dare = { id, handNumber: room.hand.handNumber, doneBy: [] };
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe("dares", () => {
+  it("sets one dare per hand, never the same one twice running", () => {
+    const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1)]);
+    let previous: string | undefined;
+    for (let i = 0; i < 12; i++) {
+      startHand(room, new Deck());
+      settleClub(room);
+      const dare = clubOf(room).dare!;
+      expect(dare.handNumber).toBe(room.hand.handNumber);
+      expect(DARES.some((d) => d.id === dare.id)).toBe(true);
+      expect(dare.id).not.toBe(previous);
+      previous = dare.id;
+      settleClub(room);
+      expect(clubOf(room).dare!.id).toBe(previous);
+      while (room.hand.phase !== "hand-complete") submitAction(room, new Deck(), room.hand.activePlayerId!, { action: "fold" });
+      settleClub(room);
+    }
+  });
+
+  it("a hole-card dare won uncontested counts only once the winner shows, and never touches chips", () => {
+    // a: 7-2, b and c fold to a's raise... a is first to act, so b and c fold after a calls.
+    const { room, deck } = threeHanded(["7h", "2c", "Ks", "Qs", "9d", "8d"], ["3h", "4h", "5c", "Jd", "Th"]);
+    forceDare(room, "seven-deuce");
+    act(room, deck, "a", "call");
+    act(room, deck, "b", "fold");
+    act(room, deck, "c", "fold");
+    expect(room.hand.phase).toBe("hand-complete");
+    const chips = room.players.map((p) => p.chips);
+    expect(clubOf(room).rep.a ?? 0).toBe(0);
+    expect(clubOf(room).dare!.doneBy).toEqual([]);
+
+    expect(() => showCards(room, "b")).toThrow();
+    showCards(room, "a");
+    expect(room.players[0].holeCardsRevealed).toBe(true);
+    expect(clubOf(room).rep.a).toBe(5);
+    expect(clubOf(room).dare!.doneBy).toEqual(["a"]);
+    expect(room.chatMessages.at(-1)?.text).toMatch(/a did the dare/);
+    // Showing again, or settling again, gives nothing more.
+    showCards(room, "a");
+    settleClub(room);
+    expect(clubOf(room).rep.a).toBe(5);
+    expect(room.players.map((p) => p.chips)).toEqual(chips);
+  });
+
+  it("showing cards that don't fit the dare gives nothing", () => {
+    const { room, deck } = threeHanded(["Kh", "2c", "Ks", "Qs", "9d", "8d"], ["3h", "4h", "5c", "Jd", "Th"]);
+    forceDare(room, "seven-deuce");
+    act(room, deck, "a", "call");
+    act(room, deck, "b", "fold");
+    act(room, deck, "c", "fold");
+    showCards(room, "a");
+    expect(clubOf(room).rep.a ?? 0).toBe(0);
+  });
+
+  it("taking the pot before the flop does the steal dare", () => {
+    const { room, deck } = threeHanded(["Kh", "2c", "Ks", "Qs", "9d", "8d"], ["3h", "4h", "5c", "Jd", "Th"]);
+    forceDare(room, "steal");
+    act(room, deck, "a", "call");
+    act(room, deck, "b", "fold");
+    act(room, deck, "c", "fold");
+    expect(clubOf(room).rep.a).toBe(DARES.find((d) => d.id === "steal")!.rep);
+  });
+
+  it("a flush at showdown does Monarch's dare; the loser's flush doesn't", () => {
+    // a: two hearts (flush), b: two spades (no flush), c folds.
+    const { room, deck } = threeHanded(["Ah", "Kh", "As", "Ks", "9d", "8c"], ["2h", "5h", "9h", "Jd", "3c"]);
+    forceDare(room, "flush-plus");
+    act(room, deck, "a", "call");
+    act(room, deck, "b", "call");
+    act(room, deck, "c", "fold");
+    for (const street of ["flop", "turn", "river"]) {
+      expect(room.hand.phase).toBe(street);
+      act(room, deck, "b", "check");
+      act(room, deck, "a", "check");
+    }
+    expect(room.hand.phase).toBe("hand-complete");
+    expect(clubOf(room).dare!.doneBy).toEqual(["a"]);
+    expect(clubOf(room).rep.a).toBe(3);
+    expect(clubOf(room).rep.b ?? 0).toBe(0);
+  });
+});
+
+describe("calls from the rail", () => {
+  // a acts first preflop and folds, so a is on the rail; b and c play on.
+  // After the flop b acts first, then c.
+  const HOLE: [string, string, string, string, string, string] = ["9d", "8c", "Ah", "Ad", "Ks", "Qs"];
+
+  it("only someone not playing the hand can call, once a street, and only on what's possible", () => {
+    const { room, deck } = threeHanded(HOLE, ["2h", "5h", "9c", "Jd", "3c"]);
+    expect(() => makeCall(room, "b", "color", "red")).toThrow(/playing this hand/);
+    act(room, deck, "a", "fold");
+    expect(() => makeCall(room, "a", "color", "green")).toThrow();
+    makeCall(room, "a", "color", "red");
+    expect(() => makeCall(room, "a", "color", "black")).toThrow(/already/);
+    expect(() => makeCall(room, "a", "winner", "a")).toThrow(/still in/);
+    makeCall(room, "a", "winner", "b");
+    expect(() => makeCall(room, "a", "winner", "c")).toThrow(/already/);
+  });
+
+  it("settles the flop by its majority colour, the turn and river by their card, and the pot at the end", () => {
+    // Flop 2h 5h 9c: red. Turn Jd: red. River 3c: black. b wins with aces.
+    const { room, deck } = threeHanded(HOLE, ["2h", "5h", "9c", "Jd", "3c"]);
+    act(room, deck, "a", "fold");
+    makeCall(room, "a", "color", "red");
+    makeCall(room, "a", "winner", "b");
+    settleClub(room);
+    expect(clubOf(room).calls).toHaveLength(2);
+
+    act(room, deck, "b", "call");
+    act(room, deck, "c", "check");
+    expect(room.hand.phase).toBe("flop");
+    expect(clubOf(room).rep.a).toBe(1);
+    makeCall(room, "a", "color", "red");
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    expect(clubOf(room).rep.a).toBe(2);
+    makeCall(room, "a", "color", "red");
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    expect(clubOf(room).rep.a).toBe(2);
+    expect(clubOf(room).streak.a).toBe(0);
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    expect(room.hand.phase).toBe("hand-complete");
+    // The pot call was right: +2, and a new streak of one.
+    expect(clubOf(room).rep.a).toBe(4);
+    expect(clubOf(room).streak.a).toBe(1);
+    expect(clubOf(room).calls).toEqual([]);
+    expect(clubOf(room).awards.filter((w) => w.playerId === "a").map((w) => w.amount)).toEqual([1, 1, 2]);
+  });
+
+  it("three right in a row earns the streak bonus", () => {
+    const { room, deck } = threeHanded(HOLE, ["2h", "5h", "9c", "Jd", "3h"]);
+    act(room, deck, "a", "fold");
+    makeCall(room, "a", "color", "red");
+    act(room, deck, "b", "call");
+    act(room, deck, "c", "check");
+    makeCall(room, "a", "color", "red");
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    makeCall(room, "a", "color", "red");
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    expect(clubOf(room).streak.a).toBe(3);
+    expect(clubOf(room).rep.a).toBe(3 + 2);
+    expect(clubOf(room).awards.map((w) => w.reason)).toContain("On a roll");
+  });
+
+  it("a call on a street that never comes is void, not wrong", () => {
+    const { room, deck } = threeHanded(HOLE, ["2h", "5h", "9c", "Jd", "3c"]);
+    act(room, deck, "a", "fold");
+    clubOf(room).streak.a = 2;
+    makeCall(room, "a", "color", "black");
+    act(room, deck, "b", "fold");
+    expect(room.hand.phase).toBe("hand-complete");
+    expect(clubOf(room).calls).toEqual([]);
+    expect(clubOf(room).streak.a).toBe(2);
+    expect(clubOf(room).rep.a ?? 0).toBe(0);
+  });
+
+  it("pot calls close once the cards are face up for a runout", () => {
+    const { room, deck } = threeHanded(HOLE, ["2h", "5h", "9c", "Jd", "3c"]);
+    act(room, deck, "a", "fold");
+    room.hand.runout = { runs: 1, streetsRemaining: 3, nextRevealAt: null };
+    expect(() => makeCall(room, "a", "winner", "b")).toThrow(/closed/);
+    makeCall(room, "a", "color", "red");
+  });
+});
+
+describe("rabbit hunt", () => {
+  it("shows the board that would have come, burns and all, once, only after the hand", () => {
+    const { room, deck } = threeHanded(["Ah", "Ad", "Ks", "Qs", "9d", "8c"], ["2h", "5h", "9c", "Jd", "3c"]);
+    expect(() => rabbitHunt(room, "a", deck)).toThrow(/Nothing to hunt/);
+    act(room, deck, "a", "fold");
+    act(room, deck, "b", "fold");
+    expect(room.hand.phase).toBe("hand-complete");
+    expect(canRabbitHunt(room)).toBe(true);
+    const left = deck.remaining();
+    rabbitHunt(room, "a", deck);
+    expect(clubOf(room).rabbit).toEqual({ handNumber: room.hand.handNumber, cards: cards("2h", "5h", "9c", "Jd", "3c"), by: "a" });
+    // Nothing was taken from the deck, and nothing about the hand changed.
+    expect(deck.remaining()).toBe(left);
+    expect(room.hand.communityCards).toEqual([]);
+    expect(canRabbitHunt(room)).toBe(false);
+    expect(() => rabbitHunt(room, "b", deck)).toThrow();
+  });
+
+  it("from the turn, only the river is left to hunt", () => {
+    const { room, deck } = threeHanded(["9d", "8c", "Ah", "Ad", "Ks", "Qs"], ["2h", "5h", "9c", "Jd", "3c"]);
+    act(room, deck, "a", "fold");
+    act(room, deck, "b", "call");
+    act(room, deck, "c", "check");
+    act(room, deck, "b", "check");
+    act(room, deck, "c", "check");
+    expect(room.hand.phase).toBe("turn");
+    expect(submitAction(room, deck, "b", { action: "bet", amount: 20 }).ok).toBe(true);
+    act(room, deck, "c", "fold");
+    expect(room.hand.phase).toBe("hand-complete");
+    rabbitHunt(room, "a", deck);
+    expect(clubOf(room).rabbit!.cards).toEqual(cards("3c"));
+  });
+});
+
+describe("throws", () => {
+  it("only real items, at someone else who's seated, and not too fast", () => {
+    vi.useFakeTimers();
+    const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1), makePlayer("rail", null)]);
+    expect(() => throwAt(room, "a", "b", "brick")).toThrow();
+    expect(() => throwAt(room, "a", "a", "rose")).toThrow(/yourself/);
+    expect(() => throwAt(room, "a", "rail", "rose")).toThrow(/not at the table/);
+    throwAt(room, "rail", "a", "tomato");
+    throwAt(room, "a", "b", "rose");
+    expect(() => throwAt(room, "a", "b", "rose")).toThrow(/one at a time/);
+    vi.advanceTimersByTime(1300);
+    throwAt(room, "a", "b", "ice");
+    expect(clubOf(room).throws.map((t) => [t.from, t.to, t.item])).toEqual([["rail", "a", "tomato"], ["a", "b", "rose"], ["a", "b", "ice"]]);
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(1300);
+      throwAt(room, "a", "b", "fish");
+    }
+    vi.advanceTimersByTime(1300);
+    expect(() => throwAt(room, "a", "b", "fish")).toThrow(/few seconds/);
+  });
+});
+
+describe("club helpers", () => {
+  it("knows which hole cards fit which dare", () => {
+    expect(holeCardDareMet("seven-deuce", cards("2d", "7c"))).toBe(true);
+    expect(holeCardDareMet("seven-deuce", cards("7d", "7c"))).toBe(false);
+    expect(holeCardDareMet("pocket-pair", cards("7d", "7c"))).toBe(true);
+    expect(holeCardDareMet("suited", cards("7d", "Kd"))).toBe(true);
+    expect(holeCardDareMet("picture-cards", cards("Jd", "Kc"))).toBe(true);
+    expect(holeCardDareMet("picture-cards", cards("Ad", "Kc"))).toBe(false);
+    expect(holeCardDareMet("low-cards", cards("9d", "2c"))).toBe(true);
+    expect(holeCardDareMet("low-cards", cards("10d", "2c"))).toBe(false);
+    expect(holeCardDareMet("steal", cards("9d", "2c"))).toBe(false);
+  });
+
+  it("titles the night's Rep", () => {
+    expect(repTitle(0)).toBe("New face");
+    expect(repTitle(4)).toBe("Regular");
+    expect(repTitle(12)).toBe("Card sharp");
+    expect(repTitle(40)).toBe("Club royalty");
+  });
+});

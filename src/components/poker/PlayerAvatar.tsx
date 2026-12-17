@@ -1,6 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { SafeImg } from "./SafeImg";
 import { cn } from "@/lib/utils";
+import { characterById, type CharacterId } from "@/lib/characters";
 
 const GRADIENTS = [
   "from-[oklch(0.6_0.16_25)] to-[oklch(0.45_0.14_10)]",
@@ -42,10 +45,30 @@ interface PlayerAvatarProps {
   dimmed?: boolean;
   illustrated?: boolean;
   className?: string;
+  /** The Regular this player plays as: their head replaces the generic
+   * creature. Only for characters with finished art. */
+  character?: CharacterId | null;
+  /** Taken from the hand's public result only — never from anything private. */
+  expression?: "neutral" | "win" | "lose";
 }
 
-export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className }: PlayerAvatarProps) {
+export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className, character, expression = "neutral" }: PlayerAvatarProps) {
   const seed = avatarSeed(name);
+  const regular = characterById(character);
+  if (regular?.ready) {
+    const file = expression === "neutral" ? "head" : `head-${expression}`;
+    return (
+      <div
+        className={cn(SIZE_CLASSES[size], "seat-character", dimmed && "opacity-50 grayscale", className)}
+        data-character={regular.id}
+        data-expression={expression}
+        style={{ "--c": regular.color, "--d": regular.deep } as CSSProperties}
+        aria-hidden
+      >
+        <SafeImg key={file} src={`/characters/${regular.id}/${file}.svg`} />
+      </div>
+    );
+  }
   if (illustrated) {
     const colors = ["#ff9079", "#9cbeff", "#81e3c1", "#ffbf76", "#f0a3d6", "#b7abff"];
     const ears = [

@@ -1,5 +1,6 @@
 import type { ClientRoomView, Player, PublicPlayer, RoomSettings, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
+import { characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
 import { MAX_BIG_BLIND, MAX_SMALL_BLIND, validateBlinds } from "@/lib/blinds";
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
 import { roomStore } from "./roomStore";
@@ -7,7 +8,7 @@ import { generatePlayerId, generatePlayerToken, generateRoomId } from "@/server/
 
 export class RoomServiceError extends Error {
   /** Machine-readable kind, for the few errors a client reacts to specifically. */
-  constructor(message: string, readonly code?: "name-taken") {
+  constructor(message: string, readonly code?: "name-taken" | "character-taken") {
     super(message);
   }
 }
@@ -22,6 +23,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   allowJoinDuringHand: true,
   turnTimeLimitSeconds: 30,
   runItTwiceEnabled: true,
+  autoDeal: false,
 };
 
 function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
@@ -62,6 +64,7 @@ function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
     allowJoinDuringHand: Boolean(merged.allowJoinDuringHand),
     turnTimeLimitSeconds: Math.floor(turnSeconds),
     runItTwiceEnabled: Boolean(merged.runItTwiceEnabled),
+    autoDeal: Boolean(merged.autoDeal),
   };
 }
 
@@ -98,6 +101,7 @@ function makePlayer(id: string, displayName: string, seat: SeatNumber | null, is
     holeCards: [],
     holeCardsRevealed: false,
     handHistory: [],
+    character: null,
   };
 }
 
@@ -209,6 +213,49 @@ export function takeSeat(room: RoomState, playerId: string, seat: SeatNumber): v
   player.seat = seat;
 }
 
+/** Whoever else at this table has this Regular: as their look, or as a
+ * pick waiting for the next deal (they still wear the old one until then,
+ * so both are theirs). One Regular per player at a table. */
+export function characterHolder(room: RoomState, character: CharacterId, playerId?: string): Player | undefined {
+  return room.players.find((p) => p.id !== playerId && (p.character === character || p.pendingCharacter === character));
+}
+
+/** Every Regular someone at this table has, for a picker that opens before
+ * its player has joined. Just which ones: who holds them is for the table. */
+export function takenCharacters(room: RoomState): CharacterId[] {
+  const taken = new Set<CharacterId>();
+  for (const p of room.players) {
+    if (p.character) taken.add(p.character);
+    if (p.pendingCharacter) taken.add(p.pendingCharacter);
+  }
+  return [...taken];
+}
+
+/** Sets the Regular a player appears as. Cosmetic only — nothing in the hand
+ * engine reads it. A player who is dealt into the hand that's running keeps
+ * their current look until the next deal (startHand applies the pending
+ * pick); anyone else changes straight away. Passing null clears it. Each
+ * Regular plays for one player at a table: one someone else has is refused. */
+export function setPlayerCharacter(room: RoomState, playerId: string, character: unknown): void {
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player) throw new RoomServiceError("You're not in this room.");
+  if (character !== null && !isPlayableCharacter(character)) {
+    throw new RoomServiceError("That character isn't available.");
+  }
+  if (character !== null && characterHolder(room, character, playerId)) {
+    throw new RoomServiceError(`${characterById(character)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");
+  }
+  const dealtIn =
+    room.status === "in-hand" &&
+    (player.handStatus === "active" || player.handStatus === "all-in" || player.handStatus === "folded");
+  if (dealtIn) {
+    player.pendingCharacter = character === (player.character ?? null) ? undefined : character;
+  } else {
+    player.character = character;
+    player.pendingCharacter = undefined;
+  }
+}
+
 export function getRoomOrThrow(roomId: string): RoomState {
   const room = roomStore.get(roomId);
   if (!room) throw new RoomServiceError("Room not found.");
@@ -223,9 +270,11 @@ export function assertHost(room: RoomState, playerId: string): void {
 
 export function toPublicPlayer(player: Player, revealTo: "self" | "everyone" | "none"): PublicPlayer {
   const shouldRevealCards = revealTo === "everyone" || revealTo === "self" || player.holeCardsRevealed;
-  const { holeCards, handHistory: _handHistory, ...rest } = player;
+  const { holeCards, handHistory: _handHistory, pendingCharacter, ...rest } = player;
   return {
     ...rest,
+    // A pick waiting for the next deal is the picker's own business.
+    ...(revealTo === "self" && pendingCharacter ? { pendingCharacter } : {}),
     holeCards: shouldRevealCards ? holeCards : [],
     hasHoleCards: holeCards.length > 0,
   };

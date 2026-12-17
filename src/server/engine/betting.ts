@@ -9,7 +9,7 @@ export interface LegalActionInfo {
 
 /** Computes what actions a player may legally take right now. */
 export function getLegalActions(
-  player: Pick<Player, "chips" | "currentBet">,
+  player: Pick<Player, "chips" | "currentBet"> & Partial<Pick<Player, "hasActedThisStreet">>,
   hand: HandState,
   bigBlind: number
 ): LegalActionInfo {
@@ -36,19 +36,28 @@ export function getLegalActions(
     ? bigBlind
     : hand.currentBetAmount + minRaiseIncrement;
 
+  // A short all-in doesn't re-open the betting (TDA rule): a player who has
+  // already acted this street and now faces less than a full raise — one or
+  // more all-ins that together come to less than the last full raise — may
+  // only call or fold. A full raise clears everyone's "acted" flag, so this
+  // only ever bites after a short all-in.
+  const reopened = !player.hasActedThisStreet || toCall >= minRaiseIncrement;
+
   // Player can bet/raise only if they have more chips than what's needed to call
   // (otherwise their only option beyond calling is going all-in).
-  if (allInCeiling > hand.currentBetAmount) {
+  const canRaise = allInCeiling > hand.currentBetAmount && reopened;
+  if (canRaise) {
     legalActions.push(hand.currentBetAmount === 0 ? "bet" : "raise");
   }
 
-  legalActions.push("all-in");
+  // Shoving is a raise unless it's no more than the call.
+  if (reopened || player.chips <= toCall) legalActions.push("all-in");
 
   return {
     legalActions,
     callAmount,
-    minRaiseToAmount: allInCeiling > hand.currentBetAmount ? Math.min(minRaiseToAmount, allInCeiling) : null,
-    maxRaiseToAmount: allInCeiling,
+    minRaiseToAmount: canRaise ? Math.min(minRaiseToAmount, allInCeiling) : null,
+    maxRaiseToAmount: canRaise ? allInCeiling : null,
   };
 }
 
@@ -102,6 +111,9 @@ export function applyAction(
       const target = action.amount;
       if (typeof target !== "number" || !Number.isFinite(target)) {
         return { ok: false, error: "A bet/raise requires a numeric amount." };
+      }
+      if (!Number.isInteger(target)) {
+        return { ok: false, error: "Bets are in whole chips." };
       }
       if (info.minRaiseToAmount === null || info.maxRaiseToAmount === null) {
         return { ok: false, error: "No bet/raise is available." };
