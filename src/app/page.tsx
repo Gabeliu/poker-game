@@ -17,6 +17,8 @@ import {
 import { ArrowRight, BookOpen, Club, Diamond, Heart, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
+import { VIP_NAME, getVipPass, isVip } from "@/lib/vip";
+import { VipPassField } from "@/components/poker/VipPassField";
 import { HeroStage } from "@/components/poker/hero/HeroStage";
 import { BlindFields } from "@/components/poker/BlindFields";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
@@ -140,7 +142,11 @@ export default function Home() {
       <h1 className="opening-title"><span className="sr-only">Felt Poker</span></h1>
 
       <section className="opening-menu" aria-label="Play poker">
-        <p>Texas Hold’em with <em>friends.</em></p>
+        {isVip(name) && getVipPass() ? (
+          <p className="vip-welcome" data-testid="vip-welcome">Welcome back, <b>{VIP_NAME}</b>.</p>
+        ) : (
+          <p>Texas Hold’em with <em>friends.</em></p>
+        )}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <button data-testid="create-table-trigger" className="opening-action" onClick={menuSound}>
@@ -161,12 +167,14 @@ export default function Home() {
                 <Input
                   id="display-name"
                   value={name}
+                  data-vip={isVip(name) || undefined}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Gabriel"
                   maxLength={24}
                   autoFocus
                 />
               </div>
+              <VipPassField name={name} />
               <div className="grid gap-1.5">
                 <Label htmlFor="room-name">Room name</Label>
                 <Input

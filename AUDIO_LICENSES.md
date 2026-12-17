@@ -10,10 +10,12 @@ The game still works without any of these files. A missing or broken file is ski
 
 **These files are never committed.** `public/audio/music/` is in `.gitignore`. `scripts/fetch-music.mjs` downloads each track from the composer's own site before `npm run dev` and `npm run build`, so Render and Docker builds fetch them too. If a download fails, the build carries on and the game plays without that track.
 
-| File | Track | Artist | Licence | Source |
-|---|---|---|---|---|
-| `solecism.mp3` | Solecism | Scott Buckley | CC BY 4.0 | https://www.scottbuckley.com.au/library/wp-content/uploads/2020/11/sb_solecism.mp3 |
-| `sunday-smooth.mp3` | Sunday Smooth | Scott Buckley | CC BY 4.0 | https://www.scottbuckley.com.au/wp-content/uploads/sb_sundaysmooth.mp3 |
+| File | Track | Artist | Plays on | Licence | Source |
+|---|---|---|---|---|---|
+| `solecism.mp3` | Solecism | Scott Buckley | The table | CC BY 4.0 | https://www.scottbuckley.com.au/library/wp-content/uploads/2020/11/sb_solecism.mp3 |
+| `sunday-smooth.mp3` | Sunday Smooth | Scott Buckley | The title screen | CC BY 4.0 | https://www.scottbuckley.com.au/wp-content/uploads/sb_sundaysmooth.mp3 |
+
+Each place has its own song, so players can tell the title screen from the table (2026-12-18). Sunday Smooth is the brighter, quicker one (about 80 bpm). Solecism is darker and slower (about 63 bpm). The character picker can play either.
 
 - **Licence.** The library says its MP3 downloads are "made available under the Creative Commons 'Attribution 4.0 International' (CC BY 4.0) License (unless stated otherwise)" (https://www.scottbuckley.com.au/library/using-this-music/).
 - **Games are covered.** On the licensing table, "Software, games, apps" and "Online Multimedia (… Website Background Music …)" are both ticked for free use under CC BY with credit (https://www.scottbuckley.com.au/library/licensing/, read 2026-12-15).
@@ -75,22 +77,6 @@ They don't quote or imitate any existing melody or drum part. The pitched phrase
 CC0 needs no credit, but the game credits these libraries in Sound settings anyway.
 
 The MP3 encoder used offline, lamejs (LGPL-3.0), isn't shipped with the game.
-
-## "All in!" voice: `public/audio/voice/all-in.mp3`
-
-**Status: generated with the owner's approval (2026-12-17).** It plays when anyone goes all in, and can be switched off in Sound settings ("All in!" voice).
-
-- **Source (replaced 2026-12-17; the owner found the earlier pitch-reshaped take unusable).** Generated locally in two steps. No recording of any real person was used at any point.
-  1. **The voice.** A new voice was made by averaging three of Kokoro-82M's built-in synthetic voice embeddings (`af_bella` 45%, `af_heart` 35%, `af_nicole` 20%). An 8-second reference line was spoken in that blended voice through `kokoro-js` (ONNX export `onnx-community/Kokoro-82M-v1.0-ONNX`).
-  2. **The delivery.** Chatterbox (Resemble AI) spoke "All in!" in that reference voice with its emotion "exaggeration" set to 1.6 (CFG weight 0.5, temperature 0.8, seed 4). It was one of 120 takes. Takes were kept only if both Whisper base.en and small.en heard exactly "All in" with no extra sounds. The final pick was the most excited of those by pitch, checked for glitches by spectrogram.
-- **Licences.**
-  - Kokoro-82M: Apache-2.0 (https://huggingface.co/hexgrad/Kokoro-82M). Its model card says it was trained on permissive or non-copyrighted audio. `kokoro-js`: Apache-2.0.
-  - Chatterbox code and weights: MIT (https://github.com/resemble-ai/chatterbox, https://huggingface.co/ResembleAI/chatterbox). Chatterbox adds Resemble's imperceptible "Perth" watermark to everything it generates, marking the clip as AI-made.
-  - Whisper (MIT) was used only to check the takes.
-  - None of these ship with the game; only the rendered clip does.
-- **Credit.** None is required for the output. The game credits Chatterbox and Kokoro in Sound settings → Music & sound credits anyway.
-- **Changes made.** A deliberately light chain: everything before the voice is gated out (a click), then a 100 Hz low-cut, +1.5 dB at 3 kHz, gentle 3:1 compression and a small synthetic room. It was normalised to -1 dBFS and encoded at 160 kbps. There is no pitch shifting, speed change, doubling or saturation.
-- This aims for an announcer-style energy only. No existing recording, voice or jingle was copied.
 
 ## Other game sounds
 

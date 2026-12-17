@@ -40,7 +40,12 @@ export type SoundEventName =
   | "club-dare"
   | "throw-splat"
   | "throw-soft"
-  | "throw-ice";
+  | "throw-ice"
+  // Something leaving a player's hand, on its way across the table.
+  | "throw-whoosh"
+  // G-Money (lib/vip.ts): the till, and their entrance.
+  | "vip-cash"
+  | "vip-fanfare";
 
 export type SoundBus = "game" | "notify";
 
@@ -68,6 +73,4 @@ export interface AudioSettings {
    * outright, which reads as "sound is broken". The trade-off is that it
    * takes over from music playing in another app, hence the setting. */
   playWhenSilenced: boolean;
-  /** A voice calls "All in!" whenever anyone at the table shoves. */
-  allInVoice: boolean;
 }

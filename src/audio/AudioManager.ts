@@ -15,19 +15,8 @@ const DEFAULT_SETTINGS: AudioSettings = {
   musicVolume: 0.45,
   characterVolume: 0.85,
   playWhenSilenced: true,
-  allInVoice: true,
 };
 
-/** "All in!" (Kokoro-82M, Apache-2.0, studio-treated; see AUDIO_LICENSES.md). */
-const ALL_IN_VOICE = "/audio/voice/all-in.mp3";
-/** One call per shove: two all-ins landing together (a shove and a call
- * that puts the caller all in) get one. */
-const VOICE_GAP_MS = 1500;
-/** Skipped rather than played this late (it's preloaded, so it shouldn't be). */
-const VOICE_LATE_MS = 350;
-/** Sits on the sound-effects volume, a touch under full so the character's
- * all-in music still carries the moment. */
-const VOICE_GAIN = 0.9;
 
 /** Crossfade between music tracks (and between moods). */
 const CROSSFADE_S = 2.2;
@@ -64,8 +53,6 @@ const MIN_REPEAT_GAP_MS = 35;
 declare global {
   interface Window {
     __feltAudioLog?: { event: SoundEventName; at: number }[];
-    /** When each "All in!" call started (performance.now()) — for tests. */
-    __feltVoiceLog?: number[];
     /** The audio context's live state ("none" before one exists) — for tests. */
     __feltAudioState?: () => string;
     /** Suspends the context the way a phone does when the page is
@@ -94,7 +81,6 @@ function loadSettings(): AudioSettings {
       characterVolume: clamp01(parsed.characterVolume, DEFAULT_SETTINGS.characterVolume),
       playWhenSilenced:
         typeof parsed.playWhenSilenced === "boolean" ? parsed.playWhenSilenced : DEFAULT_SETTINGS.playWhenSilenced,
-      allInVoice: typeof parsed.allInVoice === "boolean" ? parsed.allInVoice : DEFAULT_SETTINGS.allInVoice,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -139,7 +125,6 @@ class AudioManager {
   /** When the last win stinger started (performance.now()), so the table's
    * own winner chime can step aside for it. */
   private winStingerAt = -Infinity;
-  private voiceAt = -Infinity;
   private settings: AudioSettings = DEFAULT_SETTINGS;
   private listeners = new Set<() => void>();
   private lastPlayedAt = new Map<SoundEventName, number>();
@@ -231,12 +216,6 @@ class AudioManager {
     this.syncMusic();
   }
 
-  setAllInVoice(allInVoice: boolean): void {
-    this.settings = { ...this.settings, allInVoice };
-    this.persist();
-    if (allInVoice && this.ctx) void this.loadBuffer(ALL_IN_VOICE);
-  }
-
   setCharacterVolume(volume: number): void {
     this.settings = { ...this.settings, characterVolume: Math.max(0, Math.min(1, volume)) };
     this.persist();
@@ -326,7 +305,6 @@ class AudioManager {
   private wantedStingers = new Set<CharacterId>();
   private loadWantedStingers(): void {
     if (this.wantedStingers.size) void this.loadBuffer(CONFIRM_STINGER);
-    if (this.wantedStingers.size && this.settings.allInVoice) void this.loadBuffer(ALL_IN_VOICE);
     for (const id of this.wantedStingers) {
       const set = STINGERS[id];
       if (set) for (const url of Object.values(set)) void this.loadBuffer(url);
@@ -376,32 +354,6 @@ class AudioManager {
     if (this.duckGain) {
       this.duckGain.gain.cancelScheduledValues(now);
       this.duckGain.gain.setTargetAtTime(1, now, 0.2);
-    }
-  }
-
-  /** "All in!", when anyone shoves. Never stacked, never late, and never
-   * in the way: it doesn't touch the stinger playing under the move. */
-  playAllInVoice(): void {
-    try {
-      const s = this.settings;
-      if (!s.enabled || !s.allInVoice) return;
-      const askedAt = performance.now();
-      if (askedAt - this.voiceAt < VOICE_GAP_MS) return;
-      this.voiceAt = askedAt;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.gameGain || ctx.state !== "running") return;
-      void this.loadBuffer(ALL_IN_VOICE).then((buffer) => {
-        if (!buffer || !this.gameGain || performance.now() - askedAt > VOICE_LATE_MS) return;
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        const gain = ctx.createGain();
-        gain.gain.value = VOICE_GAIN;
-        source.connect(gain).connect(this.gameGain);
-        source.start();
-        if (typeof window !== "undefined") (window.__feltVoiceLog ??= []).push(performance.now());
-      });
-    } catch {
-      // A voice line is decoration; it must never break a hand.
     }
   }
 

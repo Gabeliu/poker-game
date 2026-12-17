@@ -151,6 +151,10 @@ test.describe("The club", () => {
     await expect(winner.getByTestId("show-cards")).toBeVisible();
     await winner.getByTestId("show-cards").click();
     await expect(winner.getByTestId("show-cards")).toHaveCount(0);
+    // The shower is told: on their own screen the cards look the same either way.
+    await expect(winner.getByTestId("cards-shown-note")).toHaveText(/table can see your cards/);
+    await expect(winner.getByTestId("cards-shown-stamp")).toBeVisible();
+    await expect(folder.getByTestId("cards-shown-stamp")).toHaveCount(0);
     const shown = folder.locator(".opponent-cards-revealed [role=img]");
     await expect(shown).toHaveCount(2);
     const labels = await shown.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));

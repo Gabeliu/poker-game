@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
+import { Eye } from "lucide-react";
 import {
   CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repTitle, type CallKind,
 } from "@/lib/club";
@@ -215,8 +216,18 @@ export function DareTicket({ room }: { room: ClientRoomView }) {
   );
 }
 
+/** This player turned their cards over after a pot nobody contested (not a
+ * showdown, where everyone's are up anyway). */
+export function shownToTable(room: ClientRoomView, playerId: string): boolean {
+  const { hand } = room;
+  return hand.phase === "hand-complete" && !!hand.result && Object.keys(hand.result.revealedHands).length === 0 &&
+    !!room.players.find((p) => p.id === playerId)?.holeCardsRevealed;
+}
+
 /** After winning a pot nobody contested: turn your cards over for the
- * table, as online rooms allow. Says so when it would do the dare. */
+ * table, as online rooms allow. Says so when it would do the dare. Once
+ * they're over, it says that instead: on your own screen your cards look
+ * the same face up as face down, so without it nothing seemed to happen. */
 export function ShowCardsButton({ room }: { room: ClientRoomView }) {
   const showCards = useRoomStore((s) => s.showCards);
   const [sent, setSent] = useState<number | null>(null);
@@ -226,7 +237,15 @@ export function ShowCardsButton({ room }: { room: ClientRoomView }) {
   const uncontestedWin =
     hand.phase === "hand-complete" && result && Object.keys(result.revealedHands).length === 0 && !hand.secondBoard &&
     result.winners.some((w) => w.playerId === me?.id);
-  if (!me || !uncontestedWin || me.holeCardsRevealed || room.you.holeCards.length !== 2 || sent === hand.handNumber) return null;
+  if (!me || !uncontestedWin || room.you.holeCards.length !== 2) return null;
+  if (me.holeCardsRevealed || sent === hand.handNumber) {
+    return (
+      <p className="cards-shown-note" data-testid="cards-shown-note" role="status" data-done={me.holeCardsRevealed || undefined}>
+        <Eye aria-hidden />
+        {me.holeCardsRevealed ? "Face up: the table can see your cards" : "Turning them over…"}
+      </p>
+    );
+  }
   const dare = room.club?.dare?.handNumber === hand.handNumber ? dareById(room.club.dare.id) : undefined;
   const forDare = dare?.needsCards && holeCardDareMet(dare.id, room.you.holeCards) && !room.club!.dare!.doneBy.includes(me.id);
   return (
@@ -240,7 +259,7 @@ export function ShowCardsButton({ room }: { room: ClientRoomView }) {
         if (!res.ok) {
           setSent(null);
           toast.error(res.error);
-        }
+        } else audioManager.play("card-flip");
       }}
     >
       {forDare ? `Show them · dare +${dare!.rep}★` : "Show your cards"}
@@ -303,7 +322,7 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
         {ranked.map(({ p, rep: r }, i) => (
           <li key={p.id} className={cn("club-board-row", p.id === room.you.playerId && "is-me")}>
             <span className="club-board-rank">{r > 0 ? i + 1 : "–"}</span>
-            <span className="min-w-0 flex-1 truncate">{p.displayName}</span>
+            <span className={cn("min-w-0 flex-1 truncate", p.vip && "vip-name")}>{p.displayName}</span>
             <span className="club-board-title">{repTitle(r)}</span>
             <span className="club-board-rep">★{r}</span>
           </li>

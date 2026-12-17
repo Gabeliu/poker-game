@@ -16,20 +16,22 @@ import type { CallKind, ThrowItem } from "./club";
 
 export interface ClientToServerEvents {
   "room:create": (
-    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null },
-    ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string }) => void
+    /** `vipPass`: the G-Money passcode, needed only for that name. */
+    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string },
+    ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" }) => void
   ) => void;
 
   "room:join": (
     /** `character`: the Regular picked on this device before joining — see
      * player:setCharacter. Omitted keeps whatever the seat already has. */
-    payload: { roomId: string; displayName: string; playerToken?: string; character?: CharacterId | null },
+    payload: { roomId: string; displayName: string; playerToken?: string; character?: CharacterId | null; vipPass?: string },
     ack: (
       res:
         | { ok: true; playerId: string; playerToken: string }
         // "name-taken": someone at the table already has that name — which
         // may be this very person, from another browser (see seatClaim:*).
-        | { ok: false; error: string; code?: "name-taken" }
+        // "vip-pass": the name is G-Money's and the passcode was missing or wrong.
+        | { ok: false; error: string; code?: "name-taken" | "vip-pass" }
     ) => void
   ) => void;
 

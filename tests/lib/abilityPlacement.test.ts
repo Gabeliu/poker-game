@@ -49,6 +49,31 @@ describe("ability placement never covers the game", () => {
     expect(tight.variant).toBe("stamp");
   });
 
+  it("on an upright phone, plays the whole performance in a strip rather than shrinking to a stamp", () => {
+    // 390 wide: corner buttons at the top, the first seats' cards 80px down.
+    const stage = { w: 390, h: 457 };
+    const obstacles: Rect[] = [
+      { x: 8, y: 8, w: 32, h: 32 }, { x: 350, y: 8, w: 32, h: 32 },
+      { x: 91, y: 87, w: 26, h: 29 }, { x: 0, y: 110, w: 390, h: 347 },
+    ];
+    const spot = findAbilitySpot({ stage, obstacles, actor: null, sizes: spotSizes(stage, "full") })!;
+    expect(spot.variant).toBe("full");
+    expect(spot.rect.w).toBeGreaterThanOrEqual(260);
+    for (const o of obstacles) expect(overlaps(spot.rect, o, 6)).toBe(false);
+    // A laptop's sizes are unchanged.
+    expect(spotSizes({ w: 1200, h: 800 }, "full").map((s) => s.variant)).toEqual(["full", "full", "lite", "stamp"]);
+  });
+
+  it("would rather not cover an empty seat or the deck, but will to avoid a stamp", () => {
+    const stage = { w: 600, h: 300 };
+    const soft: Rect[] = [{ x: 0, y: 0, w: 300, h: 300 }];
+    const free = findAbilitySpot({ stage, obstacles: [], soft, actor: { x: 0, y: 140, w: 20, h: 20 }, sizes: spotSizes(stage, "full") })!;
+    expect(overlaps(free.rect, soft[0])).toBe(false);
+    const walls: Rect[] = [{ x: 300, y: 0, w: 300, h: 300 }];
+    const over = findAbilitySpot({ stage, obstacles: walls, soft, actor: null, sizes: spotSizes(stage, "full") })!;
+    expect(over.variant).toBe("full");
+  });
+
   it("sits beside the acting seat and faces it", () => {
     const stage = { w: 1200, h: 800 };
     const actor = { x: 1080, y: 360, w: 100, h: 80 };

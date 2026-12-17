@@ -15,3 +15,11 @@ services:
       # The start script sets NODE_ENV=production itself at runtime instead.
       - key: NODE_VERSION
         value: 22.11.0
+      # The owner's "Who's played" page (/owner). Set these in the Render
+      # dashboard, never here: sync: false keeps their values out of the repo.
+      - key: OWNER_KEY
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

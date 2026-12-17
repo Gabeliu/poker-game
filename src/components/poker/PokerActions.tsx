@@ -158,9 +158,9 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="poker-actions flex flex-col items-center gap-1.5">
       {timerBar}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="poker-actions-row flex items-center gap-2 sm:gap-2.5">
         <ActionButton
           testId="action-fold"
           label="Fold"

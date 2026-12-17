@@ -52,7 +52,7 @@ export function AppShell({ left, right, children }: AppShellProps) {
       </aside>
 
       {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <div className="room-main flex min-w-0 flex-1 flex-col">{children}</div>
 
       {/* Desktop right sidebar */}
       <aside
@@ -87,7 +87,7 @@ export function AppShell({ left, right, children }: AppShellProps) {
           <History className="h-4 w-4" />
         </button>
       </div>
-      <div className="absolute right-2 top-2 z-30 flex gap-1.5 md:hidden" data-keep-clear>
+      <div className="drawer-trigger-right absolute right-2 top-2 z-30 flex gap-1.5 md:hidden" data-keep-clear>
         <button
           aria-label="Open chat"
           onClick={() => setMobileDrawer("right")}

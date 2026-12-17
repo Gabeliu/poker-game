@@ -22,6 +22,10 @@ export interface AbilityCue {
   timeScale?: number;
 }
 
+/** How long after it starts a show may still move rather than go (see the
+ * cover check in AbilityShow). */
+const SETTLE_MS = 700;
+
 /** Everything a performance must never be drawn over. */
 const KEEP_CLEAR = [
   ".player-seat .seat-panel",
@@ -36,10 +40,12 @@ const KEEP_CLEAR = [
   ".pot-display",
   ".table-lobby",
   ".spectator-hint",
-  ".empty-seat",
-  ".table-deck",
   "[data-keep-clear]",
 ].join(",");
+
+/** Avoided when there's a choice, but a phone has too little table to keep
+ * clear of these as well: every show there shrank to a stamp. */
+const SOFT = ".empty-seat, .table-deck";
 
 /** The board and pot get a wider berth: nothing big ever plays behind them. */
 const BOARD = ".table-board-content, .community-board, .pot-display";
@@ -61,6 +67,11 @@ export function measureStage(stage: HTMLElement, actorId: string, self: boolean)
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.right > s.left && r.left < s.right && r.bottom > s.top && r.top < s.bottom) obstacles.push(rel(r));
   });
+  const soft: Rect[] = [];
+  stage.querySelectorAll(SOFT).forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) soft.push(rel(r));
+  });
   const actorEl = self
     ? stage.querySelector(".self-seat .self-identity")
     : stage.querySelector(`.player-seat[data-player-id="${CSS.escape(actorId)}"] .seat-panel`);
@@ -68,9 +79,24 @@ export function measureStage(stage: HTMLElement, actorId: string, self: boolean)
   return {
     stage: { w: s.width, h: s.height },
     obstacles,
+    soft,
     actor: actorEl ? rel(actorEl.getBoundingClientRect()) : null,
     felt: feltEl ? rel(feltEl.getBoundingClientRect()) : null,
   };
+}
+
+/** A fresh spot for the same performance after the table moved, or null. */
+function respot(stage: HTMLElement, cue: AbilityCue, from: Placed): Placed | null {
+  try {
+    const m = measureStage(stage, cue.playerId, cue.self);
+    const sizes = spotSizes(m.stage, cue.plan.variant).filter((s) => s.variant === from.variant);
+    const spot = findAbilitySpot({ ...m, sizes });
+    if (!spot) return null;
+    const ax = m.actor ? m.actor.x + m.actor.w / 2 : m.stage.w / 2;
+    return { ...from, spot, art: ax < spot.rect.x + spot.rect.w / 2 ? "left" : "right" };
+  } catch {
+    return null;
+  }
 }
 
 interface Placed {
@@ -132,8 +158,10 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
 
   // The choreography is drawn on the beat clock; stretch its hold so the
   // landed move (and its name) stays up for the whole on-screen time.
+  const stretched = useRef(false);
   useLayoutEffect(() => {
-    if (!placed || !el.current) return;
+    if (!placed || !el.current || stretched.current) return;
+    stretched.current = true;
     try {
       stretchHold(el.current.getAnimations({ subtree: true }), placed.beat, placed.ms, abilityHold(cue.kind, placed.variant));
     } catch {
@@ -172,9 +200,15 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
   // The table can still change under a show: your turn arrives and the
   // action controls grow into the stage, your own bet controls fold away, a
   // seat fills. A show never chases the layout — if anything that must stay
-  // readable ends up under it, or it no longer fits, it goes at once.
+  // readable ends up under it, or it no longer fits, it goes at once. The
+  // one exception is its first moments: the player who just acted sees
+  // their bet controls fold away in the same instant their show starts, and
+  // on a phone that moves the whole table. Then it finds a new spot (the
+  // same size of performance, still mid-entrance) rather than vanishing.
+  const born = useRef(0);
   useEffect(() => {
     if (!placed || leaving) return;
+    if (!born.current) born.current = performance.now();
     const r = placed.spot.rect;
     let frame = 0;
     const check = () => {
@@ -184,6 +218,11 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
         if (r.x + r.w > size.w + 1 || r.y + r.h > size.h + 1) throw new Error("clipped");
         if (obstacles.some((o) => o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h)) throw new Error("covered");
       } catch {
+        const moved = performance.now() - born.current < SETTLE_MS && respot(stage, cue, placed);
+        if (moved) {
+          setPlaced(moved);
+          return;
+        }
         // Hidden this frame, before React gets round to removing it.
         if (el.current) el.current.style.visibility = "hidden";
         finish(key);
@@ -193,7 +232,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
     };
     frame = requestAnimationFrame(check);
     return () => cancelAnimationFrame(frame);
-  }, [placed, leaving, stage, cue.playerId, cue.self, finish, key]);
+  }, [placed, leaving, stage, cue, finish, key]);
 
   if (!placed) return null;
   const { spot, variant, beat, art } = placed;
@@ -213,7 +252,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
       data-char={c.id}
       data-kind={cue.kind}
       data-variant={variant}
-      data-shape={variant === "full" && spot.rect.w / spot.rect.h > 2.4 ? "wide" : undefined}
+      data-shape={variant !== "stamp" && spot.rect.w / spot.rect.h > 2.4 ? "wide" : undefined}
       data-art={art}
       data-leaving={leaving || undefined}
       data-player={cue.playerId}

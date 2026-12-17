@@ -8,7 +8,7 @@ import { generatePlayerId, generatePlayerToken, generateRoomId } from "@/server/
 
 export class RoomServiceError extends Error {
   /** Machine-readable kind, for the few errors a client reacts to specifically. */
-  constructor(message: string, readonly code?: "name-taken" | "character-taken") {
+  constructor(message: string, readonly code?: "name-taken" | "character-taken" | "vip-pass") {
     super(message);
   }
 }

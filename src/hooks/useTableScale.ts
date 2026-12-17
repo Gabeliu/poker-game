@@ -12,9 +12,11 @@ const DESIGN_HEIGHT = 560;
 /** Past this the table is too small to read whatever is done; let it clip
  * instead of shrinking into dust. */
 const MIN_SCALE = 0.5;
-/** Phones have their own layout (see the max-width: 767px rules), tuned for
- * exactly this problem already. */
-const DESKTOP_QUERY = "(min-width: 768px)";
+/** Phones held upright have their own layout (see the max-width: 767px
+ * rules), tuned for exactly this problem already. A phone on its side gets
+ * this one at any width: the upright layout is a tall oval that left most
+ * of a sideways screen empty. */
+const DESKTOP_QUERY = "(min-width: 768px), (orientation: landscape) and (max-height: 520px)";
 
 /**
  * Scales the whole table down, as one piece, when its area is smaller than

@@ -24,6 +24,10 @@ export interface SpotRequest {
   /** The felt itself. Free felt is usable, but empty rail and background
    * around the table is preferred, so the playing surface stays calm. */
   felt?: Rect | null;
+  /** Things better left uncovered but not worth losing the show over: an
+   * empty seat's "+", the deck. A spot over one is only taken when every
+   * clear spot is a smaller size. */
+  soft?: Rect[];
   /** Sizes to try, largest first. The smallest that fits anywhere wins only
    * when nothing bigger fits near enough. */
   sizes: SpotSize[];
@@ -99,6 +103,9 @@ export function findAbilitySpot(req: SpotRequest): Spot | null {
         let score = Math.hypot(mx - ax, my - ay) / diag;
         score += sizeIndex * 0.16;
         if (felt) score += (overlapArea(rect, felt) / (rect.w * rect.h)) * 0.22;
+        // More than any distance: over an empty seat only when no clear
+        // spot of a similar size exists anywhere.
+        if (req.soft?.some((s) => overlapArea(rect, s) > 0)) score += 1;
         if (!best || score < best.score) {
           const dx = ax - mx;
           const dy = ay - my;
@@ -133,6 +140,31 @@ export function spotSizes(stage: { w: number; h: number }, preferred: AbilityVar
   const lite: SpotSize = { variant: "lite", w: 216, h: 104 };
   const stamp: SpotSize = { variant: "stamp", w: 150, h: 50 };
   if (preferred === "stamp") return [stamp];
-  if (preferred === "lite") return [lite, stamp];
-  return [full, fullWide, lite, stamp];
+  if (preferred === "lite") return [lite, ...phoneSizes(stage, "lite"), stamp];
+  return [full, fullWide, ...phoneSizes(stage, "full"), lite, stamp];
+}
+
+/** A phone has no open table for a panel: held upright, a short band along
+ * the top edge (under the corner buttons, above the first seats) or a
+ * squarish pocket beside the board, depending on where the seats fall; on
+ * its side, a long thin band above the board. At the desktop sizes every
+ * move there shrank to a stamp nobody noticed, so a phone also tries the
+ * performance letterboxed into a strip, and smaller Lite panels, and takes
+ * the biggest that fits. */
+function phoneSizes(stage: { w: number; h: number }, variant: AbilityVariant): SpotSize[] {
+  const upright = stage.w < 600, sideways = stage.h < 480;
+  if (!upright && !sideways) return [];
+  const ratios = sideways ? [3.5, 4.3, 5.2] : [3.5, 4.3];
+  const sizes: SpotSize[] = [];
+  for (let w = Math.min(340, Math.round(stage.w - 60)); w >= 220; w -= 12) {
+    for (const ratio of ratios) {
+      const h = Math.round(w / ratio);
+      if (h >= 56) sizes.push({ variant, w, h });
+    }
+  }
+  for (let w = 208; w >= 168; w -= 20) sizes.push({ variant: "lite", w, h: Math.round(w / 2.08) });
+  // Biggest first, but a Lite panel counts for less than the whole
+  // performance at a similar size.
+  const weight = (s: SpotSize) => s.w * s.h * (s.variant === "lite" ? 0.8 : 1);
+  return sizes.sort((a, b) => weight(b) - weight(a));
 }

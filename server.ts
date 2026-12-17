@@ -4,6 +4,8 @@ import { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "./src/lib/events";
 import { registerRoomHandlers } from "./src/server/socket/handlers";
 import { roomStore } from "./src/server/services/roomStore";
+import { forgetRoom } from "./src/server/services/playLog";
+import { OWNER_API_PATH, handleOwnerApi } from "./src/server/ownerApi";
 
 // Rooms live only in memory; drop ones nobody has been connected to for a
 // long while so abandoned tables don't accumulate until the next restart.
@@ -45,6 +47,10 @@ app.prepare().then(() => {
       res.end("ok");
       return;
     }
+    if (req.url?.split("?")[0] === OWNER_API_PATH) {
+      void handleOwnerApi(req, res);
+      return;
+    }
     handle(req, res);
   });
 
@@ -57,7 +63,7 @@ app.prepare().then(() => {
     registerRoomHandlers(io, socket);
   });
 
-  setInterval(() => roomStore.reapIdleRooms(IDLE_ROOM_TTL_MS), REAP_INTERVAL_MS).unref();
+  setInterval(() => roomStore.reapIdleRooms(IDLE_ROOM_TTL_MS).forEach(forgetRoom), REAP_INTERVAL_MS).unref();
 
   if (KEEP_AWAKE_URL) {
     setInterval(() => {

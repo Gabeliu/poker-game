@@ -13,8 +13,9 @@ import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, stor
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
 import type { CallKind, ThrowItem } from "@/lib/club";
+import { getVipPass, isVip } from "@/lib/vip";
 
-type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" };
+type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" | "vip-pass" };
 
 /** Where this browser stands on asking for a seat it has no token for (see
  * seatClaimService on the server): nothing asked, waiting on the host, given
@@ -246,7 +247,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       expectedRoomId = null;
       set({ room: null, appliedStateVersion: -1, joinError: null });
       const character = getPresentationPrefs().character ?? undefined;
-      socket.emit("room:create", { displayName, settings, character }, (res) => {
+      const vipPass = isVip(displayName) ? getVipPass() : undefined;
+      socket.emit("room:create", { displayName, settings, character, vipPass }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
           storeToken(res.roomId, res.playerToken);
@@ -270,7 +272,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       // Trying again (under another name, say) puts an earlier "no" behind us.
       if (get().seatClaim.status === "rejected") set({ seatClaim: NO_SEAT_CLAIM });
       const character = getPresentationPrefs().character ?? undefined;
-      socket.emit("room:join", { roomId, displayName, playerToken: token, character }, (res) => {
+      const vipPass = isVip(displayName) ? getVipPass() : undefined;
+      socket.emit("room:join", { roomId, displayName, playerToken: token, character, vipPass }, (res) => {
         if (joinInFlight?.promise === promise) joinInFlight = null;
         if (res.ok) {
           storeToken(roomId, res.playerToken);

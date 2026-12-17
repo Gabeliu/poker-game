@@ -103,25 +103,28 @@
     <path stroke-width="3" d="M510 606l-4 40M528 598l-2 42M546 596v42M564 598l2 40M582 604l4 38"/>
     <path fill="#1a2023" d="M500 628 470 612 492 644ZM602 630 630 618 608 648Z"/>
 
-    <!-- middle finger, behind the card -->
+    <!-- middle finger, behind the card (its sheen and creases too) -->
     <path fill="#121618" d="M552 528C552 486 558 450 568 424C574 410 592 412 594 426C596 458 588 496 582 528Z"/>
+    <path stroke="none" fill="#3e494e" d="M586 432C588 458 584 488 578 514L574 512C580 488 582 460 582 434Z"/>
+    <path stroke-width="3" stroke="#2c3438" d="M570 480h17M568 504h15"/>
+    <!-- the ace: a clean face, rank and suit in two corners -->
     <g transform="translate(560 384) rotate(12)" stroke-width="4.5">
       <rect x="-50" y="-70" width="100" height="140" rx="10" fill="#fff5de"/>
-      <path stroke="none" fill="#e2d1ab" d="M-50 40H50V60C50 66 46 70 40 70H-40C-46 70 -50 66 -50 60Z"/>
-      <path stroke="none" fill="#0c1113" d="M0 -26C11 -10 27 -3 27 13C27 27 11 31 3 20L7 38H-7L-3 20C-11 31 -27 27 -27 13C-27 -3 -11 -10 0 -26Z"/>
-      <path stroke-width="3.5" d="M-40 -46l6 -14 6 14M-38 -51h8"/>
-      <path stroke-width="3.5" d="M40 46l-6 14 -6 -14M38 51h-8"/>
+      <path stroke="none" fill="#0c1113" transform="translate(0 -6)" d="M0 -26C11 -10 27 -3 27 13C27 27 11 31 3 20L7 38H-7L-3 20C-11 31 -27 27 -27 13C-27 -3 -11 -10 0 -26Z"/>
+      <g transform="translate(-35 -45)"><path stroke="none" fill="#0c1113" fill-rule="evenodd" d="M-8.5 0 -2.6 -19H2.6L8.5 0H4.2L3 -4.4H-3L-4.2 0ZM-2 -8.2H2L0 -15Z"/><path stroke="none" fill="#0c1113" transform="translate(0 11) scale(.31)" d="M0 -26C11 -10 27 -3 27 13C27 27 11 31 3 20L7 38H-7L-3 20C-11 31 -27 27 -27 13C-27 -3 -11 -10 0 -26Z"/></g>
+      <g transform="translate(35 45) rotate(180)"><path stroke="none" fill="#0c1113" fill-rule="evenodd" d="M-8.5 0 -2.6 -19H2.6L8.5 0H4.2L3 -4.4H-3L-4.2 0ZM-2 -8.2H2L0 -15Z"/><path stroke="none" fill="#0c1113" transform="translate(0 11) scale(.31)" d="M0 -26C11 -10 27 -3 27 13C27 27 11 31 3 20L7 38H-7L-3 20C-11 31 -27 27 -27 13C-27 -3 -11 -10 0 -26Z"/></g>
     </g>
-    <!-- index finger, in front of the card: the pinch -->
-    <path fill="#121618" d="M516 528C510 486 512 448 522 420C530 404 548 406 552 422C556 454 554 494 548 528Z"/>
+    <!-- index finger, in front of the card: the pinch, over its bottom edge only -->
+    <path fill="#121618" d="M516 528C511 496 513 470 522 446C530 430 548 431 552 447C555 476 554 504 548 528Z"/>
+    <path stroke="none" fill="#3e494e" d="M540 452C543 472 543 494 540 512L536 510C538 494 538 472 536 454Z"/>
+    <path stroke-width="3" stroke="#2c3438" d="M524 474h22M526 500h20"/>
     <!-- the fist: flat run of knuckles, curled fingers, thumb across -->
     <path fill="#121618" d="M498 614C488 576 490 544 504 524C520 516 586 514 602 524C612 546 612 582 602 614Z"/>
     <path fill="#121618" d="M584 526C600 520 616 528 618 544C620 560 606 568 590 562Z"/>
     <path fill="#121618" d="M590 562C604 558 618 568 618 582C618 596 604 600 592 594Z"/>
     <path fill="#121618" d="M498 570C482 554 484 530 502 524C522 524 536 542 534 562Z"/>
-    <!-- leather: knuckle creases, sheen, stitching -->
-    <path stroke-width="3" stroke="#2c3438" d="M524 456h22M526 486h20M570 462h18M568 490h16"/>
-    <path stroke="none" fill="#3e494e" d="M540 426C544 452 544 482 540 512L536 510C538 482 538 454 536 428ZM586 432C588 458 584 488 578 514L574 512C580 488 582 460 582 434ZM600 532C610 540 610 556 602 566L598 562C604 554 604 544 596 538Z"/>
+    <!-- leather: sheen and stitching on the fist -->
+    <path stroke="none" fill="#3e494e" d="M600 532C610 540 610 556 602 566L598 562C604 554 604 544 596 538Z"/>
     <path stroke="#56636a" stroke-width="2.5" stroke-dasharray="6 6" d="M512 582C534 572 566 572 592 582M520 600C540 594 566 594 588 600"/>
     <path stroke-width="3.5" d="M520 528C540 522 566 522 584 528"/>
   </g>

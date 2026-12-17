@@ -16,7 +16,6 @@ export function useAudioSettings(): AudioSettings & {
   setMusicVolume: (v: number) => void;
   setCharacterVolume: (v: number) => void;
   setPlayWhenSilenced: (on: boolean) => void;
-  setAllInVoice: (on: boolean) => void;
 } {
   const [settings, setSettings] = useState<AudioSettings>(() => audioManager.getSettings());
 
@@ -34,7 +33,6 @@ export function useAudioSettings(): AudioSettings & {
     setMusicVolume: (v) => audioManager.setMusicVolume(v),
     setCharacterVolume: (v) => audioManager.setCharacterVolume(v),
     setPlayWhenSilenced: (on) => audioManager.setPlayWhenSilenced(on),
-    setAllInVoice: (on) => audioManager.setAllInVoice(on),
   };
 }
 

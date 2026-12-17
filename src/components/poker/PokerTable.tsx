@@ -25,6 +25,9 @@ import { SeatOdds } from "./SeatOdds";
 import { useShownOdds } from "@/hooks/useShownOdds";
 import { cn } from "@/lib/utils";
 import { AvatarFx, ThrowMenu, useClubSounds } from "./club/AvatarFx";
+import { TableOverlay } from "./club/TableOverlay";
+import { shownToTable } from "./club/ClubPanels";
+import { Eye } from "lucide-react";
 
 interface PokerTableProps {
   room: ClientRoomView;
@@ -223,7 +226,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
                 onRemove={() => onRemovePlayer(player.id)}
-                avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} />}</>}
+                avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={!!me.vip} />}</>}
               />
             );
           }
@@ -240,11 +243,17 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
         })}
 
         <TableMotion key={session} room={room} />
+        <TableOverlay room={room} />
         {me &&
         (mySeat !== null ? (
-          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", showDualBoard && "self-seat-dual-board")}>
-            <div className="self-cards">
+          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", showDualBoard && "self-seat-dual-board")} data-vip={me.vip || undefined}>
+            <div className="self-cards" data-shown={shownToTable(room, me.id) || undefined}>
               <HoleCards key={dealKey} instant={!dealing} highlightCards={winningCards(me.id)} cards={me.holeCards} folded={me.handStatus === "folded"} />
+              {/* You showed them: on your screen they looked the same either
+                  way, so they tip toward the table and get stamped. */}
+              {shownToTable(room, me.id) && (
+                <span className="shown-stamp" data-testid="cards-shown-stamp"><Eye aria-hidden />Shown</span>
+              )}
               {me.handStatus !== "folded" && me.holeCards.length > 0 && (
                 <RunResultTags result={runResultByPlayerId.get(me.id) ?? null} isRunItTwice={isRunItTwice} />
               )}

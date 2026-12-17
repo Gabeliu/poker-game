@@ -85,7 +85,22 @@ function Drink() {
   );
 }
 
-const ITEMS: Record<ThrowItem, () => React.JSX.Element> = { tomato: Tomato, rose: Rose, ice: Ice, fish: Fish, drink: Drink };
+/** G-Money's: a fat roll of bills with a gold band. */
+function Cash() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M6 18 30 8l12 18-24 12Z" fill="#4fae5c" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M6 24 30 14l12 18-24 12Z" fill="#6fcf6a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M12 26l16-7M18 36l16-7" stroke="#2f7d3a" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="24" cy="29" rx="5" ry="4" transform="rotate(-24 24 29)" fill="#c8f5c1" stroke={INK} strokeWidth="2" />
+      <path d="M24.6 26.4c-1.6-.6-3 .1-2.8 1.2.2 1.2 2.6.9 2.8 2.1.2 1.1-1.4 1.7-3 1M23.4 25.2l.9 6.6" fill="none" stroke="#2f7d3a" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M20 21 26 33" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+      <path d="M20 21 26 33" stroke="#ffd23f" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const ITEMS: Record<ThrowItem, () => React.JSX.Element> = { tomato: Tomato, rose: Rose, ice: Ice, fish: Fish, drink: Drink, cash: Cash };
 
 export function ThrowItemArt({ item }: { item: ThrowItem }) {
   const Art = ITEMS[item];
@@ -94,4 +109,27 @@ export function ThrowItemArt({ item }: { item: ThrowItem }) {
 
 export function SplatArt() {
   return <Splat />;
+}
+
+/** One loose bill, for a shower of them. */
+export function BillArt() {
+  return (
+    <svg viewBox="0 0 36 20" aria-hidden>
+      <rect x="1.5" y="1.5" width="33" height="17" rx="2" fill="#6fcf6a" stroke={INK} strokeWidth="2" />
+      <ellipse cx="18" cy="10" rx="4.5" ry="5" fill="#c8f5c1" stroke={INK} strokeWidth="1.5" />
+      <path d="M19.2 7.6c-1.4-.6-2.8 0-2.6 1 .2 1.1 2.4.8 2.6 1.9.2 1-1.3 1.5-2.8.9M18 6.5v7" fill="none" stroke="#2f7d3a" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M5 5v10M31 5v10" stroke="#2f7d3a" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A gold coin, edge-on or face-on. */
+export function CoinArt() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden>
+      <circle cx="10" cy="10" r="8.5" fill="#ffd23f" stroke={INK} strokeWidth="2" />
+      <circle cx="10" cy="10" r="5.2" fill="none" stroke="#c98a12" strokeWidth="1.6" />
+      <path d="M7.4 6.8c1.6-1 3.8-.6 3.6.6" fill="none" stroke="#fff6c4" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
 }

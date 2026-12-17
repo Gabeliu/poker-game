@@ -180,6 +180,27 @@ function playRunItSlam(ctx: AudioContext, dest: AudioNode, startTime: number, fr
   playFilteredNoise(ctx, dest, { startTime: hit, duration: 0.25, filterType: "lowpass", freq: 600, peak: 0.28, attack: 0.002, pan });
 }
 
+/** Noise through a band-pass that sweeps from one pitch to another: air
+ * moving past something thrown. */
+function playSweptNoise(ctx: AudioContext, dest: AudioNode, t: number, duration: number, from: number, to: number, peak: number, pan: number | undefined): void {
+  const source = ctx.createBufferSource();
+  source.buffer = getNoiseBuffer(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.exponentialRampToValueAtTime(to, t + duration);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(peak, t + duration * 0.55);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  source.connect(filter);
+  filter.connect(gain);
+  connectOut(ctx, gain, dest, pan);
+  source.start(t);
+  source.stop(t + duration + 0.02);
+}
+
 function playChime(ctx: AudioContext, dest: AudioNode, startTime: number, freqs: number[], pan: number | undefined, peak: number, noteGap = 0.09): void {
   freqs.forEach((freq, i) => {
     playTone(ctx, dest, {
@@ -501,6 +522,45 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
     recipe: (ctx, dest, _v, pan, t) => {
       playCardSlide(ctx, dest, t, pan, false);
       playChime(ctx, dest, t + 0.06, [rand(1100, 1250)], pan, 0.1);
+    },
+  },
+  // Air past something thrown: rising, then gone.
+  "throw-whoosh": {
+    bus: "game",
+    variations: 3,
+    recipe: (ctx, dest, _v, pan, t) => playSweptNoise(ctx, dest, t, rand(0.3, 0.38), rand(420, 520), rand(1900, 2400), 0.16, pan),
+  },
+  // The till: a drawer clunk, a bright two-bell "ching", coins settling.
+  "vip-cash": {
+    bus: "game",
+    variations: 2,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playFilteredNoise(ctx, dest, { startTime: t, duration: 0.07, filterType: "lowpass", freq: 900, peak: 0.3, attack: 0.002, pan });
+      playTone(ctx, dest, { startTime: t, freq: 150, endFreq: 90, duration: 0.09, type: "triangle", peak: 0.22, attack: 0.002, pan });
+      for (const [i, f] of [2093, 2637].entries()) {
+        playTone(ctx, dest, { startTime: t + 0.08 + i * 0.05, freq: f, duration: 0.55, type: "sine", peak: 0.13, attack: 0.003, pan });
+        playTone(ctx, dest, { startTime: t + 0.08 + i * 0.05, freq: f * 2.76, duration: 0.25, type: "sine", peak: 0.035, attack: 0.003, pan });
+      }
+      for (let i = 0; i < 6; i++) {
+        playTone(ctx, dest, { startTime: t + 0.22 + i * rand(0.04, 0.07), freq: rand(3200, 4600), duration: 0.06, type: "sine", peak: 0.05, attack: 0.001, pan });
+      }
+    },
+  },
+  // G-Money walks in: a bright brass-ish run up to a held chord.
+  "vip-fanfare": {
+    bus: "notify",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      const notes = [392, 523.25, 659.25];
+      notes.forEach((f, i) => {
+        playTone(ctx, dest, { startTime: t + i * 0.09, freq: f, duration: 0.16, type: "sawtooth", peak: 0.045, attack: 0.01, pan });
+        playTone(ctx, dest, { startTime: t + i * 0.09, freq: f, duration: 0.18, type: "triangle", peak: 0.1, attack: 0.01, pan });
+      });
+      for (const f of [523.25, 659.25, 783.99, 1046.5]) {
+        playTone(ctx, dest, { startTime: t + 0.28, freq: f, duration: 0.9, type: "triangle", peak: 0.08, attack: 0.02, pan });
+        playTone(ctx, dest, { startTime: t + 0.28, freq: f * 1.003, duration: 0.8, type: "sawtooth", peak: 0.022, attack: 0.03, pan });
+      }
+      playChime(ctx, dest, t + 0.3, [2093, 2637, 3136], pan, 0.05, 0.06);
     },
   },
   // A clink, then frost crackling.

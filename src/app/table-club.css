@@ -309,7 +309,7 @@
 .poker-table .felt-print i:nth-child(3) { display: none; }
 
 /* Phones: a tall table, so the corner cuts are measured on its width. */
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .poker-table { --cut: 17cqw; }
   .poker-table > .table-shadow, .poker-table > .table-dome-rim { inset: 3% 0; }
   .poker-table > .table-shadow { translate: -6px 8px; }
@@ -626,7 +626,7 @@
 @media (max-width: 1200px) {
   .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 124px; }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   /* Narrow enough that the two bottom plates clear your own hole cards. */
   .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 72px; height: 40px; gap: 3px; padding: 0 4px 0 3px; }
   .game-client .poker-table .self-cards [role="img"] { width: 42px; height: 60px; font-size: 16px; }
@@ -899,7 +899,7 @@
 .game-client .bust-callout-button { border: 2px solid var(--ink) !important; border-radius: 1px !important; transform: skewX(-10deg); box-shadow: 0 4px 0 -1px var(--acid-deep) !important; animation: none !important; }
 .game-client .chips-notice { border: 2px solid var(--acid); border-radius: 1px; background: #c4f45014; color: var(--paper); }
 
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .poker-action { min-width: 96px; height: 50px; padding: 0 12px; font-size: 15px; border-width: 2.5px; }
   .game-client .poker-action kbd { display: none; }
   .game-client [data-testid="your-stack"] > span:nth-child(2) { font-size: 17px; }
@@ -1000,7 +1000,7 @@
 }
 .game-client .poker-table .seat-bet { animation: bet-drop .3s cubic-bezier(.2,1.5,.4,1); }
 @keyframes bet-drop { from { transform: skewX(-10deg) translateY(-8px) scale(.6); opacity: 0; } }
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .poker-table .pot-chips { width: auto; scale: .8; transform-origin: right bottom; }
   .chip-tower { --w: 22px; --h: 3.5px; }
   .game-client .poker-table :is(.seat-bet, .self-bet) { font-size: 9.5px; padding: 1px 5px 1px 3px; }
@@ -1142,7 +1142,7 @@
 @keyframes underline-draw { from { transform: scaleX(0); } }
 .game-client .poker-table .card-3d.card-winning > .card-flipper { box-shadow: 0 0 0 3px var(--acid), 0 0 0 5px #0c1113, -3px 6px 0 #000; }
 
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .table-cue .callout { top: -30px; font-size: 12px; }
   .game-client .callout[data-action="All in"] { font-size: 16px; }
   .game-client .table-cue .payout { top: -28px; font-size: 13px; }
@@ -1168,7 +1168,7 @@
 .chip-tower { --w: 31px; --h: 5px; }
 .game-client .poker-table .empty-seat-recessive { opacity: .38 !important; }
 .game-client .poker-table .empty-seat-recessive::before { border-color: #fff5de59; }
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .table-cue[data-self=true] :is(.callout, .payout) { top: 16px; left: -96px; }
   .game-client .table-cue[data-self=true] .allin-slashes { top: 0; left: -150px; }
   .chip-tower { --w: 24px; --h: 4px; }
@@ -1384,7 +1384,7 @@
   transform: translateX(-50%) skewX(var(--skew));
   box-shadow: -3px 3px 0 #000;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .table-lobby .table-stakes { font-size: 17px; }
   .game-client .table-lobby .table-invite { height: 32px; font-size: 11px; padding: 0 12px; }
   .game-client .spectator-hint { font-size: 10px; }
@@ -1560,7 +1560,7 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
   100% { transform: scale(1) rotate(8deg); }
 }
 
-@media (max-width:767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .poker-table .table-cue .hand-stamp.faceoff-stamp { font-size: 22px; }
   .table-cue[data-cue=faceoff] .allin-slashes { top: -32px; left: -84px; width: 168px; height: 48px; }
   .faceoff-spark { left: -8px; top: -8px; width: 16px; height: 16px; }
@@ -1680,10 +1680,60 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
 /* Phones: always one row of three, each a fixed height, so the dock (and
    with it the table's size) doesn't change when a bet swaps the labels. A
    long label wraps inside its own box instead. */
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .pre-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; max-width: 330px; }
   .game-client .pre-actions button { min-width: 0; height: 38px; min-height: 0; padding: 2px 6px 2px 6px; gap: 5px; justify-content: center; font-size: 11px; line-height: 1.1; white-space: normal; text-align: left; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .game-client .pre-actions button { min-height: 30px; padding-block: 2px; }
+}
+
+/* ---------- A phone on its side: the dock becomes a side console ----------
+   Under the table, the dock took a third of the little height a sideways
+   phone has, and the table shrank into what was left (turning the phone
+   made the table tiny). Beside the table, the table gets the full height
+   and the keys stack like a controller's. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game-client { --side-dock: clamp(226px, 31vw, 290px); }
+  .game-client .room-main { flex-direction: row; }
+  .game-client .room-main > .table-stage { min-width: 0; }
+  .game-client .room-main > .action-area {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: var(--side-dock);
+    flex: none;
+    padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    border-top: 0;
+    border-left: 3px solid #000;
+    box-shadow: -1px 0 0 #fff5de1f;
+  }
+  .game-client .room-main > .action-area-my-turn {
+    border-left-color: transparent;
+    border-image: repeating-linear-gradient(-35deg, var(--acid) 0 14px, #000 14px 24px) 3;
+    box-shadow: -1px 0 0 var(--acid);
+  }
+  .game-client .room-main .action-dock { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: 10px; padding: 0; }
+  .game-client .room-main .dock-spacer { display: none; }
+  .game-client .room-main .dock-main { flex: none; width: 100%; }
+  .game-client .room-main .action-dock > .dock-stack { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; gap: 6px; }
+  .game-client .room-main .dock-stack [data-testid="your-stack"] { flex-direction: column; align-items: flex-start; }
+  /* Your keys, one above the other, full width. */
+  .game-client .room-main .turn-timer-stack { width: 100%; }
+  .game-client .room-main .poker-actions { align-self: stretch; align-items: stretch; }
+  .game-client .room-main .poker-actions-row { flex-direction: column; align-items: stretch; width: 100%; gap: 10px; }
+  .game-client .room-main .poker-action { width: calc(100% - 8px); min-width: 0; height: 40px; margin-left: 6px; font-size: 17px; }
+  .game-client .room-main .waiting-line { flex-direction: column; gap: 4px; }
+  .game-client .room-main .raise-panel,
+  .game-client .room-main .bet-controls { max-width: none; width: 100%; }
+  .game-client .room-main .bet-controls { grid-template-columns: 1fr; min-width: 0; padding: 6px 8px 8px; box-shadow: -4px 4px 0 #000; }
+  .game-client .room-main .bet-controls .flex.gap-1\.5 { gap: 4px; }
+  .game-client .room-main .bet-controls .flex.gap-1\.5 > button { min-width: 0; padding-inline: 0; font-size: 11px; }
+  .game-client .room-main .bet-controls .flex.gap-2 > button:first-child:not([data-testid]) { padding-inline: 10px; font-size: 12px; }
+  .game-client .room-main .bet-controls [data-testid="betcontrols-confirm"] { min-width: 0; padding-inline: 6px; font-size: 15px; }
+  /* The chat button sat on the console's corner. */
+  .game-client .drawer-trigger-right { right: calc(var(--side-dock) + 8px); }
 }

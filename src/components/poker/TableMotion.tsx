@@ -339,6 +339,12 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
   // it can use the free space around the table as well as on it.
   const anchor = useRef<HTMLSpanElement>(null);
   const [stage, setStage] = useState<HTMLElement | null>(null);
+  // The dare ticket steps aside while a Regular performs: on a phone the
+  // show often has to use the same strip of table.
+  const performing = !!shows.current;
+  useEffect(() => {
+    if (stage) stage.toggleAttribute("data-ability-on", performing);
+  }, [stage, performing]);
   useEffect(() => {
     const el = anchor.current?.closest<HTMLElement>(".table-stage, [data-ability-stage]") ?? null;
     // Found once the table is in the document.

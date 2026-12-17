@@ -191,7 +191,7 @@
   35% { transform: translate(4px,-4px) rotate(14deg); }
   70% { transform: translate(-4px,2px) rotate(-6deg); }
 }
-@media (max-width:767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .felt-print { background-size: 155% 100%; }
   .table-dome-rim::after { inset: 3px; border-width: 1px; }
   .poker-table .card-3d.card-winning > .card-flipper { box-shadow: 0 0 0 1.5px #c4fb66, 0 3px var(--ink); }

@@ -108,10 +108,6 @@ export function SoundControl() {
           <VolumeRow label="Sound effects" testId="sound-game-slider" value={s.gameVolume} onChange={s.setGameVolume} disabled={!s.enabled} />
           <VolumeRow label="Character moves" testId="sound-character-slider" value={s.characterVolume} onChange={s.setCharacterVolume} disabled={!s.enabled} />
           <VolumeRow label="Notifications" testId="sound-notify-slider" value={s.notifyVolume} onChange={s.setNotifyVolume} disabled={!s.enabled} />
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="sound-voice-toggle" className="text-xs text-[var(--text-secondary)]">&ldquo;All in!&rdquo; voice</Label>
-            <Switch id="sound-voice-toggle" data-testid="sound-voice-toggle" checked={s.allInVoice} onCheckedChange={s.setAllInVoice} disabled={!s.enabled} />
-          </div>
           {nowPlaying && s.enabled && s.musicEnabled && (
             <p className="text-[10px] leading-snug text-[var(--text-secondary)]" data-testid="now-playing">
               Now playing: &ldquo;{nowPlaying.title}&rdquo; by {nowPlaying.artist} – released under CC-BY 4.0

@@ -73,6 +73,9 @@ export interface Player {
   /** A pick made while this player was dealt into a hand: it takes over at
    * the next deal, so nobody's look changes mid-hand. */
   pendingCharacter?: CharacterId | null;
+  /** G-Money, passcode checked (src/server/vipPass.ts): the gold look and
+   * their own throw. Never read by the hand engine. */
+  vip?: boolean;
 }
 
 /** Public-safe player view sent to clients who are not this player. */

@@ -1,7 +1,7 @@
 import type { Card, HandResult, Player, RoomState } from "@/lib/types";
 import type { Deck } from "@/server/engine/deck";
 import {
-  CALL_REP, DARES, STREAK_BONUS, STREAK_LENGTH, dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle,
+  CALL_REP, DARES, STREAK_BONUS, STREAK_LENGTH, VIP_THROW_ITEMS, dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle,
   type ClubState, type DareDef, type RailCall,
 } from "@/lib/club";
 import { HAND_CATEGORY } from "@/server/engine/evaluator";
@@ -272,6 +272,9 @@ export function throwAt(room: RoomState, playerId: string, targetId: unknown, it
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("You're not in this room.");
   if (!isThrowItem(item)) throw new RoomServiceError("That can't be thrown.");
+  if ((VIP_THROW_ITEMS as readonly string[]).includes(item) && !player.vip) {
+    throw new RoomServiceError("Only G-Money can make it rain.");
+  }
   const target = room.players.find((p) => p.id === targetId);
   if (!target || target.seat === null) throw new RoomServiceError("They're not at the table.");
   if (target.id === playerId) throw new RoomServiceError("Not at yourself.");

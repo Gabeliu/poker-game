@@ -105,7 +105,9 @@ export function nextStreetName(boardCount: number): "flop" | "turn" | "river" | 
 // ---------- Throws ----------
 
 export const THROW_ITEMS = ["tomato", "rose", "ice", "fish", "drink"] as const;
-export type ThrowItem = (typeof THROW_ITEMS)[number];
+/** G-Money's alone (lib/vip.ts): making it rain. */
+export const VIP_THROW_ITEMS = ["cash"] as const;
+export type ThrowItem = (typeof THROW_ITEMS)[number] | (typeof VIP_THROW_ITEMS)[number];
 
 export const THROW_LABELS: Record<ThrowItem, { name: string; verb: string }> = {
   tomato: { name: "Tomato", verb: "threw a tomato at" },
@@ -113,10 +115,22 @@ export const THROW_LABELS: Record<ThrowItem, { name: string; verb: string }> = {
   ice: { name: "Ice", verb: "iced" },
   fish: { name: "Fish", verb: "called a fish:" },
   drink: { name: "Drink", verb: "sent a drink to" },
+  cash: { name: "Make it rain", verb: "made it rain on" },
 };
 
 export function isThrowItem(v: unknown): v is ThrowItem {
-  return typeof v === "string" && (THROW_ITEMS as readonly string[]).includes(v);
+  return typeof v === "string" && ([...THROW_ITEMS, ...VIP_THROW_ITEMS] as readonly string[]).includes(v);
+}
+
+/** How long a throw is in the air (ms), from the thrower's picture to the
+ * target's. Everything about the landing — the splat, the target's face,
+ * the sound — is timed to land on this beat. */
+export const THROW_FLIGHT_MS = 640;
+
+/** How long a chat line stays over its sender's picture (ms): longer lines
+ * get longer to read. */
+export function chatBubbleLife(text: string): number {
+  return Math.round(Math.min(8000, Math.max(2800, 2200 + text.length * 75)));
 }
 
 export interface TableThrow {

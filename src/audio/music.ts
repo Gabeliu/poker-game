@@ -21,12 +21,14 @@ export interface MusicTrack {
  * public/audio/music before dev and build. A file that's missing or fails
  * to load is skipped; with none, the game is simply silent.
  *
- * PROVISIONAL: these are the best free, licence-verified candidates found
- * so far, pending the owner's listening review — see AUDIO_LICENSES.md.
+ * Each place has its own song, so walking in to a table is heard: the
+ * title screen plays the brighter, bouncier one, and the table the darker,
+ * slower groove. The character picker (opened from either) keeps whichever
+ * is playing. Approved by the owner after a listen — see AUDIO_LICENSES.md.
  */
 export const MUSIC_LIBRARY: MusicTrack[] = [
+  { id: "sunday-smooth", src: "/audio/music/sunday-smooth.mp3", title: "Sunday Smooth", artist: "Scott Buckley", moods: ["home", "select"], gain: 0.9 },
   { id: "solecism", src: "/audio/music/solecism.mp3", title: "Solecism", artist: "Scott Buckley", moods: ["table", "select"], gain: 0.85 },
-  { id: "sunday-smooth", src: "/audio/music/sunday-smooth.mp3", title: "Sunday Smooth", artist: "Scott Buckley", moods: ["home", "table"], gain: 0.9 },
 ];
 
 /** Each Regular's instrument, played under their moves (and when picked on
@@ -92,5 +94,4 @@ export const AUDIO_CREDITS: { text: string; href?: string }[] = [
     href: "https://www.scottbuckley.com.au",
   })),
   { text: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's and Gremlin's instruments are synthesised for the game." },
-  { text: "“All in!” voice: generated with Chatterbox by Resemble AI (MIT), in a voice blended from Kokoro-82M's built-in voices (Apache-2.0).", href: "https://github.com/resemble-ai/chatterbox" },
 ];

@@ -99,6 +99,8 @@
 .dare-ticket[data-spot="bl"] { left: 14px; top: auto; bottom: 14px; }
 .dare-ticket[data-spot="br"] { left: auto; right: 14px; top: auto; bottom: 14px; }
 .dare-ticket[data-fit="hidden"] { display: none; }
+/* A Regular is performing (TableMotion): the ticket steps out of the way. */
+.table-stage[data-ability-on] .dare-ticket { visibility: hidden; }
 .dare-ticket[data-fit="compact"] { max-width: min(210px, 46cqw); gap: 6px; padding: 3px 8px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
 .dare-ticket[data-fit="compact"]::before { display: none; }
 .dare-ticket[data-fit="compact"] .dare-head { width: 28px; height: 28px; }
@@ -128,7 +130,7 @@
   background: var(--c);
   border: 1.5px solid #000;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .dare-line { display: none; }
   .dare-head { width: 32px; height: 32px; }
   .dare-text strong { font-size: 12px; }
@@ -146,34 +148,29 @@
 .avatar-fx > span { position: absolute; inset: 0; }
 .avatar-fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
-.throw-land > * { position: absolute; animation: 1.9s .3s both; }
-.throw-land .throw-obj { inset: 10%; animation-name: throw-drop; animation-timing-function: cubic-bezier(.3, .6, .4, 1); }
-@keyframes throw-drop {
-  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
-  8% { opacity: 1; }
-  24% { transform: translate(0, 0) rotate(0) scale(1.12); }
-  30% { transform: translate(0, 5%) scale(1.06, .92); }
-  36%, 78% { opacity: 1; transform: none; }
+/* What a throw leaves behind once it lands. The flight across the table is
+   TableOverlay's; all of this starts on its impact (THROW_FLIGHT_MS, .64s). */
+.throw-land > * { position: absolute; animation: 1.9s .64s both; }
+.throw-land .throw-obj { inset: 10%; animation-name: throw-hit; animation-timing-function: ease-out; }
+@keyframes throw-hit {
+  0% { opacity: 0; transform: scale(1.3); }
+  5% { opacity: 1; transform: scale(1.18, .84); }
+  13% { transform: scale(.94, 1.06); }
+  21%, 78% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(14%); }
 }
-/* A tomato bursts on impact into the splat. */
-.throw-tomato .throw-obj { animation-name: throw-burst; }
-@keyframes throw-burst {
-  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
-  8% { opacity: 1; }
-  24% { opacity: 1; transform: scale(1.1); }
-  25%, 100% { opacity: 0; transform: scale(1.3); }
-}
+/* A tomato bursts on impact: only the splat stays. */
+.throw-tomato .throw-obj { display: none; }
 /* Where each lands, so the face underneath still shows: the tomato on the
-   forehead, a rose or a drink in the corner, a fish along the bottom. */
+   forehead, a rose, a drink or a roll of cash in the corner, a fish along
+   the bottom. */
 .throw-splat { inset: -18% 24% 30% -18%; animation-name: throw-splat; animation-timing-function: ease-out; }
-.throw-tomato .throw-obj { inset: -4% 30% 34% -4%; }
-.throw-rose .throw-obj, .throw-drink .throw-obj, .throw-ice .throw-obj { inset: 34% -6% -6% 36%; }
+.throw-rose .throw-obj, .throw-drink .throw-obj, .throw-ice .throw-obj, .throw-cash .throw-obj { inset: 34% -6% -6% 36%; }
 .throw-fish .throw-obj { inset: 44% -4% -14% -4%; }
 @keyframes throw-splat {
-  0%, 23% { opacity: 0; transform: scale(.2) rotate(-20deg); }
-  27% { opacity: 1; transform: scale(1.16); }
-  32% { transform: scale(1); }
+  0% { opacity: 0; transform: scale(.2) rotate(-20deg); }
+  4% { opacity: 1; transform: scale(1.16); }
+  10% { transform: scale(1); }
   74% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(20%) scaleY(1.15); }
 }
@@ -190,8 +187,8 @@
   animation-name: throw-frost;
 }
 @keyframes throw-frost {
-  0%, 22% { opacity: 0; }
-  30%, 78% { opacity: .9; }
+  0% { opacity: 0; }
+  8%, 78% { opacity: .9; }
   100% { opacity: 0; }
 }
 /* The Regular under it pulls a face for as long as it's there. */
@@ -205,49 +202,33 @@
 }
 .throw-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 @keyframes throw-face {
-  0%, 23% { opacity: 0; }
-  26%, 84% { opacity: 1; }
+  0% { opacity: 0; }
+  3%, 84% { opacity: 1; }
   100% { opacity: 0; }
 }
-/* A rose drifts down and settles. */
-.throw-rose .throw-obj { animation-name: throw-drift; animation-timing-function: ease-out; }
-@keyframes throw-drift {
-  0% { opacity: 0; transform: translate(30%, -130%) rotate(40deg) scale(.7); }
-  10% { opacity: 1; }
-  34% { transform: translate(0, 6%) rotate(-12deg); }
-  50% { transform: rotate(8deg); }
-  64% { transform: rotate(-4deg); }
-  80% { opacity: 1; transform: none; }
+/* A rose lands in the corner and rocks to a stop. */
+.throw-rose .throw-obj { animation-name: throw-rock; }
+@keyframes throw-rock {
+  0% { opacity: 0; transform: rotate(30deg) scale(1.3); }
+  6% { opacity: 1; transform: rotate(-14deg) scale(1.05); }
+  18% { transform: rotate(9deg); }
+  30% { transform: rotate(-5deg); }
+  42%, 80% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(10%); }
 }
 /* A fish lands and flaps. */
 .throw-fish .throw-obj { animation-name: throw-flop; }
 @keyframes throw-flop {
-  0% { opacity: 0; transform: translate(-40%, -130%) rotate(-50deg) scale(.7); }
-  8% { opacity: 1; }
-  24% { transform: none; }
-  32% { transform: translateY(-14%) rotate(14deg); }
-  40% { transform: rotate(-10deg); }
-  48% { transform: translateY(-8%) rotate(8deg); }
-  56%, 80% { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: scale(1.3); }
+  5% { opacity: 1; transform: none; }
+  13% { transform: translateY(-14%) rotate(14deg); }
+  21% { transform: rotate(-10deg); }
+  29% { transform: translateY(-8%) rotate(8deg); }
+  37%, 80% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: none; }
 }
-/* A drink slides in along the bar. */
-.throw-drink .throw-obj { animation-name: throw-slide; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
-@keyframes throw-slide {
-  0% { opacity: 0; transform: translateX(-120%) rotate(-8deg); }
-  12% { opacity: 1; }
-  30% { transform: translateX(6%) rotate(4deg); }
-  38%, 80% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
-}
-/* Leaving the thrower's hand: up and away over the top of their picture. */
-.throw-launch { inset: 14% !important; animation: throw-launch .55s ease-in both; }
-@keyframes throw-launch {
-  0% { opacity: 0; transform: translateY(40%) scale(.4); }
-  25% { opacity: 1; transform: translateY(10%) scale(1); }
-  100% { opacity: 1; transform: translate(30%, -150%) rotate(40deg) scale(.8); }
-}
+/* A drink, or G-Money's roll of cash, lands upright with a wobble. */
+.throw-drink .throw-obj, .throw-cash .throw-obj { animation-name: throw-rock; }
 
 /* Rep, just earned: a sticker that slaps on and peels away. */
 .rep-pop {
@@ -472,6 +453,64 @@
   86% { transform: skewX(-9deg) rotate(2deg) scale(1.05); }
 }
 
+/* ...and once they're over, it says so, on your screen too. */
+.cards-shown-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  text-transform: uppercase;
+  color: #c4f450;
+  border: 2px dashed #c4f45099;
+  transform: skewX(-9deg);
+}
+.cards-shown-note svg { width: 16px; height: 16px; flex: none; }
+.cards-shown-note[data-done] { animation: shown-note .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes shown-note { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+
+/* Your own cards: tipped toward the table, then stamped. */
+.self-cards[data-shown] { animation: cards-shown .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes cards-shown {
+  0% { translate: 0 0; scale: 1; }
+  30% { translate: 0 -14px; scale: 1.08 .7; }
+  60% { translate: 0 -8px; scale: 1.05 1.04; }
+  100% { translate: 0 0; scale: 1; }
+}
+.shown-stamp {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 3px 5px;
+  font: 950 italic 13px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #c4f450;
+  background: #0c1113e6;
+  border: 2px solid #c4f450;
+  box-shadow: -3px 3px 0 #000;
+  translate: -50% 0;
+  rotate: -9deg;
+  pointer-events: none;
+  animation: shown-stamp .5s .25s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.shown-stamp svg { width: 15px; height: 15px; }
+@keyframes shown-stamp {
+  0% { opacity: 0; scale: 2.2; }
+  60% { opacity: 1; scale: .92; }
+  100% { opacity: 1; scale: 1; }
+}
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
+  .shown-stamp { font-size: 10px; padding: 1px 5px 2px 4px; }
+  .shown-stamp svg { width: 12px; height: 12px; }
+}
+
 /* ---------- Rabbit hunt ---------- */
 .club-after-hand { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .club-after-hand:empty { display: none; }
@@ -511,8 +550,8 @@
 .club-board-help { padding: 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dare-ticket, .rail-won, .show-cards-button.is-dare { animation: none; }
-  .throw-launch { display: none; }
+  .dare-ticket, .rail-won, .show-cards-button.is-dare, .self-cards[data-shown] { animation: none; }
+  .shown-stamp, .cards-shown-note[data-done] { animation: none; }
   .throw-land > *, .rep-pop { animation-name: club-fade !important; animation-timing-function: linear !important; }
   .throw-tomato .throw-obj { display: none; }
 }
@@ -520,4 +559,250 @@
   0% { opacity: 0; }
   12%, 80% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* ---------- Across the table: throws in flight, chat, G-Money ----------
+   TableOverlay.tsx. One layer over the stage that takes no input. */
+.table-overlay { position: absolute; inset: 0; z-index: 24; overflow: hidden; pointer-events: none; }
+.table-overlay * { pointer-events: none; }
+
+/* In the air: an arc from the thrower's picture, turning as it goes. */
+.fly { position: absolute; left: 0; top: 0; z-index: 3; opacity: 0; will-change: transform; filter: drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
+.fly svg, .bit svg, .vip-coins svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.fly[data-vip] { filter: drop-shadow(0 0 7px #ffd23f) drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
+
+/* The hit: a comic star and a spray of pieces. */
+.burst { position: absolute; width: 0; height: 0; z-index: 2; }
+.burst-tomato { --pow: #ff493b; }
+.burst-rose { --pow: #ff8aa2; }
+.burst-ice { --pow: #8fe6f7; }
+.burst-fish { --pow: #7fe3ef; }
+.burst-drink { --pow: #ffb347; }
+.burst-cash { --pow: #ffd23f; }
+.burst .pow { position: absolute; left: 0; top: 0; translate: -50% -50%; animation: fx-pow .38s ease-out both; }
+.burst .pow svg { display: block; width: 100%; height: 100%; }
+@keyframes fx-pow {
+  0% { opacity: 0; scale: .2; rotate: -24deg; }
+  1% { opacity: 1; }
+  50% { opacity: 1; scale: 1.06; }
+  100% { opacity: 0; scale: 1.3; rotate: 12deg; }
+}
+.bit { position: absolute; left: 0; top: 0; animation: fx-spray var(--t) cubic-bezier(.2, .7, .5, 1) var(--d) both; }
+@keyframes fx-spray {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--s) * .5)); }
+  3% { opacity: 1; }
+  45% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(calc(var(--rot) * .5)) scale(var(--s)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx) * 1.25), calc(-50% + var(--dy) + var(--fall))) rotate(var(--rot)) scale(calc(var(--s) * .85)); }
+}
+.bit-drop { width: 9px; height: 11px; background: var(--c); border: 1.5px solid #0b1012; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%; }
+.bit-seed { width: 6px; height: 4px; background: var(--c); border: 1px solid #0b1012; border-radius: 50%; }
+.bit-petal { width: 13px; height: 8px; background: var(--c); border: 1.5px solid #0b1012; border-radius: 85% 8% 85% 8%; }
+.bit-shard { width: 10px; height: 10px; background: linear-gradient(135deg, #fff, var(--c) 45%, #5fbfd6); clip-path: polygon(50% 0, 100% 58%, 34% 100%, 0 38%); }
+.bit-spark { width: 9px; height: 9px; background: var(--c); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.bit-foam { width: 8px; height: 8px; background: var(--c); border: 1.5px solid #0b1012; border-radius: 50%; }
+.bit-coin { width: 16px; height: 16px; }
+/* Bills don't spray, they rain: down from above, rocking side to side. */
+.bit-bill { width: 27px; height: 15px; animation-name: fx-flutter; animation-timing-function: linear; }
+@keyframes fx-flutter {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--x0)), calc(-50% + var(--y0))) rotate(0deg) scale(var(--s)); }
+  8% { opacity: 1; }
+  25% { transform: translate(calc(-50% + var(--x0) + var(--sway)), calc(-50% + var(--y0) + (var(--fall) - var(--y0)) * .25)) rotate(calc(var(--rot) * .25)) scale(var(--s)); }
+  50% { transform: translate(calc(-50% + var(--x0) - var(--sway)), calc(-50% + var(--y0) + (var(--fall) - var(--y0)) * .5)) rotate(calc(var(--rot) * .5)) scale(var(--s)); }
+  75% { opacity: 1; transform: translate(calc(-50% + var(--x0) + var(--sway)), calc(-50% + var(--y0) + (var(--fall) - var(--y0)) * .75)) rotate(calc(var(--rot) * .75)) scale(var(--s)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x0)), calc(-50% + var(--fall))) rotate(var(--rot)) scale(var(--s)); }
+}
+
+/* Chat over the speaker's picture: a comic balloon with its tail on them. */
+.chat-pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: min(200px, 52cqw);
+  padding: 5px 9px 6px;
+  font: 700 12px/1.25 var(--font-geist-sans), system-ui, sans-serif;
+  color: #0b1012;
+  background: #fff5de;
+  border: 2px solid #0b1012;
+  border-radius: 10px;
+  box-shadow: -3px 3px 0 rgb(0 0 0 / .55);
+  transform-origin: var(--tail, 50%) calc(100% + 10px);
+  animation: chat-in .24s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.chat-pop[data-below] { transform-origin: var(--tail, 50%) -10px; }
+.chat-pop > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.chat-pop::before,
+.chat-pop::after { content: ""; position: absolute; left: clamp(12px, var(--tail, 50%), calc(100% - 12px)); translate: -50% 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.chat-pop::before { top: 100%; width: 16px; height: 10px; background: #0b1012; }
+.chat-pop::after { top: calc(100% - 2px); width: 11px; height: 8px; background: inherit; }
+.chat-pop[data-below]::before { top: auto; bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chat-pop[data-below]::after { top: auto; bottom: calc(100% - 2px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.chat-pop.is-out { animation: chat-out .26s ease-in forwards; }
+@keyframes chat-in { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
+@keyframes chat-out { to { opacity: 0; scale: .7; } }
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
+  .chat-pop { max-width: min(160px, 46cqw); padding: 4px 7px 5px; font-size: 11px; }
+}
+
+/* ---------- G-Money (lib/vip.ts): everything they touch turns gold ---------- */
+.vip-name,
+.chat-pop[data-vip] > span,
+.vip-welcome,
+.game-client .player-seat[data-vip] .seat-name,
+.game-client .self-seat[data-vip] .self-name {
+  background: linear-gradient(100deg, #ffe9a3 0%, #ffbf1f 35%, #fff6cf 50%, #ffbf1f 65%, #ffe9a3 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: vip-shimmer 2.6s linear infinite;
+}
+@keyframes vip-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+.game-client .self-seat[data-vip] .self-name small { -webkit-text-fill-color: #ffd23f; }
+
+.chat-pop[data-vip] {
+  background: linear-gradient(160deg, #3a2a08, #150f03);
+  border-color: #ffd23f;
+  box-shadow: -3px 3px 0 #000, 0 0 16px rgb(255 210 63 / .45);
+}
+.chat-pop[data-vip]::before { background: #ffd23f; }
+.chat-pop[data-vip]::after { background: #2c2006; }
+
+/* In the chat list: a slip of gold foil instead of paper, a sheen running
+   across it now and then. */
+.game-client .chat-panel [data-vip] .chat-bubble {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #fff0b0, #ffd23f 45%, #f0a81a);
+  box-shadow: -3px 3px 0 #000, 0 0 14px rgb(255 210 63 / .35);
+}
+.game-client .chat-panel [data-vip] .chat-bubble::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .6) 50%, transparent 62%) 0 0 / 250% 100% no-repeat;
+  animation: vip-sheen 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes vip-sheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -150% 0; } }
+.game-client .chat-panel [data-vip] .chat-bubble p:first-child { color: #6a4700 !important; }
+.game-client .chat-panel [data-vip] .chat-bubble p:last-child { color: #1b1404 !important; font-weight: 700; }
+.vip-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  font: 900 9px/14px var(--font-geist-mono), monospace;
+  vertical-align: 1px;
+  color: #ffd23f;
+  background: #1b1404;
+  border-radius: 3px;
+}
+
+/* Their name plate: gold foil, and a star that won't sit still. */
+.game-client .poker-table .player-seat[data-vip]:not(.seat-active):not(.seat-winner) .seat-panel::before {
+  border-color: #ffd23f;
+  background: linear-gradient(100deg, #3d2c08, #1c1504 60%);
+  box-shadow: -4px 4px 0 #000, 0 0 18px rgb(255 210 63 / .35);
+}
+.game-client .poker-table .player-seat[data-vip] .seat-panel > .relative > div:not(.absolute),
+.game-client .self-seat[data-vip] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd23f, -3px 3px 0 2px #000, 0 0 14px rgb(255 210 63 / .55) !important; }
+.game-client .self-seat[data-vip]:not(.seat-active):not(.seat-winner) { border-color: #ffd23f; box-shadow: 0 0 22px rgb(255 210 63 / .25); }
+.game-client .player-seat[data-vip] .seat-avatar::after,
+.game-client .self-seat[data-vip] .self-avatar::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -8px;
+  right: -8px;
+  width: 14px;
+  height: 14px;
+  background: #ffd23f;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px #ffd23f);
+  animation: vip-twinkle 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes vip-twinkle {
+  0%, 100% { scale: .6; rotate: 0deg; opacity: .75; }
+  50% { scale: 1.1; rotate: 45deg; opacity: 1; }
+}
+.throw-menu-items button[data-vip] { color: #ffd23f; background: #2a1d05; border-color: #ffd23f; }
+.throw-menu-items button[data-vip]:hover,
+.throw-menu-items button[data-vip]:focus-visible { color: #1b1404; background: #ffd23f; }
+
+/* Their entrance: a gold banner slammed on the wall, and the money falls. */
+.vip-entrance { position: absolute; inset: 0; z-index: 6; }
+.vip-ribbon {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 28px 10px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffe38a, #ffbf1f 55%, #d8920c);
+  border: 3px solid #0b1012;
+  box-shadow: -6px 6px 0 #000, 0 0 40px rgb(255 210 63 / .55);
+  transform: skewX(-8deg);
+  animation: vip-ribbon 3.2s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+.vip-ribbon b {
+  font: 900 italic clamp(22px, 6.4cqw, 54px)/1 var(--font-heading, var(--font-geist-sans)), sans-serif;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  color: #1b1404;
+  text-shadow: 3px 3px 0 #fff3b0;
+}
+.vip-ribbon span {
+  margin-top: 4px;
+  font: 800 clamp(9px, 1.6cqw, 13px)/1.2 var(--font-geist-mono), monospace;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: #3a2a08;
+}
+@keyframes vip-ribbon {
+  0% { opacity: 0; scale: 2.4; rotate: -8deg; }
+  10% { opacity: 1; scale: .94; rotate: 2deg; }
+  16% { scale: 1.03; rotate: -1deg; }
+  22%, 86% { opacity: 1; scale: 1; rotate: 0deg; }
+  100% { opacity: 0; scale: 1; translate: -50% -30px; }
+}
+/* A phone: under the "joined the table" toast at the top otherwise. */
+@media (max-width: 767px) { .vip-ribbon { top: 24%; } }
+.vip-coins { position: absolute; inset: 0; overflow: hidden; }
+.vip-coins span {
+  position: absolute;
+  left: var(--x);
+  top: -34px;
+  width: calc(18px * var(--s));
+  height: calc(18px * var(--s));
+  animation: vip-coin var(--t) cubic-bezier(.45, 0, .9, .6) var(--d) both;
+}
+.vip-coins span:nth-child(4n + 1) { width: calc(30px * var(--s)); height: calc(17px * var(--s)); }
+@keyframes vip-coin {
+  0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+  6%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(100cqh + 60px)) rotate(var(--rot)); }
+}
+/* The title screen knows them too, and their name turns gold as it's typed. */
+.vip-welcome b { font-style: italic; font-weight: 950; }
+input[data-vip] {
+  color: #ffd23f !important;
+  font-weight: 800;
+  border-color: #ffd23f !important;
+  box-shadow: 0 0 0 1px #ffd23f, 0 0 16px rgb(255 210 63 / .35) !important;
+  text-shadow: 0 0 8px rgb(255 210 63 / .5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fly, .burst, .vip-coins { display: none; }
+  .chat-pop, .chat-pop.is-out { animation: club-fade .3s linear both; }
+  .chat-pop.is-out { animation-direction: reverse; }
+  .vip-ribbon { animation: club-fade 3.2s linear both; }
+  .game-client .chat-panel [data-vip] .chat-bubble::after { display: none; }
+  .vip-name, .chat-pop[data-vip] > span, .vip-welcome,
+  .game-client .player-seat[data-vip] .seat-name, .game-client .self-seat[data-vip] .self-name,
+  .game-client .player-seat[data-vip] .seat-avatar::after, .game-client .self-seat[data-vip] .self-avatar::after { animation: none; }
 }

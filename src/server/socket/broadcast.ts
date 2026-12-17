@@ -5,6 +5,7 @@ import { roomStore } from "@/server/services/roomStore";
 import { continueRunout, forceTimeoutAction, resolveRunItByTimeout, startHand } from "@/server/engine/handEngine";
 import { getStartHandError } from "@/server/engine/seats";
 import { settleClub } from "@/server/services/clubService";
+import { logFinishedHand } from "@/server/services/playLog";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
@@ -18,6 +19,8 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   // And the club catches up with whatever the hand just did (a street out,
   // a pot won), in this same update.
   settleClub(room);
+  // A finished hand goes in the owner's player log (once; never waited on).
+  logFinishedHand(room);
 
   // Bumped once per broadcast (not per resync ack — see room:resync in
   // handlers.ts) so a client can tell a stale snapshot from the current one.

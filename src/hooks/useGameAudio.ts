@@ -84,21 +84,6 @@ export function useGameAudio(room: ClientRoomView | null): void {
     const prevPlayers = prevPlayersRef.current;
     const nextPlayers = snapshotPlayers(room);
 
-    // "All in!" for anyone's shove, this player's own included: an all-in
-    // that puts in more than the bet it faced. Calling all in (or a blind
-    // that happens to take the whole stack) gets the chips sound only, so a
-    // shove and its call aren't announced twice.
-    const lastView = prevRoomRef.current;
-    if (lastView && lastView.hand.handNumber === room.hand.handNumber) {
-      for (const [id, cur] of nextPlayers) {
-        const prev = prevPlayers.get(id);
-        if (prev && cur.handStatus === "all-in" && prev.handStatus !== "all-in" && cur.currentBet > lastView.hand.currentBetAmount) {
-          audioManager.playAllInVoice();
-          break;
-        }
-      }
-    }
-
     for (const p of room.players) {
       // The viewer's own actions are sounded optimistically from the action
       // buttons the instant the server accepts them (see PokerActions) —

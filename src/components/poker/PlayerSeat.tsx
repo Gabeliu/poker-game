@@ -84,6 +84,7 @@ export function PlayerSeat({
       data-testid="player-seat"
       data-player-id={player.id}
       data-player-name={player.displayName}
+      data-vip={player.vip || undefined}
       data-character={player.character ?? undefined}
       data-player-chips={player.chips}
       data-player-status={player.handStatus}

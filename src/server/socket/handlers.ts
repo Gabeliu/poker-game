@@ -28,6 +28,8 @@ import { postChatMessage, postSystemMessage } from "@/server/services/chatServic
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
 import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
+import { logVisit } from "@/server/services/playLog";
+import { grantVip } from "@/server/vipPass";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -56,7 +58,10 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
 
   socket.on("room:create", (payload, ack) => {
     try {
+      const vip = grantVip(payload.displayName, payload.vipPass);
       const { room, playerId, playerToken } = createRoom(payload.displayName, payload.settings ?? {});
+      const created = room.players.find((p) => p.id === playerId);
+      if (created && vip) created.vip = true;
       applyJoinCharacter(room, playerId, payload.character);
       detachFromRoom(io, socket, "left the table");
       socket.join(room.id);
@@ -67,18 +72,22 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       roomStore.markActive(room.id);
       socket.emit("room:state", buildClientView(room, playerId));
       ack({ ok: true, roomId: room.id, playerId, playerToken });
+      logVisit(room, playerId, true);
     } catch (err) {
-      ack({ ok: false, error: errorMessage(err) });
+      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && err.code === "vip-pass" ? err.code : undefined });
     }
   });
 
   socket.on("room:join", (payload, ack) => {
     try {
+      const vip = grantVip(payload.displayName, payload.vipPass);
       const { room, playerId, playerToken, reconnected } = joinRoom(
         payload.roomId,
         payload.displayName,
         payload.playerToken
       );
+      const joined = room.players.find((p) => p.id === playerId);
+      if (joined && vip) joined.vip = true;
       applyJoinCharacter(room, playerId, payload.character);
       // One connection is only ever at one table. Without this, a player who
       // went back to the home page and into another room stayed subscribed
@@ -103,10 +112,12 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       } else {
         socket.to(room.id).emit("toast", { message: `${displayName} joined the table.` });
         postSystemMessage(room, `${displayName} joined the table`);
+        logVisit(room, playerId, false);
       }
       void broadcastRoomState(io, room.id);
     } catch (err) {
-      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && err.code === "name-taken" ? err.code : undefined });
+      const code = err instanceof RoomServiceError && (err.code === "name-taken" || err.code === "vip-pass") ? err.code : undefined;
+      ack({ ok: false, error: errorMessage(err), code });
     }
   });
 

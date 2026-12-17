@@ -88,9 +88,9 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
 
   return (
     <div className="action-dock flex w-full items-end justify-between gap-2 px-1 sm:gap-3">
-      <div className="hidden w-24 shrink-0 sm:block sm:w-32" aria-hidden />
+      <div className="dock-spacer hidden w-24 shrink-0 sm:block sm:w-32" aria-hidden />
 
-      <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
+      <div className="dock-main flex min-w-0 flex-1 flex-col items-center gap-2">
         {me && needsChips && (
           <div className="bust-callout" data-testid="out-of-chips" role="status">
             <div className="min-w-0">
@@ -376,7 +376,7 @@ function WaitingIndicator({
 }) {
   const activePlayer = room.players.find((p) => p.id === room.hand.activePlayerId);
   return (
-    <div className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
+    <div className="waiting-line flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
       <p className="text-center text-xs text-[var(--text-secondary)] sm:text-sm">
         {activePlayer ? `Waiting for ${activePlayer.displayName}…` : "Hand in progress…"}
       </p>

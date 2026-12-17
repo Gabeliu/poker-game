@@ -203,7 +203,8 @@ test.describe("Sound system", () => {
     await clearAudioLog(page);
     await guest.getByRole("textbox", { name: "Chat message" }).fill("gg");
     await guest.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByText("gg", { exact: true })).toBeVisible();
+    // In the chat list (it also pops up over the sender's picture).
+    await expect(page.locator(".chat-text").getByText("gg", { exact: true })).toBeVisible();
     await page.waitForTimeout(500);
 
     const afterChat = countBy(await readAudioLog(page));

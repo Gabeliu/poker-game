@@ -9,9 +9,11 @@ interface ChatPanelProps {
   messages: ChatMessage[];
   meId: string | null;
   onSend: (text: string) => void;
+  /** Who's G-Money (passcode checked): their lines are gold. */
+  vipIds?: ReadonlySet<string>;
 }
 
-export function ChatPanel({ messages, meId, onSend }: ChatPanelProps) {
+export function ChatPanel({ messages, meId, onSend, vipIds }: ChatPanelProps) {
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -37,13 +39,14 @@ export function ChatPanel({ messages, meId, onSend }: ChatPanelProps) {
               {m.text}
             </p>
           ) : (
-            <div key={m.id} className="flex items-start gap-2">
+            <div key={m.id} className="flex items-start gap-2" data-vip={(m.playerId && vipIds?.has(m.playerId)) || undefined}>
               <PlayerAvatar name={m.playerName ?? "?"} size="xs" className="mt-0.5" />
               <div className="chat-bubble min-w-0" title={new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}>
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">
+                <p className="chat-from text-[11px] font-medium text-[var(--text-secondary)]">
                   {m.playerId === meId ? "You" : m.playerName}
+                  {m.playerId && vipIds?.has(m.playerId) && <span className="vip-tag">G$</span>}
                 </p>
-                <p className="break-words text-xs text-[var(--text-primary)]">{m.text}</p>
+                <p className="chat-text break-words text-xs text-[var(--text-primary)]">{m.text}</p>
               </div>
             </div>
           )

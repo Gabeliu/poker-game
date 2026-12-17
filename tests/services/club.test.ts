@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Card, Player, RoomState } from "@/lib/types";
-import { DARES, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
+import { DARES, chatBubbleLife, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
+import { isVip } from "@/lib/vip";
+import { grantVip } from "@/server/vipPass";
 import { Deck } from "@/server/engine/deck";
 import { startHand, submitAction } from "@/server/engine/handEngine";
 import { canRabbitHunt, clubOf, makeCall, rabbitHunt, settleClub, showCards, throwAt } from "@/server/services/clubService";
@@ -283,7 +285,47 @@ describe("throws", () => {
   });
 });
 
+describe("G-Money", () => {
+  it("is anyone who goes by that name, however it's typed", () => {
+    for (const name of ["G-Money", "g-money", "GMONEY", "G Money", " g.money "]) expect(isVip(name)).toBe(true);
+    for (const name of ["G-Mone", "Money", "G-Moneyy", "", null, undefined]) expect(isVip(name)).toBe(false);
+  });
+
+  it("takes the passcode (the server's OWNER_KEY), checked on the server", () => {
+    vi.stubEnv("OWNER_KEY", "letmein");
+    try {
+      expect(grantVip("Bea", undefined)).toBe(false);
+      expect(grantVip("g money", " letmein ")).toBe(true);
+      expect(() => grantVip("G-Money", undefined)).toThrow(/passcode/);
+      expect(() => grantVip("GMONEY", "guess")).toThrow(/not the G-Money passcode/);
+      // No key on a live server: nobody gets the name.
+      vi.stubEnv("OWNER_KEY", "");
+      vi.stubEnv("NODE_ENV", "production");
+      expect(() => grantVip("G-Money", "anything")).toThrow(/reserved/);
+      // ...but on a developer's machine anyone can try it out.
+      vi.stubEnv("NODE_ENV", "development");
+      expect(grantVip("G-Money", undefined)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("is the only one who can make it rain, whatever anyone else calls themselves", () => {
+    vi.useFakeTimers();
+    const room = makeRoom([makePlayer("a", 0, 1000, { displayName: "G-Money" }), makePlayer("b", 1), makePlayer("g", 2, 1000, { displayName: "g-money", vip: true })]);
+    expect(() => throwAt(room, "a", "b", "cash")).toThrow(/Only G-Money/);
+    throwAt(room, "g", "b", "cash");
+    expect(clubOf(room).throws.map((t) => [t.from, t.to, t.item])).toEqual([["g", "b", "cash"]]);
+  });
+});
+
 describe("club helpers", () => {
+  it("keeps a chat bubble up longer the more there is to read, within limits", () => {
+    expect(chatBubbleLife("gg")).toBe(2800);
+    expect(chatBubbleLife("nice hand, I really thought you had it")).toBeGreaterThan(chatBubbleLife("nice hand"));
+    expect(chatBubbleLife("x".repeat(500))).toBe(8000);
+  });
+
   it("knows which hole cards fit which dare", () => {
     expect(holeCardDareMet("seven-deuce", cards("2d", "7c"))).toBe(true);
     expect(holeCardDareMet("seven-deuce", cards("7d", "7c"))).toBe(false);

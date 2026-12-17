@@ -150,7 +150,7 @@
   48% { transform: translateY(-60%) scale(1.12) rotate(-11deg); }
   80% { transform: translateY(-49%) rotate(6deg); }
 }
-@media (max-width:767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .table-cue[data-self=true] :is(.payout,.callout) { top: 21px; left: -61px; }
   .muck { top: -45px; }
   .muck i { width: 22px; height: 31px; }
