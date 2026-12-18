@@ -1,9 +1,10 @@
 "use client";
 
 import { Component, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Character } from "@/lib/characters";
-import { abilityBeat, abilityHold, abilityLength, stretchHold, type AbilityKind, type AbilityPlan, type AbilityVariant } from "@/lib/abilityDirector";
-import { findAbilitySpot, spotSizes, type Rect, type Spot } from "@/lib/abilityPlacement";
+import { abilityBeat, abilityHold, abilityLength, abilityRest, stretchHold, type AbilityKind, type AbilityPlan, type AbilityVariant } from "@/lib/abilityDirector";
+import { LAYOUT_QUERIES, bannerRect, captionFit, findAbilitySpot, spotSizes, type Rect, type Spot, type TableLayout } from "@/lib/abilityPlacement";
 import { characterFontVars } from "@/lib/characterFonts";
 import { CharacterFx, Lettering } from "./characterMoves";
 import { SafeImg } from "../SafeImg";
@@ -86,6 +87,55 @@ export function measureStage(stage: HTMLElement, actorId: string, self: boolean)
   };
 }
 
+function tableLayout(): TableLayout {
+  const is = (query: string) => window.matchMedia(query).matches;
+  return is(LAYOUT_QUERIES.sideways) ? "sideways" : is(LAYOUT_QUERIES.upright) ? "upright" : "wide";
+}
+
+/** Where the banner goes right now, relative to its mount in the header. */
+function measureBanner(stage: HTMLElement, mount: HTMLElement): Rect | null {
+  const table = stage.querySelector<HTMLElement>(".poker-table");
+  const header = mount.parentElement;
+  const plate = header?.querySelector(".room-title");
+  if (!table || !header || !plate) return null;
+  const o = mount.getBoundingClientRect();
+  const rel = (el: Element): Rect => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+  };
+  const controls = [
+    ...header.querySelectorAll(":scope > div:last-child > *"),
+    ...document.querySelectorAll("[data-keep-clear] > button"),
+  ].map(rel).filter((r) => r.w > 0 && r.h > 0);
+  return bannerRect({
+    layout: tableLayout(),
+    plateTop: rel(plate).y,
+    visibleTop: -o.top,
+    stage: rel(stage),
+    table: rel(table),
+    scale: parseFloat(getComputedStyle(table).getPropertyValue("--table-scale")) || 1,
+    controls,
+  });
+}
+
+/** How many shows are up on the banner (one may be leaving as the next
+ * starts): the room's name plate steps aside while there's any. */
+let bannersUp = 0;
+function holdBanner(bottom: number): () => void {
+  const root = document.documentElement;
+  bannersUp++;
+  root.dataset.banner = "";
+  const toaster = document.querySelector<HTMLElement>("[data-sonner-toaster]");
+  const from = toaster ? parseFloat(getComputedStyle(toaster).top) || 0 : 0;
+  root.style.setProperty("--banner-push", Math.max(0, Math.round(bottom + 6 - from)) + "px");
+  return () => {
+    bannersUp = Math.max(0, bannersUp - 1);
+    if (bannersUp) return;
+    delete root.dataset.banner;
+    root.style.removeProperty("--banner-push");
+  };
+}
+
 /** A fresh spot for the same performance after the table moved, or null. */
 function respot(stage: HTMLElement, cue: AbilityCue, from: Placed): Placed | null {
   try {
@@ -109,14 +159,18 @@ interface Placed {
   /** Which side of the panel the character stands on — the side nearer the
    * actor, so the move reads as coming from their seat. */
   art: "left" | "right";
+  /** On the strip over the room's name plate, rather than beside a seat. */
+  banner?: HTMLElement;
 }
 
 /**
- * One character performance. It measures the table once, picks free space
- * beside the acting seat (see findAbilitySpot) and plays there; if nothing
- * fits it quietly does nothing. It never takes input (pointer-events: none),
- * never moves or dims anything else, and removes itself on a timer, so
- * nothing about the hand ever waits on it.
+ * One character performance. A win always plays on the banner (bannerRect):
+ * the same spot for everyone, whoever won and wherever they sit. So does
+ * every move on a phone, where there's no room beside a seat. Elsewhere a
+ * move measures the table once and plays in free space beside the acting
+ * seat (see findAbilitySpot), or on the banner if there's none. It never
+ * takes input (pointer-events: none), covers nothing but the room's name,
+ * and removes itself on a timer, so nothing about the hand ever waits on it.
  */
 export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
   cue: AbilityCue;
@@ -133,8 +187,31 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
     let spot: Spot | null = null;
     try {
       const m = measureStage(stage, cue.playerId, cue.self);
+      const mount = stage.closest(".game-client")?.querySelector<HTMLElement>(".ability-banner") ?? null;
+      const onBanner = (): Placed | null => {
+        const strip = mount && measureBanner(stage, mount);
+        if (!mount || !strip) return null;
+        const { variant, ms, beat } = cue.plan;
+        // A stamp is a badge, not a panel: centred on the strip.
+        const w = variant === "stamp" ? Math.min(170, strip.w) : strip.w, h = variant === "stamp" ? Math.min(56, strip.h) : strip.h;
+        return { spot: { rect: { x: strip.x + (strip.w - w) / 2, y: strip.y, w, h }, variant, toward: "down" }, variant, ms, beat, art: "left", banner: mount };
+      };
+      const always = cue.kind === "win" || tableLayout() !== "wide";
+      const strip = always ? onBanner() : null;
+      if (strip) {
+        spot = strip.spot;
+        // Measured once, on mount; a layout effect is the place for it.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPlaced(strip);
+        return;
+      }
       spot = findAbilitySpot({ ...m, sizes: spotSizes(m.stage, cue.plan.variant) });
-      if (spot) {
+      // Nowhere beside the seat, or only room for a badge: the banner.
+      const instead = !always && (!spot || (spot.variant === "stamp" && cue.plan.variant !== "stamp")) ? onBanner() : null;
+      if (instead) {
+        spot = instead.spot;
+        setPlaced(instead);
+      } else if (spot) {
         const variant = spot.variant;
         // Squeezed into a smaller size than planned: that size's length.
         const same = variant === cue.plan.variant, scale = cue.timeScale ?? 1;
@@ -142,8 +219,6 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
         const beat = same ? cue.plan.beat : Math.round(abilityBeat(cue.kind, variant) * scale);
         const ax = m.actor ? m.actor.x + m.actor.w / 2 : m.stage.w / 2;
         const art = ax < spot.rect.x + spot.rect.w / 2 ? "left" : "right";
-        // Measured once, on mount; a layout effect is the place for it.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setPlaced({ spot, variant, ms, beat, art });
       }
     } catch {
@@ -165,7 +240,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
     if (!placed || !el.current || stretched.current) return;
     stretched.current = true;
     try {
-      stretchHold(el.current.getAnimations({ subtree: true }), placed.beat, placed.ms, abilityHold(cue.kind, placed.variant));
+      stretchHold(el.current.getAnimations({ subtree: true }), placed.beat, placed.ms, abilityHold(cue.kind, placed.variant), abilityRest(cue.kind, placed.variant) * (cue.timeScale ?? 1));
     } catch {
       // Unstretched is still a whole performance, just a shorter one.
     }
@@ -207,9 +282,35 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
   // their bet controls fold away in the same instant their show starts, and
   // on a phone that moves the whole table. Then it finds a new spot (the
   // same size of performance, still mid-entrance) rather than vanishing.
+  //
+  // On the banner there's nothing to cover, but opening the bet controls
+  // can still shrink the table under it: it draws itself in to match.
+  useEffect(() => {
+    const mount = placed?.banner;
+    if (!mount || leaving) return;
+    let frame = 0;
+    const check = () => {
+      const strip = measureBanner(stage, mount);
+      const r = placed.spot.rect;
+      if (strip && strip.y + strip.h < r.y + r.h - 1) {
+        setPlaced({ ...placed, spot: { ...placed.spot, rect: { ...r, h: strip.y + strip.h - r.y } } });
+        return;
+      }
+      frame = requestAnimationFrame(check);
+    };
+    frame = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(frame);
+  }, [placed, leaving, stage]);
+  const banner = placed?.banner, bannerBottom = banner ? placed.spot.rect.y + placed.spot.rect.h : 0;
+  useLayoutEffect(() => {
+    if (banner) return holdBanner(banner.getBoundingClientRect().top + bannerBottom);
+    // Once per show: the few pixels it may draw in don't matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [banner]);
+
   const born = useRef(0);
   useEffect(() => {
-    if (!placed || leaving) return;
+    if (!placed || placed.banner || leaving) return;
     if (!born.current) born.current = performance.now();
     const r = placed.spot.rect;
     let frame = 0;
@@ -245,8 +346,10 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
     left: spot.rect.x, top: spot.rect.y, width: spot.rect.w, height: spot.rect.h,
     "--c": c.color, "--d": c.deep, "--dur": beat + "ms", "--dir": art === "left" ? 1 : -1,
   } as CSSProperties;
+  const wide = variant !== "stamp" && spot.rect.w / spot.rect.h > 2.4;
+  const caption = captionFit(spot.rect, wide, cue.playerName, cue.caption);
 
-  return (
+  const show = (
     <div
       className={`ability ${characterFontVars}`}
       ref={el}
@@ -254,7 +357,8 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
       data-char={c.id}
       data-kind={cue.kind}
       data-variant={variant}
-      data-shape={variant !== "stamp" && spot.rect.w / spot.rect.h > 2.4 ? "wide" : undefined}
+      data-shape={wide ? "wide" : undefined}
+      data-place={placed.banner ? "banner" : "seat"}
       data-art={art}
       data-leaving={leaving || undefined}
       data-player={cue.playerId}
@@ -285,12 +389,13 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
           <CharacterFx character={c.id} kind={cue.kind} variant={variant} />
           <div className="ab-title">
             <Lettering character={c.id} text={move.name} />
-            <small><b>{cue.playerName}</b> {cue.caption}</small>
+            <small data-lines={caption.lines} style={{ "--cap": caption.size + "px" } as CSSProperties}><b>{cue.playerName}</b> <span>{cue.caption}</span></small>
           </div>
         </>
       )}
     </div>
   );
+  return placed.banner ? createPortal(show, placed.banner) : show;
 }
 
 /** Each kind's pose. */

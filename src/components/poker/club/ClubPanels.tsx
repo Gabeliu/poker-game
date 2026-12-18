@@ -14,6 +14,7 @@ import { useRoomStore } from "@/hooks/useRoomStore";
 import { cn } from "@/lib/utils";
 import { findClearSpot } from "./clearSpot";
 import { PlayerAvatar } from "../PlayerAvatar";
+import { SeatName } from "../SeatName";
 import { SafeImg } from "../SafeImg";
 
 /** Whether the viewer is playing the hand that's running (and so can't call it). */
@@ -300,7 +301,7 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
         {ranked.map(({ p, rep: r }, i) => (
           <li key={p.id} className={cn("club-board-row", p.id === room.you.playerId && "is-me")}>
             <span className="club-board-rank">{r > 0 ? i + 1 : "–"}</span>
-            <span className={cn("min-w-0 flex-1 truncate", p.vip && "vip-name")} data-vip={p.vip}>{p.displayName}</span>
+            <SeatName name={p.displayName} vip={p.vip} className={cn("club-board-name min-w-0 flex-1", p.vip && "vip-name")} />
             <span className="club-board-title">{t.club.titles[repTier(r)]}</span>
             <span className="club-board-rep">★{r}</span>
           </li>

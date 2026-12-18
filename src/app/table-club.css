@@ -326,9 +326,9 @@
     max-width: 42vw;
     padding: 2px 9px 3px;
     font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     rotate: 0deg;
     transform: skewX(var(--skew));
     box-shadow: -2px 2px 0 var(--punch);
@@ -385,9 +385,16 @@
 }
 .game-client .poker-table .seat-panel .seat-creature svg { width: 104%; height: 104%; left: -2%; bottom: -1%; }
 .game-client .poker-table .seat-crown { filter: drop-shadow(0 1px 0 #000); }
-.game-client .seat-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.05; }
+.game-client .seat-info { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.05; }
+/* Names are never cut short: SeatName picks the size, and two lines if it
+   must, from these limits (px). */
+.fit-name { display: block; white-space: nowrap; line-height: 1; }
+/* The cards hang over the plate's top edge: two lines start below them. */
+.game-client .poker-table :is(.seat-name, .self-name)[data-lines="2"] { margin-top: 10px; }
 .game-client .seat-name {
-  max-width: 88px;
+  --name-max: 12.5;
+  --name-one: 10.5;
+  --name-two: 11;
   font-size: 12.5px;
   font-weight: 950;
   font-style: italic;
@@ -438,6 +445,8 @@
   right: -9px;
   z-index: 3;
 }
+/* Yours too, so the name keeps the plate's whole width. */
+.game-client .poker-table .self-identity > .dealer-puck { position: absolute; top: -10px; right: -7px; z-index: 3; }
 .game-client .poker-table .dealer-puck {
   width: 24px;
   height: 24px;
@@ -594,7 +603,13 @@
   rotate: -5deg;
   box-shadow: 0 0 0 2px var(--paper), -3px 3px 0 2px #000 !important;
 }
+.game-client .poker-table .self-identity > div:nth-child(2) { flex: 1; min-width: 0; }
 .game-client .poker-table .self-name {
+  --name-max: 13;
+  --name-one: 10.5;
+  --name-two: 11.5;
+  max-width: none;
+  overflow: visible;
   font-size: 13px;
   font-weight: 950;
   font-style: italic;
@@ -628,14 +643,33 @@
 }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   /* Narrow enough that the two bottom plates clear your own hole cards. */
-  .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 72px; height: 40px; gap: 3px; padding: 0 4px 0 3px; }
+  .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 72px; height: 44px; gap: 3px; padding: 0 4px 0 3px; }
   .game-client .poker-table .self-cards [role="img"] { width: 42px; height: 60px; font-size: 16px; }
   .game-client .poker-table .seat-panel::before { border-width: 1.5px; box-shadow: -3px 3px 0 #000; }
-  .game-client .poker-table .seat-avatar { margin-left: -9px; }
+  .game-client .poker-table .seat-avatar { align-self: flex-start; margin: -5px 0 0 -8px; }
   .game-client .poker-table .seat-panel .seat-creature,
   .game-client .poker-table .seat-panel > .relative > div:not(.absolute) { width: 26px; height: 26px; box-shadow: 0 0 0 1.5px var(--paper), -2px 2px 0 1.5px #000 !important; }
-  .game-client .seat-name { max-width: 44px; font-size: 9.5px; }
-  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: 9.5px; margin-top: 2px; }
+  /* The picture and the stack above, and the name along the bottom with the
+     plate's whole width: beside the picture only five letters fitted. */
+  .game-client .poker-table .seat-info { align-self: flex-start; height: 18px; margin-top: 8px; justify-content: center; }
+  .game-client .poker-table .seat-name {
+    --name-max: 10.5;
+    --name-one: 8;
+    --name-two: 8;
+    position: absolute;
+    left: 1px;
+    right: 5px;
+    bottom: 2px;
+    font-size: 10.5px;
+    line-height: 16px;
+    text-align: center;
+  }
+  .game-client .poker-table .seat-name[data-lines="2"] { margin-top: 0; line-height: 8px; }
+  /* The bottom two seats' bets: beside their plates your own cards hid them. */
+  .game-client .poker-table .player-seat[data-bet-edge="bottom"] .seat-bet { top: -17px; }
+  .game-client .poker-table .player-seat[data-bet-edge="bottom"][data-bet-side="left"] .seat-bet { left: calc(100% + 9px); }
+  .game-client .poker-table .self-identity > .dealer-puck { top: -9px; right: 1px; }
+  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: 10px; margin-top: 0; }
   .game-client .seat-allin { font-size: 8px !important; }
   .game-client .seat-odds { font-size: 9px !important; padding: 0 4px !important; }
   .game-client .poker-table .seat-badge { top: -9px; right: -6px; }
@@ -644,7 +678,7 @@
   .game-client .seat-fuse { bottom: -7px; height: 5px; }
   .game-client .poker-table .empty-seat .empty-label { display: none; }
   .game-client .poker-table .self-seat { min-width: 156px; padding: 6px 12px 6px 8px; }
-  .game-client .poker-table .self-name { font-size: 11px; }
+  .game-client .poker-table .self-name { --name-max: 11.5; --name-one: 9.5; --name-two: 10; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-client .poker-table :is(.seat-panel, .self-seat), .game-client .poker-table .seat-panel::after { animation: none !important; }
@@ -1223,7 +1257,9 @@
   background: #c4f45012;
   box-shadow: inset 3px 0 0 var(--acid);
 }
-.game-client .room-sidebar .truncate.text-xs.font-medium { font-weight: 850; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+.player-list-name { --name-max: 12; --name-one: 10; --name-two: 11; line-height: 1.15; }
+.player-list-name small { font-size: .9em; }
+.game-client .room-sidebar .player-list-name { font-weight: 850; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
 .game-client .room-sidebar .tabular-nums { font-family: var(--font-geist-mono), monospace; }
 /* Chat: other people's lines on cream slips, system lines as a ticker. */
 .game-client .chat-bubble {

@@ -290,7 +290,7 @@
    greyed back, with whose it is on the tag. */
 .pick-roster button[data-taken] .tile-face { opacity: .38; filter: grayscale(1); }
 .pick-roster .tile-taken {
-  max-width: calc(100% - 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: calc(100% - 18px); overflow-wrap: anywhere; text-align: right;
   background: var(--ink); color: var(--paper); outline: 1px solid var(--paper);
 }
 

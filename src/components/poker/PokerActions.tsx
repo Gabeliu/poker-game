@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { betPresets } from "@/lib/betPresets";
-import { formatChips } from "@/lib/format";
+import { shortChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ClientRoomView, PokerAction } from "@/lib/types";
 import { getLegalActions } from "@/server/engine/betting";
@@ -185,7 +185,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
         {info.legalActions.includes("call") && (
           <ActionButton
             testId="action-call"
-            label={callIsAllIn ? t.actions.callAllIn(formatChips(info.callAmount)) : t.actions.callAmount(formatChips(info.callAmount))}
+            label={callIsAllIn ? t.actions.callAllIn(shortChips(info.callAmount)) : t.actions.callAmount(shortChips(info.callAmount))}
             shortcut="C"
             disabled={pending}
             onClick={() => run({ action: "call" })}
@@ -209,7 +209,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
               // Total committed this street after shoving — matches BetControls'
               // own ALL-IN preset amount (currentBet + chips), not just the
               // chips still behind, so the number means the same thing everywhere.
-              label={t.actions.allInAmount(formatChips(myPlayer.currentBet + myPlayer.chips))}
+              label={t.actions.allInAmount(shortChips(myPlayer.currentBet + myPlayer.chips))}
               shortcut="R"
               disabled={pending}
               onClick={() => run({ action: "all-in" })}

@@ -101,7 +101,7 @@ export function StudioFrame() {
           >
             <div className="table-stage">
               <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>
-              <PokerTable room={room} isHost onRemovePlayer={noop} onSit={noop} onStartHand={noop} />
+              <PokerTable room={room} isHost onSit={noop} onStartHand={noop} />
             </div>
             <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
               <ActionDock

@@ -335,9 +335,14 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
-      takeSeat(room, playerId, payload.seat);
+      const how = takeSeat(room, playerId, payload.seat);
       const player = room.players.find((p) => p.id === playerId);
-      if (player) postSystemMessage(room, `${player.displayName} took a seat`);
+      if (player && how === "seated") postSystemMessage(room, `${player.displayName} took a seat`);
+      if (player && how === "moved") {
+        const said = `${player.displayName} changed seats`;
+        // Trying out a few seats is one line in the chat, not one each.
+        if (room.chatMessages.at(-1)?.text !== said) postSystemMessage(room, said);
+      }
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
     } catch (err) {

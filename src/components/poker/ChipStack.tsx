@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { formatChips } from "@/lib/format";
+import { exactIfShort, shortChips } from "@/lib/format";
 import { PokerChip } from "./PokerChip";
 
 interface ChipStackProps {
@@ -16,6 +16,7 @@ export function ChipStack({ amount, variant = "stack", size = "sm", className }:
   return (
     <span
       data-variant={variant}
+      title={exactIfShort(amount)}
       className={cn(
         "chip-stack inline-flex items-center gap-1 rounded-full tabular-nums",
         size === "sm" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1 text-sm",
@@ -29,7 +30,7 @@ export function ChipStack({ amount, variant = "stack", size = "sm", className }:
         {variant === "bet" && <PokerChip size={18} denomination={amount} className="absolute top-1" />}
         <PokerChip size={variant === "bet" ? 18 : 13} denomination={amount} />
       </span>
-      {formatChips(amount)}
+      {shortChips(amount)}
     </span>
   );
 }

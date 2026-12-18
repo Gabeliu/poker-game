@@ -1,15 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
-import { Plus } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Armchair, Link2, Plus } from "lucide-react";
 
 interface EmptySeatProps {
   position: ArcPosition;
   /** The viewer hasn't sat down yet — this seat is a real, clickable invitation to sit. */
   canSit: boolean;
+  /** Takes this seat: to sit down, or to move here from another one. */
   onSit: () => void;
+  /** Seated already: they can move here, but not while a hand is running. */
+  canMove: boolean;
+  moveBlocked: boolean;
   /** Anyone already seated (host or not) — a quieter "invite someone here"
    * affordance that copies the table's invite link. */
   canInvite: boolean;
@@ -19,10 +25,11 @@ interface EmptySeatProps {
 /** An unoccupied seat — subtle and recessive compared to an occupied one,
  * but never fully invisible, so the table always reads as a real room with
  * open chairs rather than an empty oval. */
-export function EmptySeat({ position, canSit, onSit, canInvite, onInvite }: EmptySeatProps) {
+export function EmptySeat({ position, canSit, onSit, canMove, moveBlocked, canInvite, onInvite }: EmptySeatProps) {
   const t = useT();
+  const [open, setOpen] = useState(false);
   const interactive = canSit || canInvite;
-  const label = canSit ? t.table.sitHere : canInvite ? t.table.invitePlayer : t.table.openSeat;
+  const label = canSit ? t.table.sitHere : canInvite && !canMove ? t.table.invitePlayer : t.table.openSeat;
   // Every open seat shares the same recessive, ghosted look so the table
   // reads as one unified surface — the exception is a viewer who hasn't sat
   // down yet, whose "Sit Here" seats are the primary call to action.
@@ -62,6 +69,39 @@ export function EmptySeat({ position, canSit, onSit, canInvite, onInvite }: Empt
       >
         {content}
       </div>
+    );
+  }
+
+  if (canMove) {
+    const choose = (act: () => void) => () => {
+      setOpen(false);
+      act();
+    };
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn("empty-seat group absolute flex flex-col items-center gap-1", fadeClass)}
+            style={style}
+            title={t.table.openSeatMenu}
+            aria-label={t.table.openSeatMenu}
+            data-testid="empty-seat"
+            data-seat-action="menu"
+          >
+            {content}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent side="top" sideOffset={8} className="throw-menu seat-menu w-auto p-2" data-testid="seat-menu">
+          <button type="button" disabled={moveBlocked} onClick={choose(onSit)} data-testid="seat-move">
+            <Armchair aria-hidden />{t.table.moveHere}
+          </button>
+          <button type="button" onClick={choose(onInvite)} data-testid="seat-invite">
+            <Link2 aria-hidden />{t.table.invitePlayer}
+          </button>
+          {moveBlocked && <p className="throw-menu-hint">{t.table.moveAfterHand}</p>}
+        </PopoverContent>
+      </Popover>
     );
   }
 

@@ -126,6 +126,93 @@ function overlapArea(a: Rect, b: Rect): number {
   return w > 0 && h > 0 ? w * h : 0;
 }
 
+/** How the table is laid out, which decides where the banner fits: a phone
+ * held upright, a phone on its side, or anything bigger. */
+export type TableLayout = "upright" | "sideways" | "wide";
+export const LAYOUT_QUERIES = {
+  sideways: "(orientation: landscape) and (max-height: 520px)",
+  upright: "(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px)",
+} as const;
+
+export interface BannerRequest {
+  layout: TableLayout;
+  /** Top of the room's name plate, the one thing the banner covers. */
+  plateTop: number;
+  /** Top of what's on screen: a short phone scrolls the header away. */
+  visibleTop: number;
+  stage: Rect;
+  table: Rect;
+  /** The table's own scale (--table-scale). */
+  scale: number;
+  /** Buttons it must stay beside: the header's, and the drawers'. */
+  controls: Rect[];
+}
+
+/** How far a seat's turned-over cards reach above its middle, in the
+ * table's own pixels (poker-room.css, table-club.css). */
+const CARDS_ABOVE_SEAT = { upright: 50, sideways: 71, wide: 71 } as const;
+/** Half the width of two turned-over cards. */
+const CARDS_HALF = 38;
+/** Where the ring puts the seat straight across, and the two beside it
+ * (seatLayout), as fractions of the table's height. */
+const TOP_SEAT = 0.13, SHOULDER_SEAT = 0.2384;
+const BANNER = { gap: 4, side: 6, maxW: 420, maxH: 124, minH: 34, thinnest: 4.6, squarest: 2.1 } as const;
+
+/**
+ * The winner's spot, and every move's on a phone: one strip at the top of
+ * the table, over the room's name plate, the same for everybody's win.
+ * It isn't searched for. It's worked out from where the top seats' cards
+ * would reach if those seats were taken and the cards turned over, so it
+ * stays put as players come and go and never covers anyone. Null only if
+ * the screen has no room for it at all.
+ */
+export function bannerRect(req: BannerRequest): Rect | null {
+  const { layout, table, scale, stage } = req;
+  const cx = table.x + table.w / 2;
+  const top = Math.max(req.plateTop - 4, req.visibleTop + 2);
+  const cardsTop = (seat: number) => table.y + table.h * seat - CARDS_ABOVE_SEAT[layout] * scale;
+
+  const fit = (left: number, right: number, bottom: number, middle: number | null): Rect | null => {
+    const room = Math.min(BANNER.maxH, bottom - BANNER.gap - top);
+    if (room < BANNER.minH) return null;
+    for (const c of req.controls) {
+      if (c.y >= top + room || c.y + c.h <= top) continue;
+      if (c.x + c.w / 2 < (left + right) / 2) left = Math.max(left, c.x + c.w + BANNER.side);
+      else right = Math.min(right, c.x - BANNER.side);
+    }
+    const free = middle === null ? right - left : 2 * Math.min(middle - left, right - middle);
+    const w = Math.min(BANNER.maxW, free, room * BANNER.thinnest);
+    if (w < 120) return null;
+    const h = Math.min(room, w / BANNER.squarest);
+    return { x: Math.round(middle === null ? right - w : middle - w / 2), y: Math.round(top), w: Math.floor(w), h: Math.floor(h) };
+  };
+
+  const edge = [stage.x + BANNER.side, stage.x + stage.w - BANNER.side] as const;
+  const centre = fit(edge[0], edge[1], cardsTop(TOP_SEAT), cx);
+  if (layout !== "sideways") return centre;
+  // On its side there's little above the seat straight across, but more to
+  // the left of it. Whichever is bigger; a phone's table doesn't move while
+  // it's on its side, so it's always the same one.
+  const beside = fit(edge[0], cx - CARDS_HALF * scale - BANNER.side, cardsTop(SHOULDER_SEAT), null);
+  const area = (r: Rect | null) => (r ? r.w * r.h : 0);
+  return area(beside) > area(centre) ? beside : centre;
+}
+
+/** Monospaced text's width in ems (letter-spacing included): a Chinese
+ * character is as wide as it is tall. */
+const monoEms = (text: string) => [...text].reduce((n, ch) => n + (ch.codePointAt(0)! > 0x2e7f ? 1.05 : 0.65), 0);
+
+/** The size of the line under a move's name, "BARTHOLOMEW TAKES 400", so
+ * that all of it shows: on one line if that's readable, otherwise two. */
+export function captionFit(rect: { w: number; h: number }, wide: boolean, name: string, action: string): { size: number; lines: 1 | 2 } {
+  const room = rect.w * (wide ? 0.62 : 0.56) - rect.h * 0.032 - 2;
+  const preferred = Math.max(8, Math.min(13, rect.h * 0.09));
+  const one = room / (monoEms(name) + monoEms(action) + 0.65);
+  if (one >= 8) return { size: +Math.min(preferred, one).toFixed(2), lines: 1 };
+  const two = room / Math.max(monoEms(name), monoEms(action));
+  return { size: +Math.max(6.5, Math.min(preferred, two)).toFixed(2), lines: 2 };
+}
+
 /** Panel sizes for a stage: the full panel scales with the stage (bigger
  * screens get a bigger performance), the compact and stamp sizes are fixed
  * so they stay legible on a phone. */

@@ -303,14 +303,19 @@
   padding: 0;
   border: 0;
   background: none;
-  perspective: 700px;
   cursor: default;
+  will-change: transform;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .ftc[data-phase="pick"] .ftc-card { cursor: pointer; }
-.ftc-flip { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .34s cubic-bezier(.3,.7,.3,1.25), translate .14s; }
-.ftc-card.is-up .ftc-flip { transform: none; }
-.ftc-face { position: absolute; inset: 0; backface-visibility: hidden; filter: drop-shadow(-3px 4px 0 #0c111388); }
-.ftc-back { transform: rotateY(180deg); }
+/* Turned over flat: the side that's showing closes to an edge, then the other
+   opens. Real 3D cards with blurred-shadow filters flickered on phones while
+   they slid, one side or the other dropping out for a frame. */
+.ftc-flip { position: absolute; inset: 0; transition: translate .14s; }
+.ftc-face { position: absolute; inset: 0; isolation: isolate; transform: scaleX(0); transition: transform .13s cubic-bezier(.5,0,.9,.6); }
+.ftc-face::before { content: ""; position: absolute; z-index: -1; inset: 2.7% 3.7%; border-radius: 9% / 6.5%; background: #0c111388; transform: translate(-3px, 4px); }
+.ftc-card:not(.is-up) .ftc-back, .ftc-card.is-up .ftc-front { transform: none; transition: transform .2s .13s cubic-bezier(.2,.7,.3,1.3); }
 .ftc-face svg { display: block; width: 100%; height: 100%; overflow: visible; }
 @media (hover: hover) {
   .ftc[data-phase="pick"] .ftc-card:hover .ftc-flip { translate: 0 -7%; }
@@ -483,7 +488,7 @@
    the entrance, and each transform has a single owner. */
 /* Hover flourishes are motion too: with reduced motion they appear at once. */
 @media (prefers-reduced-motion: reduce) {
-  .ace-card-hit::after, .opening-menu .opening-action::before, .opening-disc img, .ace-held, .ftc-flip { transition: none; }
+  .ace-card-hit::after, .opening-menu .opening-action::before, .opening-disc img, .ace-held, .ftc-flip, .ftc-face { transition: none !important; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .opening-burst { animation: ink-cut .39s cubic-bezier(.12,.82,.2,1) backwards; }

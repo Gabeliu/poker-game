@@ -177,12 +177,47 @@ describe("seat assignment", () => {
     expect(() => takeSeat(room, bobId, -1)).toThrow(RoomServiceError);
   });
 
-  it("rejects a player taking a second seat", () => {
+  it("moves a seated player to another open seat, leaving theirs free", () => {
     const { room } = createRoom("Host", {});
     const { playerId: bobId } = joinRoom(room.id, "Bob");
+    expect(takeSeat(room, bobId, 2)).toBe("seated");
+    expect(takeSeat(room, bobId, 5)).toBe("moved");
+    expect(room.players.find((p) => p.id === bobId)!.seat).toBe(5);
+    const { playerId: annId } = joinRoom(room.id, "Ann");
+    expect(takeSeat(room, annId, 2)).toBe("seated");
+    expect(() => takeSeat(room, bobId, 5)).toThrow("already in that seat");
+    expect(() => takeSeat(room, bobId, 0)).toThrow("already taken");
+    expect(room.players.find((p) => p.id === bobId)!.seat).toBe(5);
+  });
+
+  it("only moves anyone between hands, and the next hand deals them in where they sit", () => {
+    const { room, playerId: hostId } = createRoom("Host", { smallBlind: 5, bigBlind: 10 });
+    const { playerId: bobId } = joinRoom(room.id, "Bob");
+    const { playerId: annId } = joinRoom(room.id, "Ann");
     takeSeat(room, bobId, 2);
-    expect(() => takeSeat(room, bobId, 3)).toThrow(RoomServiceError);
-    expect(room.players.find((p) => p.id === bobId)!.seat).toBe(2);
+    takeSeat(room, annId, 4);
+    for (const id of [hostId, bobId, annId]) {
+      requestBuyIn(room, id, 1000, "initial");
+      resolveBuyInRequest(room, room.buyInRequests.at(-1)!.id, true);
+    }
+    startHand(room, new Deck());
+    for (const id of [hostId, bobId, annId]) expect(() => takeSeat(room, id, 6)).toThrow("once this hand is over");
+    // Folding doesn't let you get up either: the blinds go by seat.
+    const first = room.hand.activePlayerId!;
+    const deck = new Deck();
+    submitAction(room, deck, first, { action: "fold" });
+    expect(() => takeSeat(room, first, 6)).toThrow("once this hand is over");
+    submitAction(room, deck, room.hand.activePlayerId!, { action: "fold" });
+    expect(room.hand.phase).toBe("hand-complete");
+
+    // Everyone can swap round; the button still goes to someone sitting down.
+    expect(takeSeat(room, hostId, 7)).toBe("moved");
+    expect(takeSeat(room, bobId, 0)).toBe("moved");
+    startHand(room, new Deck());
+    const seats = room.players.map((p) => p.seat);
+    for (const seat of [room.hand.dealerSeat, room.hand.smallBlindSeat, room.hand.bigBlindSeat]) expect(seats).toContain(seat);
+    expect(new Set([room.hand.dealerSeat, room.hand.smallBlindSeat, room.hand.bigBlindSeat]).size).toBe(3);
+    expect(room.players.every((p) => p.handStatus === "active")).toBe(true);
   });
 
   it("caps a table at 8 seated players and rejects joining once full", () => {

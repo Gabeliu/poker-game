@@ -12,6 +12,19 @@
   overflow: hidden;
 }
 
+/* The other place a show plays: the strip over the room's name plate
+   (bannerRect). It hangs from the header's corner, and the name plate steps
+   out from behind it for as long as it's up. */
+.ability-banner { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; }
+.room-title { transition: opacity .14s; }
+html[data-banner] .room-title { opacity: 0; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .room-header > div:first-child { transition: opacity .14s; }
+  html[data-banner] .room-header > div:first-child { opacity: 0; }
+}
+/* Pop-up messages sit just below it, never on it. */
+html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); }
+
 .ability {
   --ink: #0c1113;
   --paper: #fff5de;
@@ -26,7 +39,7 @@
 @keyframes ab-leave { to { opacity: 0; transform: scale(.97); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ability-layer { display: none; }
+  .ability-layer, .ability-banner { display: none; }
 }
 
 /* ---------------- Seat portraits ---------------- */
@@ -190,7 +203,7 @@
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  font: 700 clamp(8px, 9cqh, 13px)/1.15 var(--font-geist-mono), monospace;
+  font: 700 var(--cap, clamp(8px, 9cqh, 13px))/1.15 var(--font-geist-mono), monospace;
   letter-spacing: .05em;
   text-transform: uppercase;
   color: var(--paper);
@@ -198,9 +211,11 @@
   padding: .7cqh 1.6cqh;
   clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
 }
-/* The amount always shows in full; a long name gives way instead (the
-   action is an anonymous flex item, which never shrinks below its text). */
-.ab-title small b { flex: 0 1 auto; min-width: 2ch; max-width: 10ch; overflow: hidden; text-overflow: ellipsis; color: var(--c); font-weight: 800; }
+/* Both the name and the amount always show in full: the size (--cap) is
+   worked out to fit them, on two lines when one would be too small. */
+.ab-title small b { color: var(--c); font-weight: 800; }
+.ab-title small[data-lines="2"] { flex-direction: column; gap: 0; }
+.ability[data-art="left"] .ab-title small[data-lines="2"] { align-items: flex-end; }
 @keyframes ab-title {
   0%, 13% { transform: scale(1.5) rotate(-5deg); opacity: 0; }
   22% { transform: scale(.96) rotate(1deg); opacity: 1; }
@@ -341,19 +356,24 @@
   clip-path: polygon(-5% 60%, 105% 44%, 105% 110%, -5% 110%);
   animation: shark-slice-bottom var(--dur) cubic-bezier(.2, .9, .3, 1) both;
 }
+/* The winner's banner is his own blue, so both halves are cream there. */
+.ability[data-kind="win"] .letters-shark .bottom { color: var(--paper); }
 .ability[data-kind="ultimate"][data-variant="full"] .letters-shark .half {
   animation-duration: calc(var(--dur) * .62);
   animation-delay: calc(var(--dur) * .38);
 }
+/* The halves slide apart by a share of the letters' own size (a share of the
+   panel's width was too far for the small letters of a wide, low panel, and
+   the name read as printed twice). */
 @keyframes shark-slice-top {
   0%, 30% { transform: none; }
-  38%, 86% { transform: translate(calc(var(--dir) * -2.4cqw), -.6cqh); }
-  100% { transform: translate(calc(var(--dir) * -4cqw), -1cqh); }
+  38%, 86% { transform: translate(calc(var(--dir) * max(-2.4cqw, -.06em)), max(-.6cqh, -.02em)); }
+  100% { transform: translate(calc(var(--dir) * max(-4cqw, -.11em)), max(-1cqh, -.03em)); }
 }
 @keyframes shark-slice-bottom {
   0%, 30% { transform: none; }
-  38%, 86% { transform: translate(calc(var(--dir) * 2.4cqw), .6cqh); }
-  100% { transform: translate(calc(var(--dir) * 4cqw), 1cqh); }
+  38%, 86% { transform: translate(calc(var(--dir) * min(2.4cqw, .06em)), min(.6cqh, .02em)); }
+  100% { transform: translate(calc(var(--dir) * min(4cqw, .11em)), min(1cqh, .03em)); }
 }
 
 /* Riot: sprayed on in marker, each word slammed down on a beat, and the

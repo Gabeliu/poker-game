@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { formatChips, formatSignedChips } from "@/lib/format";
+import { exactIfShort, formatChips, shortChips, shortSignedChips } from "@/lib/format";
 import { summarizeHandResult } from "@/lib/handResultSummary";
 import type { ActionRequest, ClientRoomView, RunItChoice } from "@/lib/types";
 import { ACTION_SOUND, PokerActions } from "./PokerActions";
@@ -266,8 +266,8 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               <span className="text-[8px] font-medium uppercase tracking-wider text-[var(--text-secondary)] sm:text-[9px]">
                 {t.dock.stack}
               </span>
-              <span className="text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
-                {formatChips(me.chips)}
+              <span className="text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-lg" title={exactIfShort(me.chips)}>
+                {shortChips(me.chips)}
               </span>
               {/* Its line is kept even while empty, so the dock (and the
                   table's size) doesn't change as it comes and goes. */}
@@ -278,7 +278,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               )}
               {Boolean(me.pendingChipTopUp) && (
                 <span className="text-[10px] font-semibold text-[var(--accent-lime)] sm:text-[11px]">
-                  {t.dock.nextHandChips(formatChips(me.pendingChipTopUp!))}
+                  {t.dock.nextHandChips(shortChips(me.pendingChipTopUp!))}
                 </span>
               )}
             </div>
@@ -349,7 +349,7 @@ function PreActions({
   const options: { kind: PreActionKind; label: string }[] =
     toCall === 0
       ? [{ kind: "check-fold", label: t.actions.checkFold }, { kind: "check", label: t.actions.check }, { kind: "call-any", label: t.actions.callAny }]
-      : [{ kind: "check-fold", label: t.actions.fold }, { kind: "call", label: t.actions.callAmount(formatChips(callAmount)) }, { kind: "call-any", label: t.actions.callAny }];
+      : [{ kind: "check-fold", label: t.actions.fold }, { kind: "call", label: t.actions.callAmount(shortChips(callAmount)) }, { kind: "call-any", label: t.actions.callAny }];
   return (
     <div className="pre-actions" role="group" aria-label={t.actions.actInAdvance}>
       {options.map((o) => (
@@ -404,7 +404,7 @@ function RunOneResultBanner({ room }: { room: ClientRoomView }) {
   for (const w of result.winners) wonBy.set(w.playerId, (wonBy.get(w.playerId) ?? 0) + w.amount);
   const lines = [...wonBy.entries()].map(([playerId, amount]) => {
     const name = room.players.find((p) => p.id === playerId)?.displayName ?? t.common.someone;
-    return t.dock.wins(name, formatChips(amount));
+    return t.dock.wins(name, shortChips(amount));
   });
 
   return (
@@ -460,8 +460,8 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
               {/* Name + net change + scoop badge: the headline for this player. */}
               <p className="flex flex-wrap items-baseline gap-1.5">
                 <span className="font-semibold text-[var(--text-primary)]">{player.displayName}</span>
-                <span className={cn("font-semibold tabular-nums", netColorClass)} data-net-change={summary.netChange}>
-                  {formatSignedChips(summary.netChange)}
+                <span className={cn("font-semibold tabular-nums", netColorClass)} data-net-change={summary.netChange} title={exactIfShort(summary.netChange)}>
+                  {shortSignedChips(summary.netChange)}
                 </span>
                 {summary.scooped && <span className="rounded bg-[var(--room-gold)]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--room-gold)]">{t.dock.scoop}</span>}
               </p>

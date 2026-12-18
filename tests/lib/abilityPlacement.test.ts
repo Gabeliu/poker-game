@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findAbilitySpot, spotSizes, type Rect } from "@/lib/abilityPlacement";
+import { bannerRect, captionFit, findAbilitySpot, spotSizes, type BannerRequest, type Rect } from "@/lib/abilityPlacement";
 
 const overlaps = (a: Rect, b: Rect, margin = 0) =>
   a.x < b.x + b.w + margin && b.x - margin < a.x + a.w && a.y < b.y + b.h + margin && b.y - margin < a.y + a.h;
@@ -88,5 +88,63 @@ describe("ability placement never covers the game", () => {
     expect(spotSizes({ w: 1400, h: 900 }, "lite").map((s) => s.variant)).toEqual(["lite", "stamp"]);
     expect(spotSizes({ w: 1400, h: 900 }, "stamp").map((s) => s.variant)).toEqual(["stamp"]);
     expect(spotSizes({ w: 1400, h: 900 }, "full")[0].variant).toBe("full");
+  });
+});
+
+describe("the winner's strip", () => {
+  // Measured on real screens: header, buttons, stage and table.
+  const phone: BannerRequest = {
+    layout: "upright", plateTop: 44, visibleTop: 0, scale: 1,
+    stage: { x: 0, y: 88, w: 390, h: 364 }, table: { x: 45, y: 130, w: 300, h: 300 },
+    controls: [{ x: 120, y: 8, w: 260, h: 30 }, { x: 6, y: 96, w: 36, h: 32 }, { x: 348, y: 96, w: 36, h: 32 }],
+  };
+  const computer: BannerRequest = {
+    layout: "wide", plateTop: 8, visibleTop: 0, scale: 1,
+    stage: { x: 212, y: 68, w: 926, h: 536 }, table: { x: 265, y: 140, w: 820, h: 390 },
+    controls: [{ x: 1058, y: 18, w: 280, h: 30 }],
+  };
+
+  it("is centred over the table, above where the top seat's cards reach, and beside every button", () => {
+    for (const req of [phone, computer]) {
+      const r = bannerRect(req)!;
+      expect(r.x + r.w / 2).toBeCloseTo(req.table.x + req.table.w / 2, -0.5);
+      const cardsTop = req.table.y + req.table.h * 0.13 - (req.layout === "upright" ? 50 : 71);
+      expect(r.y + r.h).toBeLessThanOrEqual(cardsTop);
+      for (const c of req.controls) expect(overlaps(r, c), JSON.stringify({ r, c })).toBe(false);
+      expect(r.w).toBeGreaterThan(200);
+      expect(r.h).toBeGreaterThan(34);
+    }
+  });
+
+  it("depends only on the screen, so it's the same for everybody's win", () => {
+    expect(bannerRect(phone)).toEqual(bannerRect({ ...phone, controls: [...phone.controls].reverse() }));
+  });
+
+  it("stays on screen when a short phone has scrolled the header away, and gives up when there's no room", () => {
+    const up = <T extends { y: number }>(r: T): T => ({ ...r, y: r.y - 58 });
+    const scrolled = bannerRect({ ...phone, plateTop: phone.plateTop - 58, stage: up(phone.stage), table: up(phone.table), controls: phone.controls.map(up) })!;
+    expect(scrolled.y).toBeGreaterThanOrEqual(0);
+    expect(bannerRect({ ...phone, table: { ...phone.table, y: 50 } })).toBeNull();
+  });
+
+  it("takes the bigger of the two gaps on a sideways phone, whichever side of the top seat", () => {
+    const side: BannerRequest = {
+      layout: "sideways", plateTop: 10, visibleTop: 0, scale: 0.66,
+      stage: { x: 0, y: 42, w: 580, h: 348 }, table: { x: 36, y: 84, w: 510, h: 268 },
+      controls: [{ x: 6, y: 50, w: 36, h: 32 }, { x: 540, y: 50, w: 36, h: 32 }, { x: 645, y: 6, w: 190, h: 32 }],
+    };
+    const r = bannerRect(side)!;
+    for (const c of side.controls) expect(overlaps(r, c)).toBe(false);
+    expect(r.x + r.w).toBeLessThanOrEqual(side.table.x + side.table.w / 2);
+  });
+});
+
+describe("the line under a move's name", () => {
+  it("shows the whole name, on two lines rather than too small to read", () => {
+    const strip = { w: 292, h: 66 };
+    expect(captionFit(strip, true, "Jo", "takes 400")).toMatchObject({ lines: 1 });
+    const long = captionFit(strip, true, "BartholomewTheMagnificen", "takes 1.25M");
+    expect(long.lines).toBe(2);
+    expect(long.size).toBeGreaterThanOrEqual(6.5);
   });
 });

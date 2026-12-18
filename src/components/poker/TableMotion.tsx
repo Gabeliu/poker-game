@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { ClientRoomView } from "@/lib/types";
 import { handWinner, tableCues, type HandWinner, type TableCue } from "@/lib/tableMotion";
 import { ringPositionForSeat } from "@/lib/seatLayout";
-import { formatChips } from "@/lib/format";
+import { shortChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Dict } from "@/lib/i18n";
 import { characterById, type Character, type CharacterId } from "@/lib/characters";
@@ -122,7 +122,7 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
         <Impact large={event.rank >= 3} half={self} />
         {/* Chips collected from the pot — not profit, which is what the
             result card's +/− shows. */}
-        <strong><small>{t.motion.takes}</small> {formatChips(event.amount)}</strong>
+        <strong><small>{t.motion.takes}</small> {shortChips(event.amount)}</strong>
       </div>
     );
   }
@@ -158,7 +158,7 @@ function Loose({ event }: { event: TableCue }) {
 
 /** "takes 1,250" — what the winner collected, over both runs. */
 function winCaption(won: HandWinner, self: boolean, t: Dict): string {
-  return t.motion.winCaption(self, formatChips(won.amount));
+  return t.motion.winCaption(self, shortChips(won.amount));
 }
 
 interface Shows {
@@ -230,18 +230,17 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
           kind,
           plan,
           timeScale: studio.timeScale,
-          caption: kind === "ultimate" ? t.motion.captionAllIn(formatChips(bet)) : t.motion.captionRaise(formatChips(player.currentBet)),
+          caption: kind === "ultimate" ? t.motion.captionAllIn(shortChips(bet)) : t.motion.captionRaise(shortChips(player.currentBet)),
         };
       });
 
-      // The hand is over: the biggest winner's Regular celebrates. At a
-      // showdown it takes over from anything still playing (the hand's
-      // last word); a pot everyone folded to never cuts a move short.
+      // The hand is over: the biggest winner's Regular celebrates, taking
+      // over from anything still playing. It's the hand's last word.
       const won = handWinner(previous, room);
       const winner = won ? room.players.find((p) => p.id === won.player) : undefined;
       const winnerCharacter = won ? characterOf(won.player) : undefined;
       if (won && winner && winner.seat !== null && winnerCharacter) {
-        let plan: AbilityPlan | null = planWin(mode, reducedMotion, { contested: won.contested, allIn: won.allIn, busy: !!next || !!shows.current });
+        let plan: AbilityPlan | null = planWin(mode, reducedMotion, { contested: won.contested, allIn: won.allIn });
         if (plan && studio.variant) plan = { variant: studio.variant, ms: abilityLength("win", studio.variant), beat: abilityBeat("win", studio.variant) };
         if (plan && studio.timeScale) plan = { ...plan, ms: Math.round(plan.ms * studio.timeScale), beat: Math.round(plan.beat * studio.timeScale) };
         if (plan) {
@@ -267,7 +266,9 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
         leaving: shows.current,
         starts: [...shows.starts.filter((t) => now - t < 10_000), now].slice(-6),
       });
-    } else if (shows.current && previous.hand.handNumber !== room.hand.handNumber) {
+    } else if (shows.current && shows.current.kind !== "win" && previous.hand.handNumber !== room.hand.handNumber) {
+      // A move belongs to its hand. A win plays out: its strip is clear of
+      // the new deal, and a host quick on the button used to cut it off.
       setShows({ ...shows, current: null, leaving: shows.current });
     }
 

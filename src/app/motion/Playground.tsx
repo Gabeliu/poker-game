@@ -206,7 +206,7 @@ function Take({ scene, actor, rank, rate, character }: SceneSettings) {
       <div ref={ref} className="table-stage">
         <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>
         <PokerTable room={frames[Number(played)]} isHost={false}
-          onRemovePlayer={noop} onSit={noop} onStartHand={noop} />
+          onSit={noop} onStartHand={noop} />
       </div>
     </div>
   );

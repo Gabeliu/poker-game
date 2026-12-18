@@ -216,20 +216,23 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
   // ---------------- Find the Ace ----------------
   const animateSwap = async ([a, b]: Swap, order: number[], ms: number) => {
     const over = cardRefs.current[order[a]], under = cardRefs.current[order[b]];
-    if (!over || !under) return [];
+    if (!over || !under) return;
     const at = (slot: number) => `${slot * STEP}%`;
     const mid = at((a + b) / 2), tilt = a < b ? 9 : -9;
     over.style.zIndex = "2";
     under.style.zIndex = "1";
     const easing = "cubic-bezier(.45,.05,.35,1)";
+    // Each card already stands where it's going, under the animation: there's
+    // no frame at the end with it back where it came from.
+    over.style.transform = `translate(${at(b)}, 0)`;
+    under.style.transform = `translate(${at(a)}, 0)`;
     const anims = [
       over.animate([{ transform: `translate(${at(a)}, 0)` }, { transform: `translate(${mid}, -34%) rotate(${tilt}deg)` }, { transform: `translate(${at(b)}, 0)` }],
-        { duration: ms, easing, fill: "forwards" }),
+        { duration: ms, easing }),
       under.animate([{ transform: `translate(${at(b)}, 0)` }, { transform: `translate(${mid}, 8%) scale(.94)` }, { transform: `translate(${at(a)}, 0)` }],
-        { duration: ms, easing, fill: "forwards" }),
+        { duration: ms, easing }),
     ];
     await Promise.all(anims.map((x) => x.finished.catch(() => undefined)));
-    return anims;
   };
 
   const shuffle = async (round: number, start: number[], token: number) => {
@@ -240,18 +243,16 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
     let order = start;
     for (const swap of plan.swaps) {
       if (run.current !== token) return;
-      let anims: Animation[] = [];
       if (still) {
         setGame((g) => g && { ...g, swapping: swap });
         await wait(560);
       } else {
-        anims = await animateSwap(swap, order, plan.swapMs);
+        await animateSwap(swap, order, plan.swapMs);
       }
       if (run.current !== token) return;
       order = applySwap(order, swap);
       const next = order;
       flushSync(() => setGame((g) => g && { ...g, order: next, swapping: null }));
-      anims.forEach((x) => x.cancel());
       cardRefs.current.forEach((el) => { if (el) el.style.zIndex = ""; });
       audioManager.play("card-deal", { gain: 0.32 });
       if (!still) await wait(40);

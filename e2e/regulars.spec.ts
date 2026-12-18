@@ -4,7 +4,8 @@ import { CHARACTERS, type CharacterId } from "../src/lib/characters";
 
 /**
  * The Regulars in real multiplayer: abilities are cosmetic, never block or
- * delay play, never cover the game, and never replay.
+ * delay play, never cover the game, and never replay. The one thing they may
+ * cover is the room's name plate, under the strip every win plays on.
  *
  * Every page records each ability as it mounts (window.__ab): its kind and
  * variant, where it sat, anything it overlapped that must stay readable,
@@ -14,7 +15,7 @@ import { CHARACTERS, type CharacterId } from "../src/lib/characters";
 
 const KEEP_CLEAR = [
   ".player-seat .seat-panel", ".player-seat .opponent-cards", ".player-seat .seat-bet", ".self-seat .self-cards",
-  ".self-seat .self-identity", ".self-bet", ".community-board", ".pot-display", "[data-keep-clear]", ".action-area", ".room-header",
+  ".self-seat .self-identity", ".self-bet", ".community-board", ".pot-display", "[data-keep-clear]", ".action-area", ".room-header > div:last-child",
 ];
 
 interface AbilityRecord {
@@ -214,10 +215,10 @@ test.describe("the Regulars at a real table", () => {
     await sitDown(guest);
     expect(await guest.evaluate(() => localStorage.getItem("felt:character"))).toBe("riot");
     // Seated, a guest can invite people in from the open seats as well as the host.
-    const invite = guest.locator('[data-testid="empty-seat"][data-seat-action="invite"]').first();
-    await expect(invite).toHaveAttribute("title", "Invite a player to this seat");
     await guest.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await invite.click();
+    await guest.locator('[data-testid="empty-seat"][data-seat-action="menu"]').first().click();
+    await guest.getByTestId("seat-invite").click();
+    await expect(guest.getByTestId("seat-menu")).toHaveCount(0);
     await expect.poll(() => guest.evaluate(() => navigator.clipboard.readText())).toContain("/table/" + roomId);
     await expect(guest.locator('[data-testid="player-seat"][data-character="shark"]')).toBeVisible();
     await expect(host.locator('[data-testid="player-seat"][data-character="riot"]')).toBeVisible();
@@ -401,11 +402,11 @@ test.describe("the Regulars at a real table", () => {
     if (winner) for (const p of pages) await expect.poll(() => wins(p), { timeout: 5000 }).toEqual([winner]);
     else await host.waitForTimeout(1500);
 
-    // Dealing the next hand never waits for it: the show steps aside at once.
+    // Dealing the next hand never waits for it: it plays on over the deal, in
+    // the same place, and is over on its own time.
     await host.getByTestId("start-hand-button").click();
     await expect(host.getByTestId("start-hand-button")).toHaveCount(0);
-    for (const p of pages) await expect(p.locator('[data-testid="ability"][data-kind="win"]:not([data-leaving])')).toHaveCount(0, { timeout: 2000 });
-    await host.waitForTimeout(800);
+    for (const p of pages) await expect(p.locator('[data-testid="ability"][data-kind="win"]')).toHaveCount(0, { timeout: 6000 });
     // Once, and only for a pot somebody actually won.
     for (const p of pages) expect(await wins(p)).toEqual(winner ? [winner] : []);
     await expectClean(pages);

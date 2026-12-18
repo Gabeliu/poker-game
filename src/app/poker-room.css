@@ -68,7 +68,7 @@ button:active:not(:disabled) { translate: 0 1px; }
 .table-board { position: absolute; inset: 10% 0 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; z-index: 2; }
 .table-lobby { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 65%; text-align: center; }
 .room-eyebrow { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #a1b9a6; }
-.table-lobby h1 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 3.5cqw, 34px); font-weight: 650; letter-spacing: -.04em; }
+.table-lobby h1 { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; line-height: 1.05; font-size: clamp(18px, 3.5cqw, 34px); font-weight: 650; letter-spacing: -.04em; }
 .table-stakes { font-size: 20px; font-weight: 500; color: #ddd5b7; font-variant-numeric: tabular-nums; }
 .table-stakes span { color: #96a590; padding-inline: 6px; }
 .seated-count { display: flex; align-items: center; gap: 6px; color: #c0cec2; font-size: 11px; margin-block: 9px 3px; }
@@ -160,13 +160,13 @@ button:active:not(:disabled) { translate: 0 1px; }
 .self-identity { display: flex; align-items: center; gap: 9px; }
 .self-avatar { flex: none; display: flex; }
 .self-identity > div:nth-child(2) { display: flex; flex-direction: column; }
-.self-name { max-width: 130px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.self-name { display: block; font-size: 12px; font-weight: 600; }
 .self-name small { color: #a7b5a8; font-weight: 400; }
 .host-label { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); border: 1px solid #72855555; border-radius: 20px; background: #23301e; color: #c2d69c; padding: 1px 8px; font-size: 8px; text-transform: uppercase; letter-spacing: .12em; }
 /* Column: the two hole cards, then (run-it-twice showdown only) the compact
    R1/R2 tags right below them — matches `.opponent-cards`' same 6px overlap
    with the panel below, so the two read as one consistent convention. */
-.self-cards { position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.self-cards { position: absolute; left: 50%; bottom: calc(100% - 3px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 /* The rank and the centre suit (2em) are sized off font-size, so it has to
    scale with the card — otherwise a card shrunk by the clamp() below keeps
    its full-size suit, which swallows the rank. */
@@ -186,7 +186,11 @@ button:active:not(:disabled) { translate: 0 1px; }
 .action-area-my-turn { border-top-color: var(--accent-lime); box-shadow: 0 -8px 30px #b5ea4822, inset 0 1px 0 #ade74a55; }
 .action-dock { min-height: 60px; }
 .poker-action { min-width: 115px; height: 52px; text-transform: uppercase; letter-spacing: .04em; }
-.winner-summary { max-height: 150px; overflow-y: auto; border-color: #d0bb8940; scrollbar-width: thin; scrollbar-color: #d0bb8966 transparent; }
+.winner-summary { max-width: 100%; max-height: 150px; overflow-y: auto; border-color: #d0bb8940; scrollbar-width: thin; scrollbar-color: #d0bb8966 transparent; }
+/* A long name wraps rather than pushing its row out of the box. */
+.winner-summary > div { max-width: 100%; }
+.winner-summary > div > div:last-child { min-width: 0; }
+.winner-summary p { overflow-wrap: anywhere; }
 /* A full table's worth of results: smaller cards and tighter rows, so most
    or all of them are on screen without scrolling. */
 .winner-summary-compact { gap: 6px 14px; padding: 8px 12px; }
@@ -323,7 +327,7 @@ button:active:not(:disabled) { translate: 0 1px; }
   .player-seat[data-bet-edge="bottom"][data-bet-side="left"] .seat-bet { left: calc(100% + 3px); }
   .player-seat[data-bet-edge="bottom"][data-bet-side="right"] .seat-bet { right: calc(100% + 3px); }
   .self-seat { min-width: 150px; padding: 7px 9px; top: 90%; }
-  .self-name { font-size: 11px; max-width: 115px; }
+  .self-name { font-size: 11px; }
   .self-cards [role="img"] { width: 44px; height: 63px; font-size: 17px; }
   .self-cards [role="img"] + [role="img"] { margin-left: -8px; }
   .self-bet { left: calc(100% + 5px); top: -22px; font-size: 9px; }

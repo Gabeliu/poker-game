@@ -1,7 +1,7 @@
 "use client";
 
 import { PlayingCard } from "./PlayingCard";
-import { formatSignedChips } from "@/lib/format";
+import { exactIfShort, shortSignedChips } from "@/lib/format";
 import { describeMadeHand } from "@/lib/madeHand";
 import { cn } from "@/lib/utils";
 import type { HandHistoryEntry } from "@/lib/types";
@@ -57,7 +57,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                   </div>
                   {said && (
                     <span
-                      className="line-clamp-2 min-w-0 flex-1 text-[10px] leading-tight text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 wrap-anywhere text-[10px] leading-tight text-[var(--text-primary)]"
                       data-testid="hand-history-outcome"
                       title={said}
                     >
@@ -66,6 +66,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                   )}
                   <div className="flex shrink-0 flex-col items-end">
                     <span
+                      title={exactIfShort(entry.netChange)}
                       className={cn(
                         "text-xs font-bold tabular-nums",
                         entry.netChange > 0
@@ -75,7 +76,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                             : "text-[var(--text-secondary)]"
                       )}
                     >
-                      {formatSignedChips(entry.netChange)}
+                      {shortSignedChips(entry.netChange)}
                     </span>
                     <span className="text-[9px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</span>
                   </div>

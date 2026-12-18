@@ -354,7 +354,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             </div>
             <HostDisconnectedBanner room={room} />
             <DareTicket room={room} />
-            <PokerTable room={room} isHost={isHost} onRemovePlayer={removePlayer} onSit={handleSit} onStartHand={startHand} />
+            <PokerTable room={room} isHost={isHost} onSit={handleSit} onStartHand={startHand} />
           </div>
 
           <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>

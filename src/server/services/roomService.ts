@@ -193,24 +193,29 @@ export function joinRoom(
   return { room, playerId, playerToken: token, reconnected: false };
 }
 
-/** Seats a player at a specific, empty seat. Fully server-validated — the
- * client only ever suggests a seat, never decides whether it's actually
- * available. Synchronous, so there's no window for two requests to race
- * each other onto the same seat. */
-export function takeSeat(room: RoomState, playerId: string, seat: SeatNumber): void {
+/** Seats a player at a specific, empty seat, or moves them there from the one
+ * they have: between hands only, since the blinds and the order of play in a
+ * running hand go by seat. Fully server-validated — the client only ever
+ * suggests a seat, never decides whether it's actually available.
+ * Synchronous, so there's no window for two requests to race each other onto
+ * the same seat. */
+export function takeSeat(room: RoomState, playerId: string, seat: SeatNumber): "seated" | "moved" {
   if (!Number.isInteger(seat) || seat < 0 || seat >= MAX_SEATS) {
     throw new RoomServiceError("That seat doesn't exist.");
   }
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("You're not in this room.");
-  if (player.seat !== null) {
-    throw new RoomServiceError("You're already seated.");
+  if (player.seat === seat) throw new RoomServiceError("You're already in that seat.");
+  const moving = player.seat !== null;
+  if (moving && room.status === "in-hand") {
+    throw new RoomServiceError("You can change seats once this hand is over.");
   }
   const taken = room.players.some((p) => p.seat === seat);
   if (taken) {
     throw new RoomServiceError("That seat is already taken.");
   }
   player.seat = seat;
+  return moving ? "moved" : "seated";
 }
 
 /** Whoever else at this table has this Regular: as their look, or as a

@@ -37,8 +37,17 @@ export const ABILITY_BEAT_MS = {
 export const ABILITY_MS = {
   skill: { full: 1700, lite: 1000, stamp: 1100 },
   ultimate: { full: 2800, lite: 1500, stamp: 1300 },
-  win: { full: 2600, lite: 1500, stamp: 1300 },
+  win: { full: 4000, lite: 2400, stamp: 1300 },
 } as const;
+
+/** The last part of a win's hold, when everything in it has happened and
+ * the winner simply stands there: its sound's closing hit comes as this
+ * starts, with time to ring out before the show leaves. */
+export const WIN_REST_MS = 450;
+
+export function abilityRest(kind: AbilityKind, variant: AbilityVariant): number {
+  return kind === "win" && variant === "full" ? WIN_REST_MS : 0;
+}
 
 /** The still part of each variant, as fractions of its beat: everything
  * has landed by the first (for a full all-in, the eyes and the second
@@ -94,23 +103,19 @@ export function planAbility(
 
 /**
  * Whether, and how big, the winner's celebration plays when a hand ends.
- * Pure, like planAbility.
- *  - A pot won at a showdown (cards were shown) gets the whole thing, and
- *    takes over from anything still playing: it's the end of the hand.
- *  - A pot everyone folded to is the common case, so it's the short one,
- *    and it never cuts off a move that's still on screen (usually the
- *    raise that won it).
- *  - "Ultimates only" keeps it for all-in hands that went to the cards.
+ * Pure, like planAbility. Every pot won gets the whole thing, however it
+ * was won: it's the end of the hand, so it takes over from anything still
+ * playing. "Lite" shortens it, and "Ultimates only" keeps it for all-in
+ * hands that went to the cards.
  */
 export function planWin(
   mode: AbilityMode,
   reducedMotion: boolean,
-  hand: { contested: boolean; allIn: boolean; busy: boolean }
+  hand: { contested: boolean; allIn: boolean }
 ): AbilityPlan | null {
   if (reducedMotion || mode === "off") return null;
   if (mode === "ultimates" && !(hand.contested && hand.allIn)) return null;
-  if (!hand.contested && hand.busy) return null;
-  const variant: AbilityVariant = mode === "lite" || !hand.contested ? "lite" : "full";
+  const variant: AbilityVariant = mode === "lite" ? "lite" : "full";
   return { variant, ms: abilityLength("win", variant), beat: abilityBeat("win", variant) };
 }
 
@@ -127,12 +132,14 @@ export function abilityBeat(kind: AbilityKind, variant: AbilityVariant): number 
  * animation in it was drawn on the beat clock; this re-times them so that
  * everything up to `hold[0]` of the beat plays exactly as drawn, everything
  * from `hold[1]` (the exit) plays as drawn but later, and only the still
- * part between them lasts longer. Runs once, as the performance mounts.
+ * part between them lasts longer. The last `rest` ms before the exit are
+ * left empty: what happens in the hold is over by then. Runs once, as the
+ * performance mounts.
  */
-export function stretchHold(animations: readonly Animation[], beat: number, total: number, hold: readonly [number, number]): void {
+export function stretchHold(animations: readonly Animation[], beat: number, total: number, hold: readonly [number, number], rest = 0): void {
   if (!(total > beat) || !(beat > 0)) return;
   const a = beat * hold[0], b = beat * hold[1], extra = total - beat;
-  const warp = (t: number) => (t <= a ? t : t >= b ? t + extra : a + ((t - a) * (b - a + extra)) / (b - a));
+  const warp = (t: number) => (t <= a ? t : t >= b ? t + extra : a + ((t - a) * (b - a + extra - rest)) / (b - a));
   for (const animation of animations) {
     const effect = animation.effect;
     if (!(effect instanceof KeyframeEffect)) continue;

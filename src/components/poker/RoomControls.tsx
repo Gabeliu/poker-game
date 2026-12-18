@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Copy, Link2, LogOut, Settings, Spade } from "lucide-react";
 import type { ClientRoomView } from "@/lib/types";
 import { copyInviteLink, copyRoomCode } from "@/lib/invite";
+import { shortChips } from "@/lib/format";
 import { HostRequestsPanel } from "./HostRequestsPanel";
 import { HostSettingsDialog } from "./HostSettingsDialog";
 import { LedgerPanel } from "./LedgerPanel";
@@ -52,10 +53,10 @@ export function RoomControls({
       </div>
 
       <div className="room-title">
-        <p className="room-title-name truncate text-sm font-medium text-[var(--text-primary)]">{room.settings.roomName}</p>
+        <p className="room-title-name wrap-anywhere text-sm font-medium text-[var(--text-primary)]">{room.settings.roomName}</p>
         <p className="room-title-meta text-[10px] text-[var(--text-secondary)]">
           <span>
-            {room.settings.smallBlind} / {room.settings.bigBlind}
+            {shortChips(room.settings.smallBlind)} / {shortChips(room.settings.bigBlind)}
             <span className="room-title-game">{t.room.game}</span>
           </span>
           {/* The code friends type on the home page to join — always on
@@ -75,6 +76,10 @@ export function RoomControls({
           </button>
         </p>
       </div>
+
+      {/* Where a winner's show plays (and every move on a phone): over the
+          name plate, under the approval card and everything that opens. */}
+      <div className="ability-banner" data-testid="ability-banner" aria-hidden="true" />
 
       <div className="flex flex-1 shrink-0 items-center justify-end gap-1 sm:gap-1.5">
         <Button

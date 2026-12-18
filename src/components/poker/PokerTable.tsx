@@ -20,6 +20,7 @@ import { formatChips } from "@/lib/format";
 import { summarizeHandResult } from "@/lib/handResultSummary";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { ChipStack } from "./ChipStack";
+import { SeatName } from "./SeatName";
 import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
 import { useShownOdds } from "@/hooks/useShownOdds";
@@ -34,12 +35,11 @@ import { Eye } from "lucide-react";
 interface PokerTableProps {
   room: ClientRoomView;
   isHost: boolean;
-  onRemovePlayer: (playerId: string) => void;
   onSit: (seat: SeatNumber) => void;
   onStartHand: () => void;
 }
 
-export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }: PokerTableProps) {
+export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps) {
   const t = useT();
   const { lang } = useLang();
   const resyncNonce = useRoomStore(s => s.resyncNonce);
@@ -220,7 +220,6 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 isActiveTurn={player.id === room.hand.activePlayerId}
                 isWinner={allWinnerIds.has(player.id)}
                 isLoser={isLoser(player.id)}
-                canHostRemove={isHost}
                 turnDeadline={room.hand.turnDeadline}
                 turnTimeLimitSeconds={room.settings.turnTimeLimitSeconds}
                 dealKey={dealKey}
@@ -229,7 +228,6 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 runResult={runResultByPlayerId.get(player.id) ?? null}
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
-                onRemove={() => onRemovePlayer(player.id)}
                 avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
               />
             );
@@ -239,6 +237,8 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
               key={seat}
               position={position}
               canSit={canSit}
+              canMove={mySeat !== null}
+              moveBlocked={room.status === "in-hand"}
               onSit={() => onSit(seat)}
               canInvite={!canSit}
               onInvite={() => copyInviteLink(room.id)}
@@ -274,7 +274,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 />
                 <AvatarFx room={room} playerId={me.id} />
               </div>
-              <div><span className="self-name">{me.displayName} <small>{t.table.you}</small></span>{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
+              <div><SeatName name={me.displayName} suffix={t.table.you} className="self-name" />{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
               {me.isHost && <span className="host-label">{t.common.host}</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>

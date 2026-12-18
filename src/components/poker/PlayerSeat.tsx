@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
@@ -9,12 +8,12 @@ import type { PlayerRunResult } from "@/lib/handResultSummary";
 import { PlayingCard } from "./PlayingCard";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { ChipStack } from "./ChipStack";
+import { SeatName } from "./SeatName";
 import { TurnTimer } from "./TurnTimer";
-import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
-import { Crown, WifiOff, X } from "lucide-react";
+import { Crown, WifiOff } from "lucide-react";
 
 type BadgeKind = "D" | "SB" | "BB" | null;
 
@@ -27,8 +26,6 @@ interface PlayerSeatProps {
   /** Reached showdown but won nothing on any board — dimmed once the hand
    * is fully resolved, distinct from folding (which dims immediately). */
   isLoser?: boolean;
-  canHostRemove: boolean;
-  onRemove?: () => void;
   turnDeadline?: number | null;
   turnTimeLimitSeconds: number;
   dealKey: string;
@@ -58,8 +55,6 @@ export function PlayerSeat({
   isActiveTurn,
   isWinner,
   isLoser,
-  canHostRemove,
-  onRemove,
   turnDeadline,
   turnTimeLimitSeconds,
   dealKey,
@@ -71,7 +66,6 @@ export function PlayerSeat({
   avatarExtras,
 }: PlayerSeatProps) {
   const t = useT();
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const clockOffset = useRoomStore((s) => s.clockOffset);
   const dealFrom = { x: (69 - position.xPct) + "cqw", y: `calc(${30 - position.yPct}cqh + 60px)` };
   const folded = player.handStatus === "folded";
@@ -150,19 +144,10 @@ export function PlayerSeat({
           {player.connectionStatus === "disconnected" && (
             <WifiOff className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-black/70 p-0.5 text-[var(--danger)]" />
           )}
-          {canHostRemove && (
-            <button
-              onClick={() => setConfirmingRemove(true)}
-              className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--danger)] text-white opacity-0 transition-opacity group-hover:opacity-100"
-              title={t.table.removePlayer}
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          )}
         </div>
 
         <div className="seat-info">
-          <span className="seat-name truncate">{player.displayName}</span>
+          <SeatName name={player.displayName} className="seat-name" />
           {odds != null ? (
             <SeatOdds share={odds} />
           ) : allIn ? (
@@ -196,14 +181,6 @@ export function PlayerSeat({
           <ChipStack amount={player.currentBet} variant="bet" className="seat-bet" />
         )}
       </div>
-      {canHostRemove && (
-        <ConfirmRemoveDialog
-          playerName={player.displayName}
-          open={confirmingRemove}
-          onOpenChange={setConfirmingRemove}
-          onConfirm={() => onRemove?.()}
-        />
-      )}
     </div>
   );
 }

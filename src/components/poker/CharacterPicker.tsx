@@ -53,7 +53,7 @@ function Monitor({ c, take, mode }: { c: Character; take: { kind: AbilityKind; n
     character: c,
     kind: take.kind,
     plan: take.kind === "win"
-      ? planWin(mode, false, { contested: true, allIn: false, busy: false })!
+      ? planWin(mode, false, { contested: true, allIn: false })!
       : planAbility(take.kind, mode, false, [], 0)!,
     caption: take.kind === "skill" ? t.picker.previewRaise : take.kind === "ultimate" ? t.picker.previewAllIn : t.picker.previewTake,
   } : null;

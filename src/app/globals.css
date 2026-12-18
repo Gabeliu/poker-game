@@ -238,6 +238,14 @@
   animation: none;
   visibility: hidden;
 }
+
+/* An iPhone zooms the whole page in when you tap a text box whose letters
+   are under 16px, and leaves it zoomed in afterwards. So on touch screens
+   every box is at least that, wherever it is; pinching still zooms. (The
+   bet box is already bigger.) */
+@media (pointer: coarse) {
+  :is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea, select):not(.bet-controls *) { font-size: 16px !important; }
+}
 @keyframes card-back-retire {
   from {
     visibility: visible;

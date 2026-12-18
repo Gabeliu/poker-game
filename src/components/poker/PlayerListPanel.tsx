@@ -1,7 +1,8 @@
 "use client";
 
 import { PlayerAvatar } from "./PlayerAvatar";
-import { formatChips } from "@/lib/format";
+import { SeatName } from "./SeatName";
+import { exactIfShort, shortChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Dict } from "@/lib/i18n";
@@ -52,15 +53,13 @@ export function PlayerListPanel({
           >
             <PlayerAvatar name={p.displayName} size="xs" dimmed={!p.hasBoughtIn} />
             <div className="min-w-0 flex-1">
-              <p className={cn("truncate text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} data-vip={p.vip}>
-                {p.displayName}
-                {p.id === meId ? ` ${t.table.you}` : ""}
-              </p>
+              <SeatName name={p.displayName} suffix={p.id === meId ? t.table.you : undefined} vip={p.vip}
+                className={cn("player-list-name text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} />
               <p className="text-[10px] tabular-nums text-[var(--text-secondary)]">
                 {p.isHost ? `${t.common.host} · ` : ""}{statusFor(p, handInProgress, t)}
               </p>
             </div>
-            <span className="text-xs tabular-nums text-[var(--text-primary)]">{formatChips(p.chips)}</span>
+            <span className="text-xs tabular-nums text-[var(--text-primary)]" title={exactIfShort(p.chips)}>{shortChips(p.chips)}</span>
           </div>
         ))}
       </div>

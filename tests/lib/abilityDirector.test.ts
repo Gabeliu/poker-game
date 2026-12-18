@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABILITY_BEAT_MS, ABILITY_MS, abilityHold, planAbility, planWin, RAPID_WINDOW_MS } from "@/lib/abilityDirector";
+import { ABILITY_BEAT_MS, ABILITY_MS, abilityHold, abilityRest, planAbility, planWin, RAPID_WINDOW_MS } from "@/lib/abilityDirector";
 
 const NOW = 100_000;
 
@@ -66,7 +66,7 @@ describe("rapid play shortens what's drawn, never the saved choice", () => {
 });
 
 describe("the winner's celebration", () => {
-  const showdown = { contested: true, allIn: false, busy: false };
+  const showdown = { contested: true, allIn: false };
 
   it("plays nothing when animations are off or the device asks for reduced motion", () => {
     expect(planWin("off", false, showdown)).toBeNull();
@@ -74,22 +74,28 @@ describe("the winner's celebration", () => {
     expect(planWin("lite", true, { ...showdown, allIn: true })).toBeNull();
   });
 
-  it("a showdown gets the full show, as long as an all-in's", () => {
-    expect(planWin("full", false, showdown)).toEqual({ variant: "full", ms: ABILITY_MS.win.full, beat: ABILITY_BEAT_MS.win.full });
-    // It replaces whatever is still playing: the hand is over.
-    expect(planWin("full", false, { ...showdown, busy: true })!.variant).toBe("full");
-    expect(ABILITY_MS.win.full).toBeLessThanOrEqual(ABILITY_MS.ultimate.full);
+  it("every pot won gets the full show, the longest there is, shown down or not", () => {
+    const full = { variant: "full", ms: ABILITY_MS.win.full, beat: ABILITY_BEAT_MS.win.full };
+    expect(planWin("full", false, showdown)).toEqual(full);
+    expect(planWin("full", false, { contested: false, allIn: false })).toEqual(full);
+    expect(ABILITY_MS.win.full).toBeGreaterThanOrEqual(4000);
+    expect(ABILITY_MS.win.full).toBeGreaterThan(ABILITY_MS.ultimate.full);
   });
 
-  it("a pot nobody contested is a small one, and skipped if something's still on", () => {
-    expect(planWin("full", false, { contested: false, allIn: false, busy: false })!.variant).toBe("lite");
-    expect(planWin("full", false, { contested: false, allIn: false, busy: true })).toBeNull();
+  it("leaves the end of a full win's hold still, for its sound to ring out in", () => {
+    const rest = abilityRest("win", "full");
+    const [from, to] = abilityHold("win", "full");
+    const still = ABILITY_MS.win.full - ABILITY_BEAT_MS.win.full * (1 - (to - from));
+    expect(rest).toBeGreaterThan(0);
+    expect(rest).toBeLessThan(still / 2);
+    for (const kind of ["skill", "ultimate"] as const) expect(abilityRest(kind, "full")).toBe(0);
+    expect(abilityRest("win", "lite")).toBe(0);
   });
 
   it("Lite keeps it small; Ultimates Only keeps it to all-ins that reach a showdown", () => {
     expect(planWin("lite", false, showdown)!.variant).toBe("lite");
     expect(planWin("ultimates", false, showdown)).toBeNull();
-    expect(planWin("ultimates", false, { contested: false, allIn: true, busy: false })).toBeNull();
+    expect(planWin("ultimates", false, { contested: false, allIn: true })).toBeNull();
     expect(planWin("ultimates", false, { ...showdown, allIn: true })!.variant).toBe("full");
   });
 });
