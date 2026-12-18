@@ -4,47 +4,42 @@ import { PlayingCard } from "./PlayingCard";
 import { formatSignedChips } from "@/lib/format";
 import { describeMadeHand } from "@/lib/madeHand";
 import { cn } from "@/lib/utils";
-import type { HandHistoryEntry, HandPhase } from "@/lib/types";
+import type { HandHistoryEntry } from "@/lib/types";
+import { useT } from "@/lib/i18n/LanguageProvider";
+import type { Dict } from "@/lib/i18n";
 
-function timeAgo(ts: number): string {
+function timeAgo(ts: number, t: Dict): string {
   const seconds = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (seconds < 5) return "just now";
-  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 5) return t.history.justNow;
+  if (seconds < 60) return t.history.secondsAgo(seconds);
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ago`;
+  if (minutes < 60) return t.history.minutesAgo(minutes);
+  return t.history.hoursAgo(Math.floor(minutes / 60));
 }
 
-const FOLDED_ON: Partial<Record<HandPhase, string>> = {
-  preflop: "Folded preflop",
-  flop: "Folded on the flop",
-  turn: "Folded on the turn",
-  river: "Folded on the river",
-};
-
 /** How the hand ended for this player, in a few words. */
-function outcome(entry: HandHistoryEntry): string | null {
-  if (!entry.wasInHand) return (entry.foldedOn && FOLDED_ON[entry.foldedOn]) || "Folded";
+function outcome(entry: HandHistoryEntry, t: Dict): string | null {
+  if (!entry.wasInHand) return (entry.foldedOn && t.history.foldedOn[entry.foldedOn]) || t.history.folded;
   const board = entry.boards?.[0] ?? [];
-  if (entry.showdown && board.length >= 3) return describeMadeHand(entry.holeCards, board);
-  return entry.netChange > 0 ? "Took it down" : null;
+  if (entry.showdown && board.length >= 3) return describeMadeHand(entry.holeCards, board, { words: t.hands });
+  return entry.netChange > 0 ? t.history.tookIt : null;
 }
 
 export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
+  const t = useT();
   const recent = [...entries].reverse().slice(0, 12);
 
   return (
     <div className="flex flex-col gap-2">
       <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-        Hand History
+        {t.history.title}
       </h3>
       {recent.length === 0 ? (
-        <p className="px-1 text-xs text-[var(--text-secondary)]">No hands played yet.</p>
+        <p className="px-1 text-xs text-[var(--text-secondary)]">{t.history.empty}</p>
       ) : (
         <div className="flex flex-col gap-1">
           {recent.map((entry, i) => {
-            const said = outcome(entry);
+            const said = outcome(entry, t);
             const boards = entry.boards ?? [];
             return (
               <div
@@ -57,7 +52,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     {entry.holeCards.length > 0 ? (
                       entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" instant />)
                     ) : (
-                      <span className="text-[10px] text-[var(--text-secondary)]">Sat out</span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">{t.history.satOut}</span>
                     )}
                   </div>
                   {said && (
@@ -82,7 +77,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     >
                       {formatSignedChips(entry.netChange)}
                     </span>
-                    <span className="text-[9px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt)}</span>
+                    <span className="text-[9px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</span>
                   </div>
                 </div>
                 {boards.map((board, bi) => (
@@ -90,10 +85,10 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     key={bi}
                     className="flex items-center gap-0.5"
                     data-testid="hand-history-board"
-                    aria-label={boards.length > 1 ? `Board, run ${bi + 1}` : "Board"}
+                    aria-label={boards.length > 1 ? t.history.boardRun(bi + 1) : t.history.board}
                   >
                     {boards.length > 1 && (
-                      <span className="mr-1 w-6 text-[9px] font-semibold text-[var(--text-secondary)]">R{bi + 1}</span>
+                      <span className="mr-1 w-6 text-[9px] font-semibold text-[var(--text-secondary)]">{t.dock.runTag(bi + 1)}</span>
                     )}
                     {board.map((card, ci) => (
                       <PlayingCard key={ci} card={card} size="xs" instant />

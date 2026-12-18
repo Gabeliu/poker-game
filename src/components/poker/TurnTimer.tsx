@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface TurnTimerProps {
   durationSeconds: number;
@@ -29,6 +30,7 @@ function subscribeToTick(onTick: () => void): () => void {
  * Still only a display: the server alone decides when time is up.
  */
 export function TurnTimer({ durationSeconds, endsAt, variant = "ring", className }: TurnTimerProps) {
+  const t = useT();
   const remaining = useSyncExternalStore(
     subscribeToTick,
     () => (endsAt == null ? durationSeconds : Math.max(0, Math.min(durationSeconds, Math.ceil((endsAt - Date.now()) / 1000)))),
@@ -84,7 +86,7 @@ export function TurnTimer({ durationSeconds, endsAt, variant = "ring", className
           }}
         />
       </span>
-      Your Turn! {minutes}:{String(seconds).padStart(2, "0")}
+      {t.table.yourTurn} {minutes}:{String(seconds).padStart(2, "0")}
     </div>
   );
 }

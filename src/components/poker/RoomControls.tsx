@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RegularPickerButton } from "./RegularPickerButton";
 import { SoundControl } from "./SoundControl";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface RoomControlsProps {
   room: ClientRoomView;
@@ -40,6 +41,7 @@ export function RoomControls({
   onLeave,
   hideFloatingRequests,
 }: RoomControlsProps) {
+  const t = useT();
   const me = room.players.find((p) => p.id === room.you.playerId);
 
   return (
@@ -54,7 +56,7 @@ export function RoomControls({
         <p className="room-title-meta text-[10px] text-[var(--text-secondary)]">
           <span>
             {room.settings.smallBlind} / {room.settings.bigBlind}
-            <span className="room-title-game"> · No Limit Hold’em</span>
+            <span className="room-title-game">{t.room.game}</span>
           </span>
           {/* The code friends type on the home page to join — always on
               screen at the table, and one tap copies it. */}
@@ -63,11 +65,11 @@ export function RoomControls({
             className="room-code"
             data-testid="room-code"
             data-room-code={room.id}
-            aria-label={`Room code ${room.id.split("").join(" ")}. Tap to copy.`}
-            title="Copy room code"
+            aria-label={t.room.codeAria(room.id.split("").join(" "))}
+            title={t.room.copyCode}
             onClick={() => copyRoomCode(room.id)}
           >
-            <span className="room-code-label" aria-hidden="true">Code</span>
+            <span className="room-code-label" aria-hidden="true">{t.room.code}</span>
             <span className="room-code-value" aria-hidden="true">{room.id}</span>
             <Copy aria-hidden="true" />
           </button>
@@ -79,11 +81,11 @@ export function RoomControls({
           variant="ghost"
           size="sm"
           className="gap-1.5 px-2 text-[var(--text-secondary)] hover:bg-white/8 hover:text-[var(--text-primary)] sm:px-3"
-          aria-label="Invite Friends"
+          aria-label={t.room.invite}
           onClick={() => copyInviteLink(room.id)}
         >
           <Link2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Invite Friends</span>
+          <span className="hidden sm:inline">{t.room.invite}</span>
         </Button>
 
         {me && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} />}
@@ -105,7 +107,7 @@ export function RoomControls({
               variant="ghost"
               size="icon"
               data-testid="host-settings-trigger"
-              aria-label="Table settings"
+              aria-label={t.room.settings}
               className="text-[var(--text-secondary)] hover:bg-white/8 hover:text-[var(--text-primary)]"
             >
               <Settings className="h-4 w-4" />
@@ -132,7 +134,7 @@ export function RoomControls({
           variant="ghost"
           size="icon"
           className="text-[var(--text-secondary)] hover:bg-[var(--danger)]/10 hover:text-[var(--danger)]"
-          aria-label="Leave table"
+          aria-label={t.room.leave}
           onClick={onLeave}
         >
           <LogOut className="h-4 w-4" />

@@ -36,13 +36,13 @@
       <ellipse cx="456" cy="262" rx="22.6" ry="35.6" fill="#c5b6ff" stroke-width="3.6"/>
       <ellipse cx="456" cy="262" rx="17" ry="30" fill="#16121f" stroke="none"/>
       <ellipse cx="461.1" cy="250.6" rx="4.4" ry="6" fill="#fff5de" stroke="none"/>
-      <circle cx="450.1" cy="274" r="1.7" fill="#e6ddff" stroke="none"/><path fill="#6b6780" stroke="none" d="M429 220H483V260C464.5 240 447.5 240 429 260Z"/>
+      <circle cx="450.1" cy="274" r="1.7" fill="#e6ddff" stroke="none"/><path fill="#6b6780" stroke="none" d="M431 260A25 38 0 0 1 481 260C464.5 240 447.5 240 431 260Z"/>
         <path stroke-width="4" d="M437 259C447.5 241 464.5 241 475 259"/></g>
     <g transform="rotate(-6 386 266)">
       <ellipse cx="386" cy="266" rx="41" ry="49" fill="#c5b6ff" stroke-width="4.5"/>
       <ellipse cx="386" cy="266" rx="34" ry="42" fill="#16121f" stroke="none"/>
       <ellipse cx="396.2" cy="250" rx="8.8" ry="8.4" fill="#fff5de" stroke="none"/>
-      <circle cx="374.1" cy="282.8" r="3.4" fill="#e6ddff" stroke="none"/><path fill="#6b6780" stroke="none" d="M342 212H430V259.2C403 239.2 369 239.2 342 259.2Z"/>
+      <circle cx="374.1" cy="282.8" r="3.4" fill="#e6ddff" stroke="none"/><path fill="#6b6780" stroke="none" d="M342.4 259.2A44 52 0 0 1 429.6 259.2C403 239.2 369 239.2 342.4 259.2Z"/>
         <path stroke-width="5" d="M350 258.2C369 240.2 403 240.2 422 258.2"/></g>
     <path stroke-width="4" d="M452 322c4 3 10 3 14 0"/>
     <g>

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { THROW_FLIGHT_MS, chatBubbleLife, type ThrowItem } from "@/lib/club";
 import type { ChatMessage, ClientRoomView } from "@/lib/types";
 import { VIP_NAME } from "@/lib/vip";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { usePresentationPrefs } from "@/lib/presentationPrefs";
 import { audioManager } from "@/audio/AudioManager";
 import { cn } from "@/lib/utils";
@@ -308,6 +309,7 @@ interface Rain { key: string; playerId: string }
 /** G-Money's entrance (a gold banner and the fanfare, once as they arrive)
  * and a shower of coins on every pot they win. */
 function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) {
+  const t = useT();
   const vips = room.players.filter((p) => p.vip);
   const vipKey = vips.map((p) => p.id).sort().join();
   const seen = useRef<Set<string> | null>(null);
@@ -363,7 +365,7 @@ function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
       {entrance && (
         <div key={entrance} className="vip-entrance" data-testid="vip-entrance">
           <div className="vip-ribbon">
-            <b>All hail {VIP_NAME}!</b>
+            <b>{t.vip.hail(VIP_NAME)}</b>
           </div>
           <VipCoins seed={entrance} />
         </div>

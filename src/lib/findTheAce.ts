@@ -10,8 +10,6 @@
 export const ACE = 0;
 export type CardFace = "as" | "kh" | "qh";
 export const FACES: readonly CardFace[] = ["as", "kh", "qh"];
-export const FACE_NAMES: Record<CardFace, string> = { as: "ace of spades", kh: "king of hearts", qh: "queen of hearts" };
-export const SLOT_NAMES = ["Left", "Middle", "Right"] as const;
 
 export type Swap = readonly [number, number];
 
@@ -70,37 +68,6 @@ export function saveBest(n: number): void {
     // Private mode: the best streak just doesn't stick.
   }
 }
-
-/** What Ace says. Short enough for a speech bubble on a small phone. */
-export const ACE_LINES = {
-  poke: [
-    "Pick a card. Any card.",
-    "Careful. The feathers are rented.",
-    "I never bluff. I perform.",
-    "Chips here are free. Pride isn't.",
-    "Looking for a seat? Create a table.",
-    "The ace? Oh, it's always somewhere.",
-    "Tap my card if you're feeling lucky.",
-  ],
-  warn: "One more poke and it's showtime.",
-  storm: "Fine. Showtime!",
-  invite: "Psst. Fancy a trick? Tap my card.",
-  watch: "Keep your eye on the ace.",
-  pick: "Well? Where's my ace?",
-  win: [
-    "Sharp eyes. Again?",
-    "Lucky. Or good? Let's find out.",
-    "Bravo. I'll go faster.",
-    "You're wasted on the cheap seats.",
-  ],
-  best: "A new best! Don't let it go to your head.",
-  lose: [
-    "Is this your card? No? Of course not.",
-    "So close. Well, not really.",
-    "Watch the hands, not the beak.",
-    "The ace sends its regards.",
-  ],
-} as const;
 
 /** A random line, avoiding the one just said. */
 export function pickLine(lines: readonly string[], last: string | null, rnd: () => number = Math.random): string {

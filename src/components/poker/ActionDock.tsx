@@ -21,6 +21,8 @@ import { RunItPrompt } from "./RunItPrompt";
 import { getStartHandError } from "@/server/engine/seats";
 import { cn } from "@/lib/utils";
 import { RabbitHuntButton, RailCalls, ShowCardsButton, isPlayingHand } from "./club/ClubPanels";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { translateHand, translateMessage } from "@/lib/i18n/messages";
 
 interface ActionDockProps {
   room: ClientRoomView;
@@ -33,6 +35,8 @@ interface ActionDockProps {
 }
 
 export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRequestBuyIn, onChooseRunIt }: ActionDockProps) {
+  const t = useT();
+  const { lang } = useLang();
   const me = room.players.find((p) => p.id === room.you.playerId);
   const isMyTurn = Boolean(me) && room.hand.activePlayerId === me!.id;
   const handOver = room.hand.phase === "waiting" || room.hand.phase === "hand-complete";
@@ -94,11 +98,11 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
         {me && needsChips && (
           <div className="bust-callout" data-testid="out-of-chips" role="status">
             <div className="min-w-0">
-              <p className="bust-callout-title">You&apos;re out of chips</p>
+              <p className="bust-callout-title">{t.dock.outOfChips}</p>
               <p className="bust-callout-body">
                 {pendingBuyIn
-                  ? `${formatChips(pendingBuyIn.amount)} requested — your host needs to approve it.`
-                  : "Buy more to keep playing."}
+                  ? t.dock.requestedWaiting(formatChips(pendingBuyIn.amount))
+                  : t.dock.buyMoreToPlay}
               </p>
             </div>
             <BuyInDialog
@@ -114,31 +118,29 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                 data-testid="buyin-trigger"
                 className="bust-callout-button bg-[var(--accent-lime)] font-semibold text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90"
               >
-                {pendingBuyIn ? "Requested" : "Buy More Chips"}
+                {pendingBuyIn ? t.dock.requested : t.dock.buyMoreChips}
               </Button>
             </BuyInDialog>
           </div>
         )}
         {me?.hasBoughtIn && queuedChips > 0 && (
           <p className="chips-notice" data-testid="chips-next-hand" role="status">
-            <strong>+{formatChips(queuedChips)} chips approved.</strong> They&apos;re added to your stack at the start of
-            the next hand.
+            {t.dock.approvedNextHand(formatChips(queuedChips))}
           </p>
         )}
         {me?.hasBoughtIn && queuedChips <= 0 && pendingBuyIn && buyInInProgress && (
           <p className="chips-notice chips-notice-pending" data-testid="chips-request-next-hand" role="status">
-            <strong>{formatChips(pendingBuyIn.amount)} chips requested.</strong> If your host approves, they&apos;re added
-            at the start of the next hand.
+            {t.dock.requestedNextHand(formatChips(pendingBuyIn.amount))}
           </p>
         )}
         {me && !me.hasBoughtIn && Boolean(me.pendingChipTopUp) ? (
           <p className="text-sm font-medium text-[var(--accent-lime)]" data-testid="buyin-approved-next-hand">
-            Buy-in approved — {formatChips(me.pendingChipTopUp!)} chips available next hand.
+            {t.dock.buyInApprovedNextHand(formatChips(me.pendingChipTopUp!))}
           </p>
         ) : me && !me.hasBoughtIn ? (
           <div className="flex flex-col items-center gap-2">
             <p className="text-sm text-[var(--text-secondary)]">
-              {pendingBuyIn ? "Your host still needs to approve it." : "Buy in to join the action."}
+              {pendingBuyIn ? t.dock.stillNeedsApproval : t.dock.buyInToJoin}
             </p>
             <BuyInDialog
               player={me}
@@ -153,7 +155,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                 data-testid="buyin-trigger"
                 className="bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90 font-semibold px-8 shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
               >
-                {pendingBuyIn ? "Buy-In Requested" : "Buy In"}
+                {pendingBuyIn ? t.dock.buyInRequested : t.dock.buyIn}
               </Button>
             </BuyInDialog>
           </div>
@@ -171,14 +173,14 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             ) : (
               <p className="text-sm text-[var(--text-secondary)]" data-testid="runout-indicator">
                 {room.hand.runout.runs === 2
-                  ? `Running it twice — Run ${room.hand.runout.activeRun ?? 1}…`
-                  : "Running it out…"}
+                  ? t.dock.runningTwice(room.hand.runout.activeRun ?? 1)
+                  : t.dock.runningOut}
               </p>
             )}
             {me?.hasBoughtIn && !isPlayingHand(room) && <RailCalls room={room} />}
           </>
         ) : isMyTurn && (autoAction || sentTurn === turnKey) ? (
-          <p className="text-sm text-[var(--text-secondary)]" data-testid="preaction-sent">Acting&hellip;</p>
+          <p className="text-sm text-[var(--text-secondary)]" data-testid="preaction-sent">{t.dock.acting}</p>
         ) : isMyTurn ? (
           <PokerActions key={`${room.hand.activePlayerId}-${room.hand.phase}`} room={room} onAction={onAction} />
         ) : (
@@ -199,20 +201,20 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                     data-testid="start-hand-button"
                     className="bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90 font-semibold px-8 shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
                   >
-                    {room.hand.handNumber === 0 ? "Start Hand" : "Start Next Hand"}
+                    {room.hand.handNumber === 0 ? t.dock.startHand : t.dock.startNextHand}
                   </Button>
                 ) : (
                   !isHost && !iAmSittingOut && !needsChips && (
                     room.hand.nextHandAt != null ? (
                       <NextHandCountdown at={room.hand.nextHandAt} />
                     ) : (
-                      <p className="text-center text-sm text-[var(--text-secondary)]">Waiting for the host to start the next hand&hellip;</p>
+                      <p className="text-center text-sm text-[var(--text-secondary)]">{t.dock.waitingForHost}</p>
                     )
                   )
                 )}
                 {isHost && room.hand.nextHandAt != null && <NextHandCountdown at={room.hand.nextHandAt} />}
                 {startError && isHost && room.hand.phase !== "waiting" && !needsChips && (
-                  <p id="next-hand-status" role="status" className="text-center text-xs text-[var(--text-secondary)]">{startError}</p>
+                  <p id="next-hand-status" role="status" className="text-center text-xs text-[var(--text-secondary)]">{translateMessage(startError, lang)}</p>
                 )}
               </>
             )}
@@ -224,9 +226,9 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             {iAmSittingOut ? (
               <>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm text-[var(--text-secondary)]">You&apos;re sitting out.</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{t.dock.sittingOut}</p>
                   <Button size="sm" variant="outline" onClick={() => onSitOut(false)}>
-                    Sit back in
+                    {t.dock.sitBackIn}
                   </Button>
                 </div>
                 {/* Sitting out is the rail: call the hand being played. */}
@@ -262,7 +264,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               className="flex flex-col items-end rounded-xl border border-white/10 bg-black/40 px-2 py-1 backdrop-blur sm:px-3 sm:py-1.5"
             >
               <span className="text-[8px] font-medium uppercase tracking-wider text-[var(--text-secondary)] sm:text-[9px]">
-                Stack
+                {t.dock.stack}
               </span>
               <span className="text-sm font-bold tabular-nums text-[var(--text-primary)] sm:text-lg">
                 {formatChips(me.chips)}
@@ -276,7 +278,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               )}
               {Boolean(me.pendingChipTopUp) && (
                 <span className="text-[10px] font-semibold text-[var(--accent-lime)] sm:text-[11px]">
-                  +{formatChips(me.pendingChipTopUp!)} next hand
+                  {t.dock.nextHandChips(formatChips(me.pendingChipTopUp!))}
                 </span>
               )}
             </div>
@@ -295,11 +297,11 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                   variant="outline"
                   disabled={Boolean(pendingBuyIn)}
                   data-testid="buyin-trigger"
-                  aria-label={pendingBuyIn ? "Chip request sent" : "Buy more chips"}
+                  aria-label={pendingBuyIn ? t.dock.chipRequestSent : t.dock.buyMoreChipsLabel}
                   className="buy-chips-button"
                 >
                   {!pendingBuyIn && <Plus className="h-3.5 w-3.5 shrink-0" />}
-                  {pendingBuyIn ? (pendingBuyIn.deferredToNextHand ? "Sent · next hand" : "Request sent") : "Buy Chips"}
+                  {pendingBuyIn ? (pendingBuyIn.deferredToNextHand ? t.dock.sentNextHand : t.dock.requestSent) : t.dock.buyChips}
                 </Button>
               </BuyInDialog>
             )}
@@ -317,6 +319,7 @@ function subscribeToTick(onTick: () => void): () => void {
 
 /** Auto-deal's countdown to the next hand. Display only: the server deals. */
 function NextHandCountdown({ at }: { at: number }) {
+  const t = useT();
   const clockOffset = useRoomStore((s) => s.clockOffset);
   const seconds = useSyncExternalStore(
     subscribeToTick,
@@ -325,7 +328,7 @@ function NextHandCountdown({ at }: { at: number }) {
   );
   return (
     <p className="text-center text-sm text-[var(--text-secondary)]" data-testid="next-hand-countdown" role="status">
-      {seconds > 0 ? <>Next hand in {seconds}&hellip;</> : <>Dealing&hellip;</>}
+      {seconds > 0 ? t.dock.nextHandIn(seconds) : t.dock.dealing}
     </p>
   );
 }
@@ -342,12 +345,13 @@ function PreActions({
   value: PreActionKind | null;
   onChange: (kind: PreActionKind | null) => void;
 }) {
+  const t = useT();
   const options: { kind: PreActionKind; label: string }[] =
     toCall === 0
-      ? [{ kind: "check-fold", label: "Check/Fold" }, { kind: "check", label: "Check" }, { kind: "call-any", label: "Call Any" }]
-      : [{ kind: "check-fold", label: "Fold" }, { kind: "call", label: `Call ${formatChips(callAmount)}` }, { kind: "call-any", label: "Call Any" }];
+      ? [{ kind: "check-fold", label: t.actions.checkFold }, { kind: "check", label: t.actions.check }, { kind: "call-any", label: t.actions.callAny }]
+      : [{ kind: "check-fold", label: t.actions.fold }, { kind: "call", label: t.actions.callAmount(formatChips(callAmount)) }, { kind: "call-any", label: t.actions.callAny }];
   return (
-    <div className="pre-actions" role="group" aria-label="Act in advance">
+    <div className="pre-actions" role="group" aria-label={t.actions.actInAdvance}>
       {options.map((o) => (
         <button
           key={o.kind}
@@ -374,15 +378,16 @@ function WaitingIndicator({
   onSitOut: (sittingOut: boolean) => void;
   isSittable: boolean;
 }) {
+  const t = useT();
   const activePlayer = room.players.find((p) => p.id === room.hand.activePlayerId);
   return (
     <div className="waiting-line flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
       <p className="text-center text-xs text-[var(--text-secondary)] sm:text-sm">
-        {activePlayer ? `Waiting for ${activePlayer.displayName}…` : "Hand in progress…"}
+        {activePlayer ? t.dock.waitingFor(activePlayer.displayName) : t.dock.handInProgress}
       </p>
       {isSittable && (
         <Button size="sm" variant="ghost" className="text-xs text-[var(--text-secondary)]" onClick={() => onSitOut(true)}>
-          Sit out next hand
+          {t.dock.sitOutNextHand}
         </Button>
       )}
     </div>
@@ -393,23 +398,26 @@ function WaitingIndicator({
  * or evaluated anything — a brief "Run 1 — X wins $Y" beat, distinct from
  * the final combined summary, so the drama of each run lands on its own. */
 function RunOneResultBanner({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const result = room.hand.result!;
   const wonBy = new Map<string, number>();
   for (const w of result.winners) wonBy.set(w.playerId, (wonBy.get(w.playerId) ?? 0) + w.amount);
   const lines = [...wonBy.entries()].map(([playerId, amount]) => {
-    const name = room.players.find((p) => p.id === playerId)?.displayName ?? "Someone";
-    return `${name} wins ${formatChips(amount)}`;
+    const name = room.players.find((p) => p.id === playerId)?.displayName ?? t.common.someone;
+    return t.dock.wins(name, formatChips(amount));
   });
 
   return (
     <div className="flex flex-col items-center gap-1 text-center" data-testid="run1-result-banner">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-secondary)]">Run 1</span>
+      <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-secondary)]">{t.dock.run(1)}</span>
       <span className="text-sm font-semibold text-[var(--accent-lime)]">{lines.join(" · ")}</span>
     </div>
   );
 }
 
 function ResultSummary({ room }: { room: ClientRoomView }) {
+  const t = useT();
+  const { lang } = useLang();
   const result = room.hand.result!;
   const secondResult = room.hand.secondBoard?.result ?? null;
 
@@ -445,7 +453,7 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
               : "text-[var(--text-secondary)]";
         return (
           <div key={player.id} data-testid="result-row" data-player-name={player.displayName} className="flex items-center gap-3 text-left text-sm">
-            <div className="flex gap-1" aria-label="Revealed cards">
+            <div className="flex gap-1" aria-label={t.dock.revealedCards}>
               {result.revealedHands[player.id]?.cards.map((card, i) => <PlayingCard key={i} card={card} size="sm" instant />)}
             </div>
             <div className="flex flex-col gap-0.5">
@@ -455,19 +463,19 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
                 <span className={cn("font-semibold tabular-nums", netColorClass)} data-net-change={summary.netChange}>
                   {formatSignedChips(summary.netChange)}
                 </span>
-                {summary.scooped && <span className="rounded bg-[var(--room-gold)]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--room-gold)]">Scoop</span>}
+                {summary.scooped && <span className="rounded bg-[var(--room-gold)]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--room-gold)]">{t.dock.scoop}</span>}
               </p>
               {/* The hand(s) that got them there — one line for a normal hand,
                   one line per run (each independently highlighted only if
                   they actually won that specific run) for run-it-twice. */}
               {!isRunItTwice && summary.run1Description ? (
-                <p className="text-xs text-[var(--text-secondary)]">{summary.run1Description}</p>
+                <p className="text-xs text-[var(--text-secondary)]">{translateHand(summary.run1Description, lang)}</p>
               ) : null}
               {isRunItTwice && (
                 <div className="flex flex-col text-xs text-[var(--text-secondary)]" data-testid="per-run-result">
                   {summary.run1Description && (
                     <p className={summary.wonRun1 ? "text-[var(--accent-lime)]" : undefined}>
-                      Run 1: {summary.run1Description}{summary.wonRun1 && !summary.scooped ? " (won)" : ""}
+                      {t.dock.runLine(1, translateHand(summary.run1Description, lang), summary.wonRun1 && !summary.scooped)}
                     </p>
                   )}
                   {/* Invisible, but keeps the two runs' text unambiguously
@@ -475,7 +483,7 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
                   <span className="sr-only">·</span>
                   {summary.run2Description && (
                     <p className={summary.wonRun2 ? "text-[var(--accent-lime)]" : undefined}>
-                      Run 2: {summary.run2Description}{summary.wonRun2 && !summary.scooped ? " (won)" : ""}
+                      {t.dock.runLine(2, translateHand(summary.run2Description, lang), summary.wonRun2 && !summary.scooped)}
                     </p>
                   )}
                 </div>

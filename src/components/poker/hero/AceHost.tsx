@@ -5,8 +5,9 @@ import { flushSync } from "react-dom";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { audioManager } from "@/audio/AudioManager";
 import {
-  ACE, ACE_LINES, FACES, FACE_NAMES, SLOT_NAMES, applySwap, dealOrder, pickLine, planRound, readBest, saveBest, type Swap,
+  ACE, FACES, applySwap, dealOrder, pickLine, planRound, readBest, saveBest, type Swap,
 } from "@/lib/findTheAce";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { ACE_BODY_T, ACE_CARDS, ACE_DEFS, ACE_EYE, ACE_HEAD_T, ACE_HELD, ACE_PARTS, ACE_VIEW } from "./aceTitleArt";
 
 /**
@@ -54,8 +55,8 @@ const LOADER_ART = ["/characters/ace/head.svg", "/characters/ace/head-win.svg", 
 
 /** The card sticker: "Click me!" with a mouse, "Tap me!" on touch screens (CSS picks). */
 const SIGNS = [
-  { className: "ace-sign-click", text: "CLICK ME!", d: "M-52 -11L50 -15L47 15L-49 17Z" },
-  { className: "ace-sign-tap", text: "TAP ME!", d: "M-42 -11L40 -15L37 15L-39 17Z" },
+  { className: "ace-sign-click", d: "M-52 -11L50 -15L47 15L-49 17Z" },
+  { className: "ace-sign-tap", d: "M-42 -11L40 -15L37 15L-39 17Z" },
 ];
 
 function CardSvg({ face }: { face: keyof typeof ACE_CARDS }) {
@@ -66,6 +67,12 @@ function CardSvg({ face }: { face: keyof typeof ACE_CARDS }) {
 }
 
 export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<number> }) {
+  const t = useT();
+  // What Ace says, for the timers and callbacks below: always the current language.
+  const words = useRef(t.ace);
+  useEffect(() => {
+    words.current = t.ace;
+  }, [t]);
   const x = useTransform(sx, (v) => v * 12);
   const y = useTransform(sy, (v) => v * 9);
   const rotate = useTransform(sx, (v) => v * 1.6);
@@ -141,7 +148,7 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
 
   // Left alone for a while, he offers a trick, once.
   useEffect(() => {
-    const id = window.setTimeout(() => { if (!touched.current) say(ACE_LINES.invite, "talk", 4200); }, 9000);
+    const id = window.setTimeout(() => { if (!touched.current) say(words.current.lines.invite, "talk", 4200); }, 9000);
     return () => window.clearTimeout(id);
   }, [say]);
 
@@ -189,18 +196,18 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
     const n = pokes.current.length;
     if (n >= 5) {
       pokes.current = [];
-      say(ACE_LINES.storm, "shock", 2200);
+      say(words.current.lines.storm, "shock", 2200);
       audioManager.playStinger("ace", "ultimate");
       if (!reducedMotion()) setStorm((k) => k + 1);
       later(() => setMood((m) => (m === "shock" ? "idle" : m)), 1500);
       return;
     }
     if (n === 4) {
-      say(ACE_LINES.warn, "lose");
+      say(words.current.lines.warn, "lose");
       audioManager.play("chat-message");
       return;
     }
-    say(pickLine(ACE_LINES.poke, lastLine.current));
+    say(pickLine(words.current.lines.poke, lastLine.current));
     if (!poked.current) audioManager.playStinger("ace", "select");
     else audioManager.play("chat-message");
     poked.current = true;
@@ -251,7 +258,7 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
     }
     if (run.current !== token) return;
     setGame((g) => g && { ...g, phase: "pick" });
-    say(ACE_LINES.pick, "talk", 3200);
+    say(words.current.lines.pick, "talk", 3200);
   };
 
   const startGame = () => {
@@ -263,7 +270,7 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
     const order = dealOrder();
     setGame({ round, streak, best: game?.best ?? readBest(), order, phase: "show", up: [true, true, true], picked: null, won: null, swapping: null });
     audioManager.play("card-deal");
-    say(round ? `Round ${round + 1}. ${ACE_LINES.watch}` : ACE_LINES.watch, "talk", 2600);
+    say(round ? words.current.round(round + 1, words.current.lines.watch) : words.current.lines.watch, "talk", 2600);
     later(() => {
       if (run.current !== token) return;
       setGame((g) => g && { ...g, phase: "hide", up: [false, false, false] });
@@ -288,11 +295,11 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
       if (won) {
         const record = best > game.best && best > 1;
         if (best > game.best) saveBest(best);
-        say(record ? ACE_LINES.best : pickLine(ACE_LINES.win, lastLine.current), "win", 2600);
+        say(record ? words.current.lines.best : pickLine(words.current.lines.win, lastLine.current), "win", 2600);
         audioManager.play("pot-win");
         if (record) audioManager.playStinger("ace", "win");
       } else {
-        say(pickLine(ACE_LINES.lose, lastLine.current), "lose", 2800);
+        say(pickLine(words.current.lines.lose, lastLine.current), "lose", 2800);
         audioManager.play("buyin-rejected");
       }
       setGame((g) => g && { ...g, phase: "done", up: [true, true, true] });
@@ -360,10 +367,10 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
                   <g transform="translate(24 -66) rotate(12)">
                     <g className="ace-sign">
                       {SIGNS.map((s) => (
-                        <g key={s.text} className={s.className}>
+                        <g key={s.className} className={s.className}>
                           <path className="ace-sign-shadow" d={s.d} transform="translate(-3.5 3.5)" />
                           <path className="ace-sign-tag" d={s.d} />
-                          <text x="-1" y="6" textAnchor="middle">{s.text}</text>
+                          <text x="-1" y="6" textAnchor="middle">{s.className === "ace-sign-click" ? t.ace.signClick : t.ace.signTap}</text>
                         </g>
                       ))}
                     </g>
@@ -380,9 +387,9 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
                 ))}
               </div>
             )}
-            <button type="button" className="ace-poke" aria-label="Poke Ace" onClick={poke} />
+            <button type="button" className="ace-poke" aria-label={t.ace.poke} onClick={poke} />
             {holding && (
-              <button type="button" className="ace-card-hit" style={hit} aria-label="Play Find the Ace" onClick={startGame} />
+              <button type="button" className="ace-card-hit" style={hit} aria-label={t.ace.play} onClick={startGame} />
             )}
           </div>
         </motion.div>
@@ -393,18 +400,18 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
       </p>
 
       {game && (
-        <div className="ftc" data-phase={phase} data-testid="find-the-ace" role="group" aria-label="Find the Ace">
+        <div className="ftc" data-phase={phase} data-testid="find-the-ace" role="group" aria-label={t.ace.game}>
           <p className="ftc-score">
-            <b>Find the Ace</b>
-            <span>Streak <strong data-testid="ftc-streak">{game.streak}</strong></span>
-            <span>Best <strong>{game.best}</strong></span>
+            <b>{t.ace.game}</b>
+            <span>{t.ace.streak} <strong data-testid="ftc-streak">{game.streak}</strong></span>
+            <span>{t.ace.best} <strong>{game.best}</strong></span>
           </p>
           <div className="ftc-row">
             {[0, 1, 2].map((slot) => {
               const card = game.order[slot];
               const up = game.up[card];
               const face = FACES[card];
-              const label = `${SLOT_NAMES[slot]} card${up ? `: ${FACE_NAMES[face]}` : ""}`;
+              const label = t.ace.slotCard(t.ace.slots[slot], up ? t.ace.faces[face] : null);
               const swapping = game.swapping?.includes(slot);
               return (
                 <button key={card} type="button" ref={(el) => { cardRefs.current[card] = el; }}
@@ -422,9 +429,9 @@ export function AceHost({ sx, sy }: { sx: MotionValue<number>; sy: MotionValue<n
           {phase === "done" && (
             <div className="ftc-actions">
               <button type="button" className="ftc-again" onClick={startGame} autoFocus>
-                {game.won ? "Faster!" : "Again"}
+                {game.won ? t.ace.faster : t.ace.again}
               </button>
-              <button type="button" className="ftc-done" onClick={closeGame}>Done</button>
+              <button type="button" className="ftc-done" onClick={closeGame}>{t.ace.done}</button>
             </div>
           )}
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { describeMadeHand } from "@/lib/madeHand";
 import { DEAL_FLIP_WAIT_MS, FLIP_MS } from "@/lib/runoutReveal";
 import type { ClientRoomView } from "@/lib/types";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 const BETTING_STREETS = new Set(["preflop", "flop", "turn", "river"]);
 /** A street's newest card is face up this long after it arrives
@@ -18,6 +19,7 @@ const revealLagMs = (boardLength: number) =>
  * run-out, where the odds beside each player already tell the story.
  */
 export function useMadeHand(room: ClientRoomView): string | null {
+  const words = useT().hands;
   const me = room.players.find((p) => p.id === room.you.playerId);
   const live =
     Boolean(me) &&
@@ -26,7 +28,7 @@ export function useMadeHand(room: ClientRoomView): string | null {
     !room.hand.runout &&
     !room.hand.runItDecision;
   const board = room.hand.communityCards;
-  const text = live ? describeMadeHand(room.you.holeCards, board, { short: true }) : null;
+  const text = live ? describeMadeHand(room.you.holeCards, board, { short: true, words }) : null;
   const hand = room.hand.handNumber;
   const key = text ? `${hand}:${board.length}:${text}` : "";
   const [shown, setShown] = useState<{ key: string; hand: number; text: string | null }>({ key: "", hand, text: null });

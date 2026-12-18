@@ -17,7 +17,9 @@ import {
 import { ArrowRight, BookOpen, Club, Diamond, Heart, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
-import { VIP_NAME, getVipPass, isVip } from "@/lib/vip";
+import { getVipPass, isVip } from "@/lib/vip";
+import { useT } from "@/lib/i18n/LanguageProvider";
+import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { VipPassField } from "@/components/poker/VipPassField";
 import { HeroStage } from "@/components/poker/hero/HeroStage";
 import { BlindFields } from "@/components/poker/BlindFields";
@@ -35,6 +37,7 @@ const SoundControl = dynamic(() => import("@/components/poker/SoundControl").the
 });
 
 export default function Home() {
+  const t = useT();
   const router = useRouter();
   const initListeners = useRoomStore((s) => s.initListeners);
   const createRoom = useRoomStore((s) => s.createRoom);
@@ -54,7 +57,7 @@ export default function Home() {
     const stored = getStoredDisplayName();
     if (stored) setTimeout(() => setName(stored), 0);
   }, []);
-  const [roomName, setRoomName] = useState("Poker Night");
+  const [roomName, setRoomName] = useState(t.common.defaultRoomName);
   const [smallBlind, setSmallBlind] = useState("25");
   const [bigBlind, setBigBlind] = useState("50");
   const [creating, setCreating] = useState(false);
@@ -87,16 +90,16 @@ export default function Home() {
     audioManager.play("card-deal");
     storeDisplayName(name.trim());
     const res = await createRoom(name.trim(), {
-      roomName: roomName.trim() || "Poker Night",
+      roomName: roomName.trim() || t.common.defaultRoomName,
       smallBlind: parseBlindText(smallBlind),
       bigBlind: parseBlindText(bigBlind),
     });
     if (res.ok && res.roomId) {
       setCreateOpen(false);
-      enterTable(res.roomId, "Opening your table…");
+      enterTable(res.roomId, t.home.opening);
     } else {
       setCreating(false);
-      toast.error(!res.ok ? res.error : "Couldn't create the room.");
+      toast.error(!res.ok ? res.error : t.home.createFailed);
     }
   };
 
@@ -105,7 +108,7 @@ export default function Home() {
     if (!code) return;
     audioManager.play("card-deal");
     setJoinOpen(false);
-    enterTable(code, "Joining table…");
+    enterTable(code, t.home.joining);
   };
 
   return (
@@ -115,73 +118,73 @@ export default function Home() {
         <div className="opening-suits" aria-hidden>
           <Spade /><Heart /><Club /><Diamond />
         </div>
-        <nav aria-label="Game menu">
+        <nav aria-label={t.home.menu}>
           <Dialog>
             <DialogTrigger asChild>
               <button className="opening-guide" data-testid="guide-trigger" onClick={menuSound}>
-                <BookOpen size={18} strokeWidth={2.6} /> How to play
+                <BookOpen size={18} strokeWidth={2.6} /> {t.home.howToPlay}
               </button>
             </DialogTrigger>
             <DialogContent className="opening-dialog">
               <DocumentFlag name="opening" />
-              <DialogTitle>How to play</DialogTitle>
-              <DialogDescription>Private, no-limit Texas Hold’em for 2–8 friends. Play chips only. No account needed.</DialogDescription>
+              <DialogTitle>{t.home.howToPlay}</DialogTitle>
+              <DialogDescription>{t.home.guideIntro}</DialogDescription>
               <ol className="opening-guide-steps">
-                <li><strong>Get everyone in.</strong> Create a table, set the blinds and send the invite link. Got a code? Pick Join Table and paste it in.</li>
-                <li><strong>Grab a seat.</strong> Request your chips. The host sets buy-in limits, approves or declines requests and can check the ledger.</li>
-                <li><strong>Deal the first hand.</strong> Once two players are seated with chips, the host can start. You get two private cards. Five shared cards come out in three rounds.</li>
-                <li><strong>Take the pot.</strong> Check or bet when play reaches you. Facing a bet, call, raise or fold. The best five-card hand wins, or the last player left if everyone else folds.</li>
+                {t.home.guideSteps.map(([lead, rest]) => (
+                  <li key={lead}><strong>{lead}</strong> {rest}</li>
+                ))}
               </ol>
-              <p>Watch the turn timer, talk in chat and replay the action in hand history. You can adjust sound at any time.</p>
+              <p>{t.home.guideOutro}</p>
             </DialogContent>
           </Dialog>
+          <LanguageToggle />
           <SoundControl />
         </nav>
       </header>
 
       <h1 className="opening-title"><span className="sr-only">Felt Poker</span></h1>
 
-      <section className="opening-menu" aria-label="Play poker">
+      <section className="opening-menu" aria-label={t.home.playPoker}>
         {isVip(name) && getVipPass() ? (
-          <p className="vip-welcome" data-testid="vip-welcome">Welcome back, <b>{VIP_NAME}</b>.</p>
+          <p className="vip-welcome" data-testid="vip-welcome">{t.home.welcomeBack(t.vip.name)}</p>
         ) : (
-          <p>Texas Hold’em with <em>friends.</em></p>
+          <p>{t.home.tagline()}</p>
         )}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <button data-testid="create-table-trigger" className="opening-action" onClick={menuSound}>
-              <Plus strokeWidth={3.4} /> Create table <ArrowRight />
+              <Plus strokeWidth={3.4} /> {t.home.createTable} <ArrowRight />
             </button>
           </DialogTrigger>
           <DialogContent className="opening-dialog">
             <DocumentFlag name="opening" />
-            <DialogTitle>Create a table</DialogTitle>
-            <DialogDescription>Set the blinds, then invite your friends.</DialogDescription>
+            <DialogTitle>{t.home.createTitle}</DialogTitle>
+            <DialogDescription>{t.home.createIntro}</DialogDescription>
             <form onSubmit={(e) => {
               e.preventDefault();
               if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
               void gate.ensure(() => void handleCreate(), setCreateOpen);
             }}>
               <div className="grid gap-1.5">
-                <Label htmlFor="display-name">Your display name</Label>
+                <Label htmlFor="display-name">{t.common.displayName}</Label>
                 <Input
                   id="display-name"
                   value={name}
                   data-vip={isVip(name) || undefined}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Gabriel"
+                  placeholder={t.common.namePlaceholder}
                   maxLength={24}
                   autoFocus
                 />
               </div>
               <VipPassField name={name} />
               <div className="grid gap-1.5">
-                <Label htmlFor="room-name">Room name</Label>
+                <Label htmlFor="room-name">{t.home.roomName}</Label>
                 <Input
                   id="room-name"
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
-                  placeholder="Poker Night"
+                  placeholder={t.common.defaultRoomName}
                 />
               </div>
               <BlindFields
@@ -192,13 +195,13 @@ export default function Home() {
                   setBigBlind(next.bigBlind);
                 }}
               />
-              <p>Set buy-in limits and other house rules at the table.</p>
+              <p>{t.home.houseRulesLater}</p>
               <button
                 className="opening-action"
                 disabled={!name.trim() || creating || hasBlindErrors(blindErrors)}
                 data-testid="create-table-submit"
               >
-                {creating ? "Creating…" : "Create table"} <ArrowRight />
+                {creating ? t.home.creating : t.home.createTable} <ArrowRight />
               </button>
             </form>
           </DialogContent>
@@ -207,13 +210,13 @@ export default function Home() {
         <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
           <DialogTrigger asChild>
             <button data-testid="join-table-trigger" className="opening-action opening-join" onClick={menuSound}>
-              <Users strokeWidth={2.8} /> Join table <ArrowRight />
+              <Users strokeWidth={2.8} /> {t.common.joinTable} <ArrowRight />
             </button>
           </DialogTrigger>
           <DialogContent className="opening-dialog">
             <DocumentFlag name="opening" />
-            <DialogTitle>Join a table</DialogTitle>
-            <DialogDescription>Paste an invite link or enter the code from your host.</DialogDescription>
+            <DialogTitle>{t.home.joinTitle}</DialogTitle>
+            <DialogDescription>{t.home.joinIntro}</DialogDescription>
             <form onSubmit={(e) => {
               e.preventDefault();
               if (!cleanRoomCode(joinCode)) return;
@@ -222,7 +225,7 @@ export default function Home() {
               handleJoin();
             }}>
               <div className="grid gap-1.5">
-                <Label htmlFor="invite-code">Room code</Label>
+                <Label htmlFor="invite-code">{t.common.roomCode}</Label>
                 <Input
                   id="invite-code"
                   value={joinCode}
@@ -234,7 +237,7 @@ export default function Home() {
                       setJoinCode(cleanRoomCode(fromLink[1]));
                     }
                   }}
-                  placeholder="Enter room code"
+                  placeholder={t.home.codePlaceholder}
                   autoFocus
                   autoComplete="off"
                   spellCheck={false}
@@ -245,7 +248,7 @@ export default function Home() {
                 data-testid="landing-join-submit"
                 disabled={!cleanRoomCode(joinCode)}
               >
-                Join table <ArrowRight />
+                {t.common.joinTable} <ArrowRight />
               </button>
             </form>
           </DialogContent>
@@ -254,7 +257,7 @@ export default function Home() {
 
       <HeroStage />
 
-      <footer>2–8 players <Diamond size={10} fill="currentColor" /> Play chips only</footer>
+      <footer>{t.home.footerPlayers} <Diamond size={10} fill="currentColor" /> {t.home.footerChips}</footer>
       {loadingText && (
         <div className="opening-departure" role="status">
           <LoadingExperience show text={loadingText} />

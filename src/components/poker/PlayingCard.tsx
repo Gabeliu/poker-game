@@ -3,6 +3,7 @@
 import { CardArt } from "./CardArt";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Card } from "@/lib/types";
 import { DEAL_FLIP_WAIT_MS, PEEL_FLIP_MS, PEEL_WAIT_MS, RUNOUT_TURN_FLIP_MS } from "@/lib/runoutReveal";
 
@@ -92,6 +93,7 @@ export function PlayingCard({
   dealFrom,
   reveal,
 }: PlayingCardProps) {
+  const t = useT();
   // Whether this card was dealt already face-up (it travels in, then flips
   // over) or was already on the table face-down and is only now being
   // turned over (a showdown reveal — flip straight away, no travel delay).
@@ -116,7 +118,7 @@ export function PlayingCard({
   return (
     <div
       role="img"
-      aria-label={showBack ? "Face-down card" : `${card.rank} of ${card.suit}`}
+      aria-label={showBack ? t.table.faceDown : t.table.cardName(card.rank, t.table.suits[card.suit])}
       className={cn(
         SIZE_CLASSES[size],
         "card-3d relative shrink-0 select-none shadow-[0_6px_16px_rgba(0,0,0,0.55)]",

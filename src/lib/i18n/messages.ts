@@ -1,0 +1,209 @@
+import { DARES, REP_TITLES, type RepTier } from "@/lib/club";
+import { DICTS } from "./index";
+import type { Lang } from "./lang";
+
+/**
+ * The server speaks English: errors, toasts, the table's system lines in the
+ * chat, hand descriptions. Players at one table can read different
+ * languages, so the server keeps one wording and each client translates what
+ * it receives. Anything not recognised is shown as sent.
+ *
+ * tests/lib/i18nMessages.test.ts reads the server's source for every message
+ * it can send and fails if one isn't translated here, so a new message can't
+ * slip through in English.
+ */
+
+type Rule = [RegExp, (m: RegExpExecArray, lang: Lang) => string];
+
+const ZH_EXACT: Record<string, string> = {
+  // Connection and rate limits
+  "Something went wrong.": "出了点问题，请再试一次。",
+  "You're sending messages too fast.": "消息发得太快了，歇口气再说。",
+  "Too many requests. Slow down a little.": "操作太频繁了，慢一点。",
+  "Slow down a little.": "慢一点。",
+  "You are not in a room.": "你不在任何房间里。",
+  "Not linked to a player in this room.": "你还没有作为玩家加入这个房间。",
+  "The connection dropped before the host answered — ask again.": "房主回复前连接断开了——请重新申请。",
+
+  // Rooms and seats
+  "Room not found.": "找不到这张牌桌。",
+  "This room isn't accepting new players while a hand is in progress.": "牌局进行中，暂不接受新玩家加入。",
+  "This table is full.": "这桌已经坐满了。",
+  "That name is already taken at this table.": "这个名字在本桌已经有人用了。",
+  "That seat doesn't exist.": "没有这个座位。",
+  "You're not in this room.": "你不在这个房间里。",
+  "You're already seated.": "你已经坐下了。",
+  "That seat is already taken.": "这个座位已经有人了。",
+  "You're already at this table.": "你已经在这张牌桌上了。",
+  "That character isn't available.": "这个角色暂时不能选。",
+  "Only the room host can do that.": "只有房主能这么做。",
+  "Blinds can only be changed between hands.": "盲注只能在两手牌之间修改。",
+  "Player not found in this room.": "这个房间里找不到该玩家。",
+  "Player not found.": "找不到该玩家。",
+  "Can't remove a player while a hand is in progress — wait until the hand finishes.": "牌局进行中不能移除玩家——等这一手打完再说。",
+  "Minimum buy-in can't be more than the maximum buy-in.": "最低买入不能高于最高买入。",
+  "The host removed you from this table.": "你被房主请出了牌桌。",
+  "Your seat was moved to another browser or device, with the host's approval.": "经房主同意，你的座位已转到另一个浏览器或设备上。",
+
+  // Blinds (shared with the create form and room settings)
+  "Enter a whole number.": "请输入整数。",
+  "Must be a whole number.": "必须是整数。",
+  "Must be greater than zero.": "必须大于零。",
+  "Big blind must be at least the small blind.": "大盲不能小于小盲。",
+
+  // Hands
+  "A hand is already in progress.": "这一手已经开始了。",
+  "It's not your turn.": "还没轮到你。",
+  "Invalid action.": "现在不能这样操作。",
+  "Unknown action.": "未知操作。",
+  "A bet/raise requires a numeric amount.": "下注或加注需要填写数额。",
+  "Bets are in whole chips.": "下注必须是整数筹码。",
+  "No bet/raise is available.": "现在不能下注或加注。",
+  "Invalid bet/raise amount.": "下注数额无效。",
+  "Waiting for all seated players to reconnect.": "等待所有入座玩家重新连线。",
+  "At least 2 players with approved chips are required to start a hand.": "至少需要两位有筹码的玩家才能开局。",
+  "Can't choose right now.": "现在还不能选。",
+  "There's no run-it decision to make right now.": "现在不需要选择发几次牌。",
+  "You're not one of the players deciding this.": "这个不由你来选。",
+  "Running it twice.": "发两次牌。",
+  "Running it once.": "发一次牌。",
+
+  // Buy-ins
+  "Buy-in amount must be a positive number.": "买入数量必须是正数。",
+  "You already have a pending buy-in request.": "你已经有一个待批准的买入申请了。",
+  "Additional buy-ins are disabled for this room.": "本桌不允许追加买入。",
+  "Request your initial buy-in first.": "请先申请首次买入。",
+  "You've already bought in. Use \"Request more chips\" instead.": "你已经买入过了，请改用“申请补充筹码”。",
+  "Buy-in request not found.": "找不到这条买入申请。",
+  "This request has already been resolved.": "这条申请已经处理过了。",
+  "Applies at the start of the next hand": "下一手开始时生效",
+
+  // Seat requests
+  "The host declined the request.": "房主拒绝了这个申请。",
+  "No one at this table has that name.": "本桌没有叫这个名字的玩家。",
+  "Someone has already asked for that seat — wait for the host to answer.": "已经有人申请这个座位了——等房主回复吧。",
+  "Too many seat requests are waiting at this table. Try again in a moment.": "本桌待处理的座位申请太多了，稍后再试。",
+  "That seat request is no longer waiting.": "这个座位申请已经失效了。",
+  "Only the room host can answer that.": "只有房主能处理这个申请。",
+  "That seat was removed from the table — you can join under that name now.": "那个座位已被移除——现在可以用这个名字加入了。",
+  // The host's ready-made reasons (SeatClaimRequests sends these in English).
+  "I couldn't confirm it's really you — message me first.": "没法确认是你本人——先私信我一下。",
+  "That player is still at the table.": "那位玩家还在桌上。",
+  "Please join under a different name.": "请换个名字加入。",
+
+  // Chat
+  "Message can't be empty.": "消息不能为空。",
+
+  // The club
+  "Calls open once a hand is dealt.": "发牌后才能开始竞猜。",
+  "You're playing this hand. Calls are for the rail.": "你正在打这手牌，竞猜是留给场边观众的。",
+  "Call red or black.": "猜红还是黑。",
+  "No more cards to come.": "已经没有牌要发了。",
+  "You've already called this one.": "这一轮你已经猜过了。",
+  "The cards are face up. Calls on the pot are closed.": "牌已经亮开，底池竞猜截止了。",
+  "Pick a player who's still in the hand.": "选一位还在牌局里的玩家。",
+  "You've already called this pot.": "这个底池你已经猜过了。",
+  "That isn't a call.": "这不是有效的竞猜。",
+  "Only the winner of an uncontested pot can show, before the next deal.": "只有不战而胜的赢家，才能在下一手发牌前亮牌。",
+  "No cards to show.": "没有可以亮的牌。",
+  "Nothing to hunt: the board's out, or the hand isn't over.": "没牌可看：公共牌已经发完了，或者这手还没结束。",
+  "The deck's gone. No rabbit this time.": "牌堆空了，这次看不成了。",
+  "That can't be thrown.": "这个不能扔。",
+  "Only G-Money can make it rain.": "只有G总能撒钱。",
+  "They're not at the table.": "对方不在桌上。",
+  "Not at yourself.": "别扔自己呀。",
+  "Easy — one at a time.": "悠着点，一个一个来。",
+  "Out of things to throw. Give it a few seconds.": "没东西可扔了，等几秒再来。",
+
+  // G-Money
+  "That name is reserved. Pick another one.": "这个名字已被保留，换一个吧。",
+  "That's not the G-Money passcode.": "口令不对。G总的位子，可不是谁都能坐的。",
+  "That name is G-Money's. Enter the passcode, or pick another name.": "这个名字是G总专属。输入口令，或者换个名字。",
+
+  // The owner's page
+  "GET only.": "仅支持 GET 请求。",
+  "This page is off. Add an OWNER_KEY setting on the server to turn it on.": "这个页面还没开启。在服务器上设置 OWNER_KEY 即可开启。",
+  "Wrong key.": "密钥不对。",
+};
+
+/** A dare's English title, lower-cased the way the server's news line has it, to its Chinese. */
+const DARE_BY_LOWER = new Map(DARES.map((d) => [d.title.toLowerCase(), d.id]));
+const TIER_BY_TITLE = new Map(Object.entries(REP_TITLES).map(([tier, title]) => [title, tier as RepTier]));
+
+const ZH_RULES: Rule[] = [
+  // Toasts and the table's chat lines
+  [/^(.+) joined the table\.?$/, (m) => `${m[1]} 加入了牌桌`],
+  [/^(.+) left the table\.?$/, (m) => `${m[1]} 离开了牌桌`],
+  [/^(.+) reconnected\.$/, (m) => `${m[1]} 回来了`],
+  [/^(.+) disconnected\.$/, (m) => `${m[1]} 掉线了`],
+  [/^(.+) took a seat$/, (m) => `${m[1]} 入座了`],
+  [/^(.+) moved to another device$/, (m) => `${m[1]} 换了台设备`],
+  [/^(.+)'s ([\d,]+) chip buy-in was approved$/, (m) => `${m[1]} 的 ${m[2]} 筹码买入已批准`],
+  [/^(.+)'s ([\d,]+) chip buy-in was rejected$/, (m) => `${m[1]} 的 ${m[2]} 筹码买入被拒绝了`],
+  [/^The host declined your ([\d,]+) chip buy-in\.$/, (m) => `房主拒绝了你 ${m[1]} 筹码的买入申请。`],
+  [/^Buy-in approved — your ([\d,]+) chips are added at the start of the next hand\.$/, (m) => `买入已批准——${m[1]} 筹码会在下一手开始时到账。`],
+  [/^Buy-in approved — ([\d,]+) chips added to your stack\.$/, (m) => `买入已批准——${m[1]} 筹码已到账。`],
+  [/^(.+) went rabbit hunting\.$/, (m) => `${m[1]} 看了看后面的牌`],
+  [/^(.+) made (.+) \(★(\d+)\)$/, (m, lang) => {
+    const tier = TIER_BY_TITLE.get(m[2]);
+    return tier ? `${m[1]} 晋升为「${DICTS[lang].club.titles[tier]}」（★${m[3]}）` : m[0];
+  }],
+  [/^(.+) did the dare: (.+) \(\+(\d+)★\)$/, (m, lang) => {
+    const id = DARE_BY_LOWER.get(m[2]);
+    return id ? `${m[1]} 完成了挑战：${DICTS[lang].club.dares[id].title}（+${m[3]}★）` : m[0];
+  }],
+
+  // Errors with a value in them
+  [/^Small blind: (.+)$/, (m, lang) => `小盲：${translateMessage(m[1], lang)}`],
+  [/^Big blind: (.+)$/, (m, lang) => `大盲：${translateMessage(m[1], lang)}`],
+  [/^Must be at most ([\d,]+)\.$/, (m) => `不能超过 ${m[1]}。`],
+  [/^Turn time limit must be between (\d+) and (\d+) seconds\.$/, (m) => `行动时限须在 ${m[1]} 到 ${m[2]} 秒之间。`],
+  [/^Minimum buy-in is ([\d,]+) chips\.$/, (m) => `最低买入 ${m[1]} 筹码。`],
+  [/^Maximum buy-in is ([\d,]+) chips\.$/, (m) => `最高买入 ${m[1]} 筹码。`],
+  [/^Minimum raise is to ([\d,]+)\.$/, (m) => `最少要加注到 ${m[1]}。`],
+  [/^Cannot bet more than your stack \(([\d,]+)\)\.$/, (m) => `下注不能超过你的筹码（${m[1]}）。`],
+  [/^Action ".+" is not legal right now\.$/, () => "现在不能这样操作。"],
+  [/^(.+) is already playing at this table\. Pick another Regular\.$/, (m) =>
+    m[1] === "That Regular" ? "这位常客已经在这桌上了，换一位吧。" : `${m[1]} 已经在这桌上了，换一位常客吧。`],
+  [/^Couldn't read the player log: (.+)$/, (m) => `读取玩家记录失败：${m[1]}`],
+];
+
+/** A message from the server (or shared code), in the reader's language. */
+export function translateMessage(text: string, lang: Lang): string {
+  if (lang === "en" || !text) return text;
+  const exact = ZH_EXACT[text];
+  if (exact) return exact;
+  for (const [pattern, render] of ZH_RULES) {
+    const m = pattern.exec(text);
+    if (m) return render(m, lang);
+  }
+  return text;
+}
+
+const RANK_OF_LABEL: Record<string, number> = { Jack: 11, Queen: 12, King: 13, Ace: 14 };
+const rankOf = (label: string) => RANK_OF_LABEL[label] ?? Number(label);
+
+/** The evaluator's description of a hand ("Full House, Kings full of 7s"),
+ * in the reader's language, worded like every other hand name in the game. */
+export function translateHand(description: string, lang: Lang): string {
+  if (lang === "en" || !description) return description;
+  const h = DICTS[lang].hands;
+  const forms: [RegExp, (m: RegExpExecArray) => string][] = [
+    [/^Royal Flush$/, () => h.royalFlush],
+    [/^Straight Flush, (\w+) high$/, (m) => h.straightFlush(rankOf(m[1]))],
+    [/^Four of a Kind, (\w+)s$/, (m) => h.quads(rankOf(m[1]))],
+    [/^Full House, (\w+)s full of (\w+)s$/, (m) => h.fullHouse(rankOf(m[1]), rankOf(m[2]))],
+    [/^Flush, (\w+) high$/, (m) => h.flush(rankOf(m[1]))],
+    [/^Straight, (\w+) high$/, (m) => h.straight(rankOf(m[1]))],
+    [/^Three of a Kind, (\w+)s$/, (m) => h.trips(rankOf(m[1]))],
+    [/^Two Pair, (\w+)s and (\w+)s$/, (m) => h.twoPair(rankOf(m[1]), rankOf(m[2]))],
+    [/^Pair of (\w+)s$/, (m) => h.pair(rankOf(m[1]))],
+    [/^High Card, (\w+)$/, (m) => h.highCard(rankOf(m[1]))],
+    [/^Won uncontested — all other players folded$/, () => h.uncontested],
+  ];
+  for (const [pattern, render] of forms) {
+    const m = pattern.exec(description);
+    if (m) return render(m);
+  }
+  return description;
+}

@@ -2,15 +2,18 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useT } from "@/lib/i18n/LanguageProvider"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  const t = useT()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      containerAriaLabel={t.common.notifications}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -40,6 +43,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
         classNames: {
           toast: "cn-toast",
         },
+        ...toastOptions,
+        closeButtonAriaLabel: t.common.closeNotification,
       }}
       {...props}
     />

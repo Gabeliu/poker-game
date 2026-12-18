@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
 import { Plus } from "lucide-react";
 
@@ -19,8 +20,9 @@ interface EmptySeatProps {
  * but never fully invisible, so the table always reads as a real room with
  * open chairs rather than an empty oval. */
 export function EmptySeat({ position, canSit, onSit, canInvite, onInvite }: EmptySeatProps) {
+  const t = useT();
   const interactive = canSit || canInvite;
-  const label = canSit ? "Sit Here" : canInvite ? "Invite Player" : "Open seat";
+  const label = canSit ? t.table.sitHere : canInvite ? t.table.invitePlayer : t.table.openSeat;
   // Every open seat shares the same recessive, ghosted look so the table
   // reads as one unified surface — the exception is a viewer who hasn't sat
   // down yet, whose "Sit Here" seats are the primary call to action.
@@ -68,7 +70,7 @@ export function EmptySeat({ position, canSit, onSit, canInvite, onInvite }: Empt
       onClick={canSit ? onSit : onInvite}
       className={cn("empty-seat group absolute flex flex-col items-center gap-1", fadeClass)}
       style={style}
-      title={canSit ? "Take this seat" : "Invite a player to this seat"}
+      title={canSit ? t.table.takeSeat : t.table.inviteToSeat}
       data-testid="empty-seat"
       data-seat-action={canSit ? "sit" : "invite"}
       // A solid "Sit Here" button straight across the table sits right on top

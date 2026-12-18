@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import { DICTS } from "@/lib/i18n";
+import { HTML_LANG } from "@/lib/i18n/lang";
+import { requestLang } from "@/lib/i18n/server";
+import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -22,19 +26,21 @@ const fraunces = Fraunces({
   style: ["normal", "italic"],
 });
 
-export const metadata: Metadata = {
-  title: "Felt — Play poker with friends",
-  description:
-    "Create a private poker table, share the link, and play Texas Hold'em with virtual chips in real time.",
-};
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export async function generateMetadata(): Promise<Metadata> {
+  const { meta } = DICTS[await requestLang()];
+  return { title: meta.title, description: meta.description };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await requestLang();
   return (
     <html
-      lang="en"
+      lang={HTML_LANG[lang]}
       className={`dark ${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        <LanguageProvider initial={lang}>
         <TooltipProvider delayDuration={200}>
           {children}
           {/* This print stays mounted across client navigation so a fast
@@ -55,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             mobileOffset={{ top: 90, left: 50, right: 50 }}
           />
         </TooltipProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

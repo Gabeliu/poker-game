@@ -20,6 +20,7 @@ import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
 import type { PublicPlayer, RoomSettings } from "@/lib/types";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { BlindFields } from "./BlindFields";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface HostSettingsDialogProps {
   settings: RoomSettings;
@@ -40,6 +41,7 @@ export function HostSettingsDialog({
   onTransferOwnership,
   children,
 }: HostSettingsDialogProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(settings);
   // Blinds are edited as text so a field can be cleared and retyped; they're
@@ -55,15 +57,15 @@ export function HostSettingsDialog({
   const turnError =
     Number.isFinite(turnSeconds) && turnSeconds >= MIN_TURN_SECONDS && turnSeconds <= MAX_TURN_SECONDS
       ? null
-      : `Enter ${MIN_TURN_SECONDS} to ${MAX_TURN_SECONDS} seconds.`;
+      : t.host.turnRange(MIN_TURN_SECONDS, MAX_TURN_SECONDS);
   const minBuyIn = limits.minBuyIn === "" ? null : Number(limits.minBuyIn);
   const maxBuyIn = limits.maxBuyIn === "" ? null : Number(limits.maxBuyIn);
-  const minBuyInError = minBuyIn === 0 ? "Must be greater than zero." : null;
+  const minBuyInError = minBuyIn === 0 ? t.host.aboveZero : null;
   const maxBuyInError =
     maxBuyIn === 0
-      ? "Must be greater than zero."
+      ? t.host.aboveZero
       : minBuyIn != null && maxBuyIn != null && maxBuyIn < minBuyIn
-        ? "Must be at least the minimum."
+        ? t.host.atLeastMin
         : null;
   const hasErrors = hasBlindErrors(blindErrors) || Boolean(turnError || minBuyInError || maxBuyInError);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
@@ -101,37 +103,37 @@ export function HostSettingsDialog({
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Room settings</DialogTitle>
+          <DialogTitle>{t.host.settingsTitle}</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="settings">
           <TabsList className="w-full">
             <TabsTrigger value="settings" className="flex-1">
-              Table
+              {t.host.tabTable}
             </TabsTrigger>
             <TabsTrigger value="players" className="flex-1">
-              Players
+              {t.host.tabPlayers}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="settings" className="flex flex-col gap-3 pt-2">
             <div className="grid gap-1.5">
-              <Label>Room name</Label>
+              <Label>{t.host.roomName}</Label>
               <Input value={form.roomName} onChange={(e) => setForm({ ...form, roomName: e.target.value })} />
             </div>
             <BlindFields idPrefix="settings-" smallBlind={blinds.smallBlind} bigBlind={blinds.bigBlind} onChange={setBlinds} />
             <div className="grid grid-cols-2 gap-3">
               <NumberField
                 id="settings-min-buyin"
-                label="Min buy-in"
-                placeholder="No minimum"
+                label={t.host.minBuyIn}
+                placeholder={t.host.noMin}
                 value={limits.minBuyIn}
                 error={minBuyInError}
                 onChange={(v) => setLimits({ ...limits, minBuyIn: v })}
               />
               <NumberField
                 id="settings-max-buyin"
-                label="Max buy-in"
-                placeholder="No maximum"
+                label={t.host.maxBuyIn}
+                placeholder={t.host.noMax}
                 value={limits.maxBuyIn}
                 error={maxBuyInError}
                 onChange={(v) => setLimits({ ...limits, maxBuyIn: v })}
@@ -139,7 +141,7 @@ export function HostSettingsDialog({
             </div>
             <NumberField
               id="settings-turn-seconds"
-              label="Turn time limit (seconds)"
+              label={t.host.turnTime}
               value={limits.turnSeconds}
               error={turnError}
               maxDigits={3}
@@ -147,7 +149,7 @@ export function HostSettingsDialog({
             />
             <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
               <Label htmlFor="allow-topups" className="text-sm font-normal">
-                Allow additional buy-ins
+                {t.host.allowTopUps}
               </Label>
               <Switch
                 id="allow-topups"
@@ -157,7 +159,7 @@ export function HostSettingsDialog({
             </div>
             <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
               <Label htmlFor="allow-join" className="text-sm font-normal">
-                Allow joining mid-hand
+                {t.host.allowMidHand}
               </Label>
               <Switch
                 id="allow-join"
@@ -167,7 +169,7 @@ export function HostSettingsDialog({
             </div>
             <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
               <Label htmlFor="run-it-twice" className="text-sm font-normal">
-                Allow run it twice
+                {t.host.allowRunTwice}
               </Label>
               <Switch
                 id="run-it-twice"
@@ -177,8 +179,8 @@ export function HostSettingsDialog({
             </div>
             <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
               <Label htmlFor="auto-deal" className="flex flex-col items-start gap-0.5 text-sm font-normal">
-                Deal next hand automatically
-                <span className="text-xs text-[var(--text-secondary)]">A few seconds after each hand, like an online room</span>
+                {t.host.autoDeal}
+                <span className="text-xs text-[var(--text-secondary)]">{t.host.autoDealHint}</span>
               </Label>
               <Switch
                 id="auto-deal"
@@ -199,7 +201,7 @@ export function HostSettingsDialog({
                 data-testid="settings-save"
                 className="w-full bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90"
               >
-                Save settings
+                {t.host.save}
               </Button>
             </DialogFooter>
           </TabsContent>
@@ -210,14 +212,14 @@ export function HostSettingsDialog({
                 <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
                   <div>
                     <p className="text-sm font-medium">
-                      {p.displayName} {p.id === hostPlayerId && <span className="text-[var(--accent-lime)]">(host)</span>}
+                      {p.displayName} {p.id === hostPlayerId && <span className="text-[var(--accent-lime)]">{t.host.hostTag}</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground tabular-nums">{formatChips(p.chips)} chips</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{formatChips(p.chips)} {t.common.chips}</p>
                   </div>
                   {p.id !== hostPlayerId && (
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => onTransferOwnership(p.id)}>
-                        Make host
+                        {t.host.makeHost}
                       </Button>
                       <Button
                         size="sm"
@@ -225,7 +227,7 @@ export function HostSettingsDialog({
                         className="border-destructive/40 text-destructive hover:bg-destructive/10"
                         onClick={() => setPendingRemoveId(p.id)}
                       >
-                        Remove
+                        {t.common.remove}
                       </Button>
                     </div>
                   )}

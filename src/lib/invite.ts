@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { tr } from "@/lib/i18n";
 
 /** Copies the room's invite link, showing a toast either way. Shared by the
  * header's "Invite Friends" button and empty-seat "+ Invite" placeholders. */
@@ -6,9 +7,9 @@ export async function copyInviteLink(roomId: string): Promise<void> {
   const url = `${window.location.origin}/table/${roomId}`;
   try {
     await navigator.clipboard.writeText(url);
-    toast.success("Invite link copied");
+    toast.success(tr().invite.linkCopied);
   } catch {
-    toast.error("Couldn't copy link — copy it from the address bar instead.");
+    toast.error(tr().invite.linkFailed);
   }
 }
 
@@ -18,8 +19,8 @@ export async function copyInviteLink(roomId: string): Promise<void> {
 export async function copyRoomCode(roomId: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(roomId);
-    toast.success(`Room code ${roomId} copied`);
+    toast.success(tr().invite.codeCopied(roomId));
   } catch {
-    toast(`Room code: ${roomId}`);
+    toast(tr().invite.codeShown(roomId));
   }
 }

@@ -135,6 +135,42 @@ html[data-opening] [data-slot="dialog-overlay"] { background: #050909ce; backdro
   .invite-entry .table-wordmark { display: none; }
 }
 
+/* English / 中文: one ink tile, two halves; the language in use is lit. */
+.lang-tile {
+  --ink: #0c1113;
+  --paper: #fff5de;
+  --acid: #c4f450;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 42px;
+  padding: 4px;
+  border-radius: 1px;
+  background: var(--ink);
+  color: var(--paper);
+  transform: skewX(-9deg);
+  font: 850 14px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.025em;
+}
+.lang-tile button {
+  padding: 0 10px;
+  border-radius: 1px;
+  opacity: .6;
+  transition: opacity .15s, background-color .15s;
+}
+.lang-tile button:hover { opacity: 1; }
+.lang-tile button[aria-pressed="true"] { background: var(--acid); color: var(--ink); opacity: 1; }
+.lang-tile button:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+/* The bar's other tiles flip to paper and lift on hover; this one stays put
+   and lets its halves answer instead. */
+.opening-bar nav > .lang-tile:is(:hover, :focus-within) { color: var(--paper); background: var(--ink); transform: skewX(-9deg); }
+.invite-entry > .lang-tile {
+  position: absolute;
+  z-index: 2;
+  top: max(16px, env(safe-area-inset-top));
+  right: 5.5%;
+}
+
 /* Lives in the root layout. No pointer capture, route timer or replay
    when a player refreshes a hand. Only the title menu starts the swipe. */
 #deal-through {

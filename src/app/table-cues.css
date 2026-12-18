@@ -158,6 +158,9 @@
   .callout[data-action="All in"], .payout { font-size: 14px; }
   .hand-stamp { font-size: 15px; }
   .chip-path .physical-chip { scale: .8; }
+  /* With the raise panel open the pot sits just above your cards: the chips'
+     burst has to end short of them. */
+  .pot-hit .impact { width: 68px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .poker-table *, .poker-table *::before, .poker-table *::after {

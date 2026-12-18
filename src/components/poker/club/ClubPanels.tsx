@@ -4,8 +4,9 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Eye } from "lucide-react";
 import {
-  CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repTitle, type CallKind,
+  CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repTier, type CallKind,
 } from "@/lib/club";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { characterById } from "@/lib/characters";
 import type { ClientRoomView } from "@/lib/types";
 import { audioManager } from "@/audio/AudioManager";
@@ -13,8 +14,6 @@ import { useRoomStore } from "@/hooks/useRoomStore";
 import { cn } from "@/lib/utils";
 import { PlayerAvatar } from "../PlayerAvatar";
 import { SafeImg } from "../SafeImg";
-
-const STREET_LABEL = { flop: "Flop", turn: "Turn", river: "River" } as const;
 
 /** Whether the viewer is playing the hand that's running (and so can't call it). */
 export function isPlayingHand(room: ClientRoomView): boolean {
@@ -28,6 +27,7 @@ export function isPlayingHand(room: ClientRoomView): boolean {
  * in a row, a bonus. Calls lock in, and are public.
  */
 export function RailCalls({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const makeCall = useRoomStore((s) => s.makeCall);
   const [sending, setSending] = useState(false);
   const me = room.you.playerId;
@@ -59,15 +59,15 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
   };
 
   return (
-    <section className="rail-calls" data-testid="rail-calls" aria-label="Call it: side bets for Rep, no chips">
-      <div className="rail-host" title={`Right calls earn Rep, not chips. ${STREAK_LENGTH} in a row: +${STREAK_BONUS}★ more.`}>
+    <section className="rail-calls" data-testid="rail-calls" aria-label={t.club.railLabel}>
+      <div className="rail-host" title={t.club.railHelp(STREAK_LENGTH, STREAK_BONUS)}>
         <SafeImg src="/characters/jinx/head.svg" alt="" />
-        <span>Call it!</span>
+        <span>{t.club.callIt}</span>
       </div>
 
-      <div className="rail-group" role="group" aria-label={street ? `${STREET_LABEL[street]}: red or black?` : "Board is out"}>
-        <span className="rail-q" title={street === "flop" ? "Most of the flop's three cards" : undefined}>
-          {street && colorOpen ? `${STREET_LABEL[street]}?` : "Board's out"}
+      <div className="rail-group" role="group" aria-label={street ? t.club.redOrBlack(t.club.streets[street]) : t.club.boardIsOut}>
+        <span className="rail-q" title={street === "flop" ? t.club.flopMajority : undefined}>
+          {street && colorOpen ? t.club.streetQ(t.club.streets[street]) : t.club.boardsOut}
         </span>
         {(["red", "black"] as const).map((color) => {
           const count = colorCalls.filter((c) => c.pick === color).length;
@@ -81,7 +81,7 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
               onClick={() => void call("color", color)}
               data-testid={`call-${color}`}
             >
-              {color === "red" ? "Red" : "Black"}
+              {color === "red" ? t.club.red : t.club.black}
               {count > 0 && <small>{count}</small>}
             </button>
           );
@@ -90,8 +90,8 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
       </div>
 
       {contenders.length >= 2 && (
-        <div className="rail-group" role="group" aria-label="Who takes the pot?">
-          <span className="rail-q">Pot?</span>
+        <div className="rail-group" role="group" aria-label={t.club.whoTakesPot}>
+          <span className="rail-q">{t.club.potQ}</span>
           {contenders.map((p) => {
             const count = winnerCalls.filter((c) => c.pick === p.id).length;
             return (
@@ -100,7 +100,7 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
                 type="button"
                 className="rail-pick"
                 aria-pressed={myWinner === p.id}
-                aria-label={`${p.displayName} takes the pot`}
+                aria-label={t.club.takesPot(p.displayName)}
                 disabled={!winnerOpen || Boolean(myWinner) || sending}
                 onClick={() => void call("winner", p.id)}
                 data-testid="call-winner"
@@ -118,9 +118,9 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
 
       <div className="rail-score" data-testid="rail-score" aria-live="polite">
         {lastAward ? (
-          <strong key={lastAward.id} className="rail-won">{lastAward.reason}! +{lastAward.amount}★</strong>
+          <strong key={lastAward.id} className="rail-won">{t.club.awardPop(t.club.awards[lastAward.reason] ?? lastAward.reason, lastAward.amount)}</strong>
         ) : (
-          <>★{rep}{streak >= 2 && <small> · {streak} in a row</small>}</>
+          <>★{rep}{streak >= 2 && <small>{t.club.inARow(streak)}</small>}</>
         )}
       </div>
     </section>
@@ -186,6 +186,7 @@ function useWallSpot(ref: React.RefObject<HTMLElement | null>, version: number) 
  * game and nothing can be pressed on it.
  */
 export function DareTicket({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const ref = useRef<HTMLElement>(null);
   const dare = room.club?.dare;
   const live = Boolean(dare && room.hand.handNumber > 0 && dare.handNumber === room.hand.handNumber);
@@ -195,6 +196,7 @@ export function DareTicket({ room }: { room: ClientRoomView }) {
   const patron = characterById(def?.patron);
   if (!def || !patron) return null;
   const doneBy = dare.doneBy.map((id) => room.players.find((p) => p.id === id)?.displayName).filter(Boolean);
+  const words = t.club.dares[def.id] ?? def;
   return (
     <aside
       key={dare.handNumber}
@@ -203,13 +205,13 @@ export function DareTicket({ room }: { room: ClientRoomView }) {
       data-testid="dare-ticket"
       data-dare={def.id}
       style={{ "--c": patron.color, "--d": patron.deep } as CSSProperties}
-      aria-label={`${patron.name}'s dare: ${def.title}. ${def.rep} Rep.`}
+      aria-label={t.club.dareAria(patron.name, words.title, def.rep)}
     >
       <SafeImg className="dare-head" src={`/characters/${patron.id}/${doneBy.length ? "head-win" : "head"}.svg`} alt="" />
       <div className="dare-text">
-        <span className="dare-kicker">{patron.name}&rsquo;s dare <b>+{def.rep}★</b></span>
-        <strong>{def.title}</strong>
-        <span className="dare-line">{doneBy.length ? `Done by ${doneBy.join(", ")}!` : `“${def.line}”`}</span>
+        <span className="dare-kicker">{t.club.dareKicker(patron.name)} <b>+{def.rep}★</b></span>
+        <strong>{words.title}</strong>
+        <span className="dare-line">{doneBy.length ? t.club.doneBy(doneBy.join(t.common.listSep)) : t.club.quote(words.line)}</span>
       </div>
       <b className="dare-mini">+{def.rep}★</b>
     </aside>
@@ -229,6 +231,7 @@ export function shownToTable(room: ClientRoomView, playerId: string): boolean {
  * they're over, it says that instead: on your own screen your cards look
  * the same face up as face down, so without it nothing seemed to happen. */
 export function ShowCardsButton({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const showCards = useRoomStore((s) => s.showCards);
   const [sent, setSent] = useState<number | null>(null);
   const me = room.players.find((p) => p.id === room.you.playerId);
@@ -242,7 +245,7 @@ export function ShowCardsButton({ room }: { room: ClientRoomView }) {
     return (
       <p className="cards-shown-note" data-testid="cards-shown-note" role="status" data-done={me.holeCardsRevealed || undefined}>
         <Eye aria-hidden />
-        {me.holeCardsRevealed ? "Face up: the table can see your cards" : "Turning them over…"}
+        {me.holeCardsRevealed ? t.club.faceUp : t.club.turning}
       </p>
     );
   }
@@ -262,7 +265,7 @@ export function ShowCardsButton({ room }: { room: ClientRoomView }) {
         } else audioManager.play("card-flip");
       }}
     >
-      {forDare ? `Show them · dare +${dare!.rep}★` : "Show your cards"}
+      {forDare ? t.club.showForDare(dare!.rep) : t.club.showCards}
     </button>
   );
 }
@@ -270,6 +273,7 @@ export function ShowCardsButton({ room }: { room: ClientRoomView }) {
 /** After a hand that ended early: see what would have come. Once a hand,
  * for the whole table. */
 export function RabbitHuntButton({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const rabbitHunt = useRoomStore((s) => s.rabbitHunt);
   const [sent, setSent] = useState<number | null>(null);
   const { hand } = room;
@@ -282,7 +286,7 @@ export function RabbitHuntButton({ room }: { room: ClientRoomView }) {
       type="button"
       className="rabbit-button"
       data-testid="rabbit-hunt"
-      title="See the cards that would have come. Just for fun: the hand is over."
+      title={t.club.rabbitHint}
       onClick={async () => {
         setSent(hand.handNumber);
         const res = await rabbitHunt();
@@ -292,7 +296,7 @@ export function RabbitHuntButton({ room }: { room: ClientRoomView }) {
         }
       }}
     >
-      <RabbitIcon /> Rabbit hunt
+      <RabbitIcon /> {t.club.rabbit}
     </button>
   );
 }
@@ -311,27 +315,26 @@ function RabbitIcon() {
 
 /** Tonight's Rep, best first, with how the club works. */
 export function ClubBoard({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const rep = room.club?.rep ?? {};
   const ranked = room.players
     .map((p) => ({ p, rep: rep[p.id] ?? 0 }))
     .sort((a, b) => b.rep - a.rep || a.p.displayName.localeCompare(b.p.displayName));
+  // (Names sort the same in every language, so everyone sees one order.)
   return (
     <div className="club-board flex flex-col gap-2" data-testid="club-board">
-      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Tonight&rsquo;s Rep</h3>
+      <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t.club.repTitle}</h3>
       <ol className="flex flex-col gap-1">
         {ranked.map(({ p, rep: r }, i) => (
           <li key={p.id} className={cn("club-board-row", p.id === room.you.playerId && "is-me")}>
             <span className="club-board-rank">{r > 0 ? i + 1 : "–"}</span>
             <span className={cn("min-w-0 flex-1 truncate", p.vip && "vip-name")}>{p.displayName}</span>
-            <span className="club-board-title">{repTitle(r)}</span>
+            <span className="club-board-title">{t.club.titles[repTier(r)]}</span>
             <span className="club-board-rep">★{r}</span>
           </li>
         ))}
       </ol>
-      <p className="club-board-help">
-        Rep is for bragging, never chips. Earn it by doing the Regular&rsquo;s dare on the wall, or by calling cards and
-        pots from the rail once you&rsquo;ve folded. Tap someone&rsquo;s picture to throw them a rose, or a tomato.
-      </p>
+      <p className="club-board-help">{t.club.repHelp}</p>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { findAbilitySpot, spotSizes, type Rect, type Spot } from "@/lib/abilityP
 import { characterFontVars } from "@/lib/characterFonts";
 import { CharacterFx, Lettering } from "./characterMoves";
 import { SafeImg } from "../SafeImg";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 export interface AbilityCue {
   key: string;
@@ -124,6 +125,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
   /** Must be stable (it's called with this cue's key). */
   onDone: (key: string) => void;
 }) {
+  const t = useT();
   const [placed, setPlaced] = useState<Placed | null>(null);
   const key = cue.key;
 
@@ -237,7 +239,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
   if (!placed) return null;
   const { spot, variant, beat, art } = placed;
   const c = cue.character;
-  const move = c[cue.kind];
+  const move = t.picker.chars[c.id]?.[cue.kind] ?? c[cue.kind];
   const win = cue.kind === "win";
   const style = {
     left: spot.rect.x, top: spot.rect.y, width: spot.rect.w, height: spot.rect.h,
@@ -271,11 +273,11 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
         <>
           {win && <i className="ab-rays" />}
           <div className="ab-frame"><i className="ab-band" /></div>
-          {win && <b className="ab-win-tag">Winner</b>}
+          {win && <b className="ab-win-tag">{t.motion.winner}</b>}
           {cue.kind === "ultimate" && variant === "full" && (
             <div className="ab-eyes">
               <ArtImage src={`/characters/${c.id}/eyes.svg`} />
-              <b>All in</b>
+              <b>{t.motion.abilityAllIn}</b>
             </div>
           )}
           <Smears />

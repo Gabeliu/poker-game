@@ -24,6 +24,8 @@ import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
 import { useShownOdds } from "@/hooks/useShownOdds";
 import { cn } from "@/lib/utils";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { translateMessage } from "@/lib/i18n/messages";
 import { AvatarFx, ThrowMenu, useClubSounds } from "./club/AvatarFx";
 import { TableOverlay } from "./club/TableOverlay";
 import { shownToTable } from "./club/ClubPanels";
@@ -38,6 +40,8 @@ interface PokerTableProps {
 }
 
 export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }: PokerTableProps) {
+  const t = useT();
+  const { lang } = useLang();
   const resyncNonce = useRoomStore(s => s.resyncNonce);
   // A focus resync should reset the visual baseline without dismissing a
   // host's open seat dialog. Only remount the cards and transient effects.
@@ -152,7 +156,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 room.hand.uncalledBet
                   ? {
                       amount: room.hand.uncalledBet.amount,
-                      playerName: room.players.find((p) => p.id === room.hand.uncalledBet!.playerId)?.displayName ?? "a player",
+                      playerName: room.players.find((p) => p.id === room.hand.uncalledBet!.playerId)?.displayName ?? t.table.aPlayer,
                     }
                   : null
               }
@@ -161,14 +165,14 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
               <div className="dual-board" data-boards="2">
                 <CommunityCards
                   cards={room.hand.communityCards}
-                  label="Run 1"
+                  label={t.dock.run(1)}
                   highlightCards={highlightForBoard(result)}
                   sweat={lastCardDue && (room.hand.runout?.activeRun ?? 1) === 1}
                   runout={Boolean(room.hand.runout)}
                 />
                 <CommunityCards
                   cards={room.hand.secondBoard.communityCards}
-                  label="Run 2"
+                  label={t.dock.run(2)}
                   highlightCards={highlightForBoard(secondResult)}
                   sweat={lastCardDue && room.hand.runout?.activeRun === 2}
                   runout={Boolean(room.hand.runout)}
@@ -186,17 +190,17 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
             </div>}
             {waiting && (
               <div className="table-lobby">
-                <span className="room-eyebrow">Your private table</span>
+                <span className="room-eyebrow">{t.table.privateTable}</span>
                 <h1>{room.settings.roomName}</h1>
                 <p className="table-stakes">{formatChips(room.settings.smallBlind)} <span>/</span> {formatChips(room.settings.bigBlind)}</p>
-                <span className="room-eyebrow">No Limit Hold’em</span>
-                <div className="seated-count"><span />{room.players.filter((p) => p.seat !== null).length} / 8 players seated</div>
+                <span className="room-eyebrow">{t.table.game}</span>
+                <div className="seated-count"><span />{t.table.seated(room.players.filter((p) => p.seat !== null).length)}</div>
                 {isHost && eligibleCount >= 2 ? (
-                  <Button className="room-primary" disabled={Boolean(startError)} aria-describedby="start-hand-status" onClick={onStartHand} data-testid="start-hand-button">Start Hand</Button>
+                  <Button className="room-primary" disabled={Boolean(startError)} aria-describedby="start-hand-status" onClick={onStartHand} data-testid="start-hand-button">{t.table.startHand}</Button>
                 ) : (
-                  <Button variant="outline" className="table-invite" onClick={() => copyInviteLink(room.id)}>Copy Invite Link</Button>
+                  <Button variant="outline" className="table-invite" onClick={() => copyInviteLink(room.id)}>{t.table.copyInvite}</Button>
                 )}
-                <p id="start-hand-status" className="lobby-hint" role="status">{startError ?? (isHost ? "The table is ready. Deal them in." : "Waiting for the host to deal")}</p>
+                <p id="start-hand-status" className="lobby-hint" role="status">{startError ? translateMessage(startError, lang) : isHost ? t.table.readyHost : t.table.waitingToDeal}</p>
               </div>
             )}
           </div>
@@ -252,7 +256,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
               {/* You showed them: on your screen they looked the same either
                   way, so they tip toward the table and get stamped. */}
               {shownToTable(room, me.id) && (
-                <span className="shown-stamp" data-testid="cards-shown-stamp"><Eye aria-hidden />Shown</span>
+                <span className="shown-stamp" data-testid="cards-shown-stamp"><Eye aria-hidden />{t.table.shown}</span>
               )}
               {me.handStatus !== "folded" && me.holeCards.length > 0 && (
                 <RunResultTags result={runResultByPlayerId.get(me.id) ?? null} isRunItTwice={isRunItTwice} />
@@ -270,14 +274,14 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 />
                 <AvatarFx room={room} playerId={me.id} />
               </div>
-              <div><span className="self-name">{me.displayName} <small>(you)</small></span>{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
-              {me.isHost && <span className="host-label">Host</span>}
+              <div><span className="self-name">{me.displayName} <small>{t.table.you}</small></span>{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
+              {me.isHost && <span className="host-label">{t.common.host}</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>
           </div>
         ) : (
           <div className="spectator-hint">
-            {me.displayName}, pick an open seat to join the table
+            {t.table.pickSeat(me.displayName)}
           </div>
         ))}
       </div>

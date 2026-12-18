@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatChips } from "@/lib/format";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import type { BuyInRequest, PublicPlayer, RoomSettings } from "@/lib/types";
 
 interface BuyInDialogProps {
@@ -30,6 +31,7 @@ interface BuyInDialogProps {
 }
 
 export function BuyInDialog({ player, settings, pendingRequest, handInProgress, onRequest, children }: BuyInDialogProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => String(settings.minBuyIn ?? settings.bigBlind * 100));
   const [submitting, setSubmitting] = useState(false);
@@ -40,7 +42,7 @@ export function BuyInDialog({ player, settings, pendingRequest, handInProgress, 
   const submit = async () => {
     const parsed = Number(amount.replace(/[,\s]/g, ""));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError("Enter a valid chip amount.");
+      setError(t.buyIn.invalid);
       return;
     }
     setSubmitting(true);
@@ -55,7 +57,7 @@ export function BuyInDialog({ player, settings, pendingRequest, handInProgress, 
       // can't be played until the next one, so nobody waits for a stack
       // that isn't going to change mid-hand.
       if (handInProgress) {
-        toast(`Request sent. If the host approves, your ${formatChips(parsed)} chips are added at the start of the next hand.`);
+        toast(t.buyIn.sentNextHand(formatChips(parsed)));
       }
     }
   };
@@ -67,33 +69,29 @@ export function BuyInDialog({ player, settings, pendingRequest, handInProgress, 
         {pendingRequest ? (
           <>
             <DialogHeader>
-              <DialogTitle>Buy-in requested</DialogTitle>
+              <DialogTitle>{t.buyIn.requestedTitle}</DialogTitle>
             </DialogHeader>
             <div className="flex flex-col items-center gap-2 py-4 text-center">
               <span className="text-3xl font-bold text-[var(--accent-lime)] tabular-nums">
                 {formatChips(pendingRequest.amount)}
               </span>
-              <span className="text-sm text-muted-foreground">chips</span>
+              <span className="text-sm text-muted-foreground">{t.common.chips}</span>
               <p className="mt-2 text-sm text-muted-foreground">
-                Waiting for the host to approve your request&hellip;
-                {pendingRequest.deferredToNextHand && " A hand is in progress, so the chips are added at the start of the next hand."}
+                {t.buyIn.waiting}
+                {pendingRequest.deferredToNextHand && t.buyIn.waitingNextHand}
               </p>
             </div>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{isTopUp ? "Request more chips" : "Buy in"}</DialogTitle>
+              <DialogTitle>{isTopUp ? t.buyIn.topUpTitle : t.buyIn.title}</DialogTitle>
               <DialogDescription>
-                {handInProgress
-                  ? "A hand is in progress, so you can't use new chips in it — once the host approves, they're added to your stack at the start of the next hand."
-                  : isTopUp
-                    ? "Ask the host to add more chips to your stack."
-                    : "How many chips would you like to buy in for? The host must approve before you can play."}
+                {handInProgress ? t.buyIn.midHand : isTopUp ? t.buyIn.topUpIntro : t.buyIn.intro}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2 py-2">
-              <Label htmlFor="buyin-amount">Amount</Label>
+              <Label htmlFor="buyin-amount">{t.buyIn.amount}</Label>
               <Input
                 id="buyin-amount"
                 inputMode="numeric"
@@ -104,9 +102,9 @@ export function BuyInDialog({ player, settings, pendingRequest, handInProgress, 
               />
               {(settings.minBuyIn || settings.maxBuyIn) && (
                 <p className="text-xs text-muted-foreground">
-                  {settings.minBuyIn ? `Min ${formatChips(settings.minBuyIn)}` : ""}
+                  {settings.minBuyIn ? t.buyIn.min(formatChips(settings.minBuyIn)) : ""}
                   {settings.minBuyIn && settings.maxBuyIn ? " · " : ""}
-                  {settings.maxBuyIn ? `Max ${formatChips(settings.maxBuyIn)}` : ""}
+                  {settings.maxBuyIn ? t.buyIn.max(formatChips(settings.maxBuyIn)) : ""}
                 </p>
               )}
               {error && <p className="text-xs text-destructive">{error}</p>}
@@ -118,7 +116,7 @@ export function BuyInDialog({ player, settings, pendingRequest, handInProgress, 
                 data-testid="buyin-submit"
                 className="w-full bg-[var(--accent-lime)] text-[var(--accent-lime-foreground)] hover:bg-[var(--accent-lime)]/90"
               >
-                {isTopUp ? "Request more chips" : "Request Buy-In"}
+                {isTopUp ? t.buyIn.topUpTitle : t.buyIn.submit}
               </Button>
             </DialogFooter>
           </>

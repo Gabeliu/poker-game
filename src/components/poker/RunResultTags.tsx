@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import type { PlayerRunResult } from "@/lib/handResultSummary";
 
 /**
@@ -14,11 +15,12 @@ import type { PlayerRunResult } from "@/lib/handResultSummary";
  * panel already cover that case without extra chrome at the table.
  */
 export function RunResultTags({ result, isRunItTwice }: { result: PlayerRunResult | null; isRunItTwice: boolean }) {
+  const t = useT();
   if (!isRunItTwice || !result) return null;
   return (
     <div className="run-tags" aria-hidden="true">
-      <span className={cn("run-tag", result.wonRun1 && "run-tag-won")}>R1</span>
-      <span className={cn("run-tag", result.wonRun2 && "run-tag-won")}>R2</span>
+      <span className={cn("run-tag", result.wonRun1 && "run-tag-won")}>{t.dock.runTag(1)}</span>
+      <span className={cn("run-tag", result.wonRun2 && "run-tag-won")}>{t.dock.runTag(2)}</span>
     </div>
   );
 }

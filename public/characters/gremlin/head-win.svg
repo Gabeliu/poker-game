@@ -31,7 +31,7 @@
     <circle cx="287.5" cy="269.8" r="15.1" fill="#ffb347" stroke="none"/>
     <circle cx="287.5" cy="269.8" r="8.4" fill="#0c1113" stroke="none"/>
     <circle cx="292.6" cy="264.7" r="3.4" fill="#fff5de" stroke="none"/>
-    <path fill="#d9579a" stroke="none" d="M238 220H330V257.9C305 263.9 263 263.9 238 257.9Z"/>
+    <path fill="#d9579a" stroke="none" d="M243.2 257.9A42 42 0 0 1 324.8 257.9C305 263.9 263 263.9 243.2 257.9Z"/>
     <path stroke-width="5.5" d="M243.2 257.9C263 263.9 305 263.9 324.8 257.9"/>
     <circle cx="284" cy="268" r="42" fill="none" stroke-width="5"/>
   </g><g>
@@ -39,7 +39,7 @@
     <circle cx="387.2" cy="265.6" r="13.7" fill="#ffb347" stroke="none"/>
     <circle cx="387.2" cy="265.6" r="7.6" fill="#0c1113" stroke="none"/>
     <circle cx="391.8" cy="261" r="3" fill="#fff5de" stroke="none"/>
-    <path fill="#d9579a" stroke="none" d="M342 220H426V259.4C403 265.4 365 265.4 342 259.4Z"/>
+    <path fill="#d9579a" stroke="none" d="M346.3 259.4A38 38 0 0 1 421.7 259.4C403 265.4 365 265.4 346.3 259.4Z"/>
     <path stroke-width="5.5" d="M346.3 259.4C365 265.4 403 265.4 421.7 259.4"/>
     <circle cx="384" cy="264" r="38" fill="none" stroke-width="5"/>
   </g><path stroke-width="6" d="M244 218C266 208 296 210 318 222M352 218C374 204 404 204 424 214"/>

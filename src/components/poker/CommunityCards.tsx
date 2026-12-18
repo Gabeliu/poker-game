@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Card } from "@/lib/types";
 import { PlayingCard } from "./PlayingCard";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 // Fixed, subtle per-slot tilt so dealt cards don't look mechanically perfect,
@@ -63,6 +64,7 @@ interface CommunityCardsProps {
  * double-render, e.g. React Strict Mode, would read back already-updated).
  */
 export function CommunityCards({ cards, label, dimmed, highlightCards, sweat, runout, rabbit }: CommunityCardsProps) {
+  const t = useT();
   // `prev` is how many cards were on the board before the current street
   // arrived, and it's seeded from what's already there at mount — so cards
   // dealt before this board rendered (a reconnect, or the board swapping
@@ -83,9 +85,9 @@ export function CommunityCards({ cards, label, dimmed, highlightCards, sweat, ru
     <div
       className={cn("community-board relative flex gap-2", dimmed && "community-board-dimmed")}
       data-rabbit={rabbit?.length ? "" : undefined}
-      aria-label={label ? `${label} community cards` : "Community cards"}
+      aria-label={label ? t.table.communityRun(label) : t.table.community}
     >
-      {rabbit?.length ? <span className="sr-only">Rabbit hunt: the cards that would have come.</span> : null}
+      {rabbit?.length ? <span className="sr-only">{t.table.rabbitBoard}</span> : null}
       {label && (
         <span className="board-run-label" aria-hidden="true">
           {label}

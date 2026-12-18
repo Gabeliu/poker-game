@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { CharacterId } from "@/lib/characters";
 import type { AbilityKind, AbilityVariant } from "@/lib/abilityDirector";
 import { SafeImg } from "../SafeImg";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 /**
  * Each Regular announces a move in their own hand:
@@ -121,7 +122,6 @@ const BOLT = "M15 0 3 22h8L6 40 21 15h-8l6-15Z";
 const COMET_TAIL = "M178 12C130 12 60 20 0 30 60 40 130 48 178 48Z";
 /** The three runners of Zip's ultimate: far (small, slow) to near (big, fast). */
 const RUNNERS = [{ s: 0.45, y: "30cqh", t: 0.62 }, { s: 0.7, y: "40cqh", t: 0.46 }, { s: 1, y: "52cqh", t: 0.32 }];
-const TAPE = "ALL IN · ALL IN · ALL IN · ALL IN";
 
 /** Jinx's card back, and the joker: a lopsided diamond with a squint and a
  * grin (the near eye winks). 76×108, like the art. */
@@ -318,6 +318,7 @@ function WinFx({ character, variant }: { character: CharacterId; variant: Abilit
 }
 
 export function CharacterFx({ character, kind, variant }: { character: CharacterId; kind: AbilityKind; variant: AbilityVariant }) {
+  const TAPE = useT().motion.tape;
   if (kind === "win") return <WinFx character={character} variant={variant} />;
   if (character === "ace") {
     if (kind === "skill") {

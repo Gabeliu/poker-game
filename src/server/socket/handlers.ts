@@ -105,12 +105,15 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       roomStore.linkSocket(socket.id, room.id, playerId);
       roomStore.markActive(room.id);
       ack({ ok: true, playerId, playerToken });
-      const displayName = room.players.find((p) => p.id === playerId)?.displayName ?? "A player";
+      const joiner = room.players.find((p) => p.id === playerId);
+      const displayName = joiner?.displayName ?? "A player";
       // Told to everyone else — the player themselves can see they're in.
       if (reconnected) {
         socket.to(room.id).emit("toast", { message: `${displayName} reconnected.` });
       } else {
-        socket.to(room.id).emit("toast", { message: `${displayName} joined the table.` });
+        // G-Money's arrival has its own ribbon across the table; a toast on
+        // top of it would only cover it (on a phone, most of it).
+        if (!joiner?.vip) socket.to(room.id).emit("toast", { message: `${displayName} joined the table.` });
         postSystemMessage(room, `${displayName} joined the table`);
         logVisit(room, playerId, false);
       }

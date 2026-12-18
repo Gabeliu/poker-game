@@ -14,6 +14,8 @@ import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { getVipPass, isVip } from "@/lib/vip";
+import { activeLang } from "@/lib/i18n";
+import { translateMessage } from "@/lib/i18n/messages";
 
 type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" | "vip-pass" };
 
@@ -256,7 +258,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
           resolve({ ok: true, roomId: res.roomId });
         } else {
           set({ joinError: res.error });
-          resolve(res);
+          resolve(localized(res));
         }
       });
     }),
@@ -281,7 +283,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
           resolve({ ok: true });
         } else {
           set({ joinError: res.error, nameTaken: res.code === "name-taken" ? displayName.trim() : null });
-          resolve(res);
+          resolve(localized(res));
         }
       });
     });
@@ -305,7 +307,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         } else {
           set({ joinError: res.error });
         }
-        resolve(res);
+        resolve(res.ok ? res : localized(res));
       });
     }),
 
@@ -378,8 +380,15 @@ function emitWithAck<K extends string, P>(event: K, payload: P): Promise<Ack> {
   return new Promise((resolve) => {
     const socket = getSocket();
     // @ts-expect-error -- generic emit wrapper across many differently-shaped events
-    socket.emit(event, payload, (res: Ack) => resolve(res));
+    socket.emit(event, payload, (res: Ack) => resolve(res.ok ? res : localized(res)));
   });
+}
+
+/** The server answers in English; each player reads its errors in their own
+ * language. (`joinError` stays as sent: the join form translates it as it
+ * shows it, so it follows a language switch.) */
+function localized<T extends { ok: false; error: string }>(res: T): T {
+  return { ...res, error: translateMessage(res.error, activeLang()) };
 }
 
 /** The single place a fresh server snapshot gets applied, whether it arrived

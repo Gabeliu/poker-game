@@ -12,6 +12,7 @@ import { audioManager } from "@/audio/AudioManager";
 import type { SoundEventName } from "@/audio/types";
 import { BetControls } from "./BetControls";
 import { TurnTimer } from "./TurnTimer";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 export const ACTION_SOUND: Record<PokerAction, SoundEventName> = {
   fold: "fold",
@@ -29,6 +30,7 @@ interface PokerActionsProps {
 
 /** The minimal Fold / Check|Call / Raise row shown when it's the viewer's turn. */
 export function PokerActions({ room, onAction }: PokerActionsProps) {
+  const t = useT();
   const [raising, setRaising] = useState(false);
   const [pending, setPending] = useState(false);
   const clockOffset = useRoomStore((s) => s.clockOffset);
@@ -163,7 +165,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
       <div className="poker-actions-row flex items-center gap-2 sm:gap-2.5">
         <ActionButton
           testId="action-fold"
-          label="Fold"
+          label={t.actions.fold}
           shortcut="F"
           disabled={pending}
           onClick={() => run({ action: "fold" })}
@@ -173,7 +175,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
         {info.legalActions.includes("check") && (
           <ActionButton
             testId="action-check"
-            label="Check"
+            label={t.actions.check}
             shortcut="C"
             disabled={pending}
             onClick={() => run({ action: "check" })}
@@ -183,7 +185,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
         {info.legalActions.includes("call") && (
           <ActionButton
             testId="action-call"
-            label={callIsAllIn ? `Call All-In ${formatChips(info.callAmount)}` : `Call ${formatChips(info.callAmount)}`}
+            label={callIsAllIn ? t.actions.callAllIn(formatChips(info.callAmount)) : t.actions.callAmount(formatChips(info.callAmount))}
             shortcut="C"
             disabled={pending}
             onClick={() => run({ action: "call" })}
@@ -194,7 +196,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
         {canBetOrRaise ? (
           <ActionButton
             testId="action-raise"
-            label={raiseVerb}
+            label={raiseVerb === "Bet" ? t.actions.bet : t.actions.raise}
             shortcut="R"
             disabled={pending}
             onClick={() => setRaising(true)}
@@ -207,7 +209,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
               // Total committed this street after shoving — matches BetControls'
               // own ALL-IN preset amount (currentBet + chips), not just the
               // chips still behind, so the number means the same thing everywhere.
-              label={`All In ${formatChips(myPlayer.currentBet + myPlayer.chips)}`}
+              label={t.actions.allInAmount(formatChips(myPlayer.currentBet + myPlayer.chips))}
               shortcut="R"
               disabled={pending}
               onClick={() => run({ action: "all-in" })}

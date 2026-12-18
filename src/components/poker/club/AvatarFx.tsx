@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { THROW_FLIGHT_MS, THROW_ITEMS, THROW_LABELS, VIP_THROW_ITEMS, repTitle, type ThrowItem } from "@/lib/club";
+import { THROW_FLIGHT_MS, THROW_ITEMS, VIP_THROW_ITEMS, repTier, type ThrowItem } from "@/lib/club";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { characterById } from "@/lib/characters";
 import type { CSSProperties } from "react";
 import type { ClientRoomView, PublicPlayer } from "@/lib/types";
@@ -27,6 +28,7 @@ const FRESH_MS = 2_500;
  * only.
  */
 export function AvatarFx({ room, playerId }: { room: ClientRoomView; playerId: string }) {
+  const t = useT();
   const club = room.club;
   const now = room.serverNow;
   const { showThrows } = usePresentationPrefs();
@@ -61,7 +63,7 @@ export function AvatarFx({ room, playerId }: { room: ClientRoomView; playerId: s
         ))}
       </div>
       {rep > 0 && (
-        <span className="seat-rep absolute" data-testid="seat-rep" title={`${rep} Rep tonight · ${repTitle(rep)}`}>
+        <span className="seat-rep absolute" data-testid="seat-rep" title={t.club.repTonight(rep, t.club.titles[repTier(rep)])}>
           ★{rep}
         </span>
       )}
@@ -73,6 +75,7 @@ const REACTION: Record<ThrowItem, "win" | "lose"> = { tomato: "lose", rose: "win
 
 /** Tap someone's avatar to throw something at it. G-Money has one more. */
 export function ThrowMenu({ target, vip = false }: { target: PublicPlayer; vip?: boolean }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const throwAt = useRoomStore((s) => s.throwAt);
   const send = async (item: ThrowItem) => {
@@ -86,17 +89,17 @@ export function ThrowMenu({ target, vip = false }: { target: PublicPlayer; vip?:
         <button
           type="button"
           className="throw-trigger absolute"
-          aria-label={`Throw something at ${target.displayName}`}
+          aria-label={t.club.throwAt(target.displayName)}
           data-testid="throw-trigger"
         />
       </PopoverTrigger>
       <PopoverContent side="top" sideOffset={8} className="throw-menu w-auto p-2" data-testid="throw-menu">
-        <p className="throw-menu-title">Throw at {target.displayName}</p>
+        <p className="throw-menu-title">{t.club.throwMenu(target.displayName)}</p>
         <div className="throw-menu-items">
           {[...THROW_ITEMS, ...(vip ? VIP_THROW_ITEMS : [])].map((item) => (
             <button key={item} type="button" onClick={() => void send(item)} data-testid={`throw-${item}`} data-vip={item === "cash" || undefined}>
               <ThrowItemArt item={item} />
-              <span>{THROW_LABELS[item].name}</span>
+              <span>{t.club.throws[item]}</span>
             </button>
           ))}
         </div>

@@ -4,6 +4,7 @@ import { memo, useEffect } from "react";
 import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { audioManager } from "@/audio/AudioManager";
 import { AceHost } from "./AceHost";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { HERO_ASSETS } from "./heroAssets";
 
 const tracking = "(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
@@ -71,13 +72,14 @@ interface DiscProps {
 }
 
 function Disc({ far, sx, sy }: DiscProps) {
+  const t = useT();
   const x = useTransform(sx, (v) => v * (far ? -13 : 32));
   const y = useTransform(sy, (v) => v * (far ? -9 : 24));
   const rotate = useTransform(sx, (v) => v * (far ? -12 : 17));
   return (
     <motion.button
       className={far ? "opening-disc far" : "opening-disc hero-chips-raster"}
-      aria-label={far ? "Flip the far chip" : "Flip the near chip"}
+      aria-label={t.ace.flipChip(Boolean(far))}
       style={{ x, y, rotate }}
       onClick={(e) => toss(e.currentTarget.firstElementChild as HTMLElement)}
     >

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-
-const ALERT = "▶ Your turn! · Felt Poker";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 /**
  * While it's this player's turn and the table is in a background tab, the
@@ -10,13 +9,14 @@ const ALERT = "▶ Your turn! · Felt Poker";
  * needs you. Back on the tab, or once the turn has passed, it's restored.
  */
 export function useTurnTitle(isMyTurn: boolean): void {
+  const alert = useT().meta.turnTitle;
   useEffect(() => {
     if (!isMyTurn) return;
     const original = document.title;
     let lit = false;
     const tick = () => {
       lit = document.hidden ? !lit : false;
-      document.title = lit ? ALERT : original;
+      document.title = lit ? alert : original;
     };
     tick();
     const timer = setInterval(tick, 1000);
@@ -26,5 +26,5 @@ export function useTurnTitle(isMyTurn: boolean): void {
       document.removeEventListener("visibilitychange", tick);
       document.title = original;
     };
-  }, [isMyTurn]);
+  }, [isMyTurn, alert]);
 }

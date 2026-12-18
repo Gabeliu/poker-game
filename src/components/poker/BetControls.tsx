@@ -5,6 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import type { BetPreset } from "@/lib/betPresets";
 import { formatChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface BetControlsProps {
   minAmount: number;
@@ -37,6 +38,12 @@ export function BetControls({
   onConfirm,
   onCancel,
 }: BetControlsProps) {
+  const t = useT();
+  // actionLabel is "Bet" or "Raise", the engine's word; this is the player's.
+  const actionWord = actionLabel === "Raise" ? t.actions.raise : t.actions.bet;
+  const confirmWord = actionLabel === "Raise" ? t.bet.raiseTo : actionWord;
+  const presetWord = (label: string) =>
+    label.replace("All-in", t.actions.allIn).replace("Pot", t.bet.presetPot).replace("Min", t.bet.presetMin);
   const [amount, setAmount] = useState(minAmount);
   // What's being typed in the amount field, kept separate from `amount` so a
   // player can freely type/clear digits without every keystroke being clamped
@@ -85,7 +92,7 @@ export function BetControls({
       <button
         type="button"
         data-testid={dir === 1 ? "betcontrols-plus" : "betcontrols-minus"}
-        aria-label={`${dir === 1 ? "Increase" : "Decrease"} ${actionLabel.toLowerCase()} by ${formatChips(step)}`}
+        aria-label={t.bet.step(dir === 1, actionWord, formatChips(step))}
         title={`${dir === 1 ? "+" : "−"}${formatChips(step)}`}
         disabled={disabled}
         onPointerDown={(e) => {
@@ -117,11 +124,11 @@ export function BetControls({
       <p className="text-xs text-[var(--text-secondary)]">
         {currentBetAmount > 0 && (
           <>
-            Bet to call <span className="text-[var(--text-primary)]">{formatChips(currentBetAmount)}</span>
+            {t.bet.toCall} <span className="text-[var(--text-primary)]">{formatChips(currentBetAmount)}</span>
             {" · "}
           </>
         )}
-        {actionLabel === "Raise" ? "Min raise to" : "Min bet"} <span className="text-[var(--text-primary)]">{formatChips(minAmount)}</span>
+        {actionLabel === "Raise" ? t.bet.minRaise : t.bet.minBet} <span className="text-[var(--text-primary)]">{formatChips(minAmount)}</span>
       </p>
 
       <div className="flex items-center gap-2">
@@ -155,14 +162,14 @@ export function BetControls({
               nudge(e.key === "ArrowUp" ? 1 : -1);
             }
           }}
-          aria-label={`${actionLabel} amount`}
+          aria-label={t.bet.amount(actionWord)}
           className="w-0 min-w-0 flex-1 rounded-md border border-white/15 bg-black/40 px-2 py-1.5 text-center text-xl font-bold tabular-nums text-[var(--accent-lime)] outline-none focus:border-[var(--accent-lime)]/50"
         />
         {stepButton(1, amount >= maxAmount)}
       </div>
 
       <input
-        aria-label="Bet amount slider"
+        aria-label={t.bet.slider}
         type="range"
         min={minAmount}
         max={Math.max(minAmount, maxAmount)}
@@ -180,20 +187,20 @@ export function BetControls({
             type="button"
             data-testid={opt.key === "allin" ? "betcontrols-allin-preset" : `betcontrols-preset-${opt.key}`}
             aria-pressed={amount === opt.amount}
-            title={`${actionLabel === "Raise" ? "Raise to" : actionLabel} ${formatChips(opt.amount)}`}
+            title={`${confirmWord} ${formatChips(opt.amount)}`}
             onClick={() => {
               setDraft(null);
               setClamped(opt.amount);
             }}
             className="flex-1 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-white/20 hover:bg-white/10 hover:text-[var(--text-primary)] active:scale-[0.97] sm:py-1.5"
           >
-            {opt.label}
+            {presetWord(opt.label)}
           </button>
         ))}
       </div>
 
       <p className="bet-controls-behind text-center text-xs text-[var(--text-secondary)]">
-        You&apos;ll have <span className="font-semibold text-[var(--text-primary)]">{formatChips(Math.max(0, behind))}</span> behind
+        {t.bet.behind(<span className="font-semibold text-[var(--text-primary)]">{formatChips(Math.max(0, behind))}</span>)}
       </p>
 
       <div className="flex gap-2">
@@ -201,7 +208,7 @@ export function BetControls({
           onClick={onCancel}
           className="min-h-[46px] rounded-lg border border-white/10 px-4 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/5 sm:min-h-0 sm:py-2"
         >
-          Cancel
+          {t.common.cancel}
         </button>
         <button
           data-testid="betcontrols-confirm"
@@ -210,7 +217,7 @@ export function BetControls({
             "min-h-[52px] flex-1 rounded-lg bg-[var(--accent-lime)] text-sm font-semibold text-black transition-transform active:scale-[0.98] sm:min-h-0 sm:py-2"
           )}
         >
-          {actionLabel === "Raise" ? "Raise to" : actionLabel} {formatChips(amount)}
+          {confirmWord} {formatChips(amount)}
         </button>
       </div>
       </div>

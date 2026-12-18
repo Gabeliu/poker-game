@@ -8,6 +8,7 @@ import { audioManager } from "@/audio/AudioManager";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { SafeImg } from "./SafeImg";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 // The picker (and the art, fonts and stingers it pulls in) loads only when
 // someone opens it — nothing of it is in the table's or home page's first load.
@@ -31,6 +32,7 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
   yourTurn?: boolean;
   onChoose: (id: CharacterId) => void | Promise<unknown>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   // Sat down without a Regular (the one they'd picked went to someone else
@@ -53,7 +55,7 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
   }
 
   const shown = characterById(pending ?? current);
-  const label = shown ? `Your Regular: ${shown.name}. Change` : "Choose your Regular";
+  const label = shown ? t.picker.triggerLabel(shown.name) : t.picker.title;
 
   return (
     <>
@@ -77,7 +79,7 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
             {shown?.ready
               ? <SafeImg src={`/characters/${shown.id}/head.svg`} />
               : <span className="regular-trigger-blank" aria-hidden />}
-            {shown ? shown.name : "Pick a Regular"}
+            {shown ? shown.name : t.picker.pick}
           </>
         ) : (
           <PlayerAvatar name={name ?? "?"} size="sm" character={pending ?? current} />

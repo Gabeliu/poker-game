@@ -2,6 +2,7 @@
 
 import { formatChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface BuyInRequestProps {
   playerName: string;
@@ -17,6 +18,7 @@ interface BuyInRequestProps {
 
 /** A single buy-in/top-up request, styled as a compact floating notification. */
 export function BuyInRequest({ playerName, amount, type, deferred, onApprove, onReject, className }: BuyInRequestProps) {
+  const t = useT();
   return (
     <div
       data-buyin-request
@@ -27,34 +29,34 @@ export function BuyInRequest({ playerName, amount, type, deferred, onApprove, on
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--accent-purple)]">
-          Buy-in request
+          {t.buyIn.request}
         </p>
         {deferred && (
           <span
             data-testid="buyin-deferred-badge"
             className="rounded-full bg-[var(--accent-lime)]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--accent-lime)]"
           >
-            Next hand
+            {t.common.nextHand}
           </span>
         )}
       </div>
       <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{playerName}</p>
       <p className="text-xl font-bold tabular-nums text-[var(--accent-lime)]">
-        {formatChips(amount)} <span className="text-xs font-normal text-[var(--text-secondary)]">chips</span>
+        {formatChips(amount)} <span className="text-xs font-normal text-[var(--text-secondary)]">{t.common.chips}</span>
       </p>
-      {type === "topup" && <p className="text-[11px] text-[var(--text-secondary)]">Additional chip request</p>}
+      {type === "topup" && <p className="text-[11px] text-[var(--text-secondary)]">{t.buyIn.topUpRequest}</p>}
       <div className="mt-2.5 flex gap-2">
         <button
           onClick={onReject}
           className="flex-1 rounded-lg border border-[var(--danger)]/30 py-1.5 text-xs font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger)]/10"
         >
-          Reject
+          {t.common.reject}
         </button>
         <button
           onClick={onApprove}
           className="flex-1 rounded-lg bg-[var(--accent-lime)] py-1.5 text-xs font-semibold text-[var(--accent-lime-foreground)] transition-transform active:scale-[0.98]"
         >
-          Approve
+          {t.common.approve}
         </button>
       </div>
     </div>

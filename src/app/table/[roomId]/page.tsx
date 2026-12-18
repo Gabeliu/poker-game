@@ -28,6 +28,9 @@ import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
 import { isVip } from "@/lib/vip";
 import { VipPassField } from "@/components/poker/VipPassField";
+import { LanguageToggle } from "@/components/poker/LanguageToggle";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { translateMessage } from "@/lib/i18n/messages";
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId: roomIdParam } = use(params);
@@ -37,6 +40,8 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   // matches and sits on the join form forever.
   const roomId = roomIdParam.toUpperCase();
   const router = useRouter();
+  const t = useT();
+  const { lang } = useLang();
   const room = useRoomStore((s) => s.room);
   const connected = useRoomStore((s) => s.connected);
   const joinError = useRoomStore((s) => s.joinError);
@@ -123,13 +128,15 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   }, [roomId, joinRoom, leaveSoon, cancelLeave]);
 
   useEffect(() => {
-    for (const t of toasts) {
-      if (t.variant === "error") toast.error(t.message);
-      else if (t.variant === "success") toast.success(t.message);
-      else toast(t.message);
-      dismissToast(t.id);
+    for (const item of toasts) {
+      // The server speaks English; each player reads it in their own language.
+      const message = translateMessage(item.message, lang);
+      if (item.variant === "error") toast.error(message);
+      else if (item.variant === "success") toast.success(message);
+      else toast(message);
+      dismissToast(item.id);
     }
-  }, [toasts, dismissToast]);
+  }, [toasts, dismissToast, lang]);
 
   const isJoined = room && room.id === roomId && room.you.playerId;
   // Once at the table, anything that takes us back out of it (the host
@@ -190,7 +197,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
       <main className="ambient-page-bg min-h-screen" data-testid="table-entry-loading">
         <LoadingExperience
           show
-          text={leaving ? "Leaving table…" : entry === "resuming" ? "Reconnecting…" : "Finding your table…"}
+          text={leaving ? t.entry.leaving : entry === "resuming" ? t.entry.reconnecting : t.entry.finding}
         />
       </main>
     );
@@ -200,30 +207,31 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
     return (
       <main className="invite-entry">
         {gate.picker}
-        <LoadingExperience show={joining || seatClaim.status === "approved"} text="Taking your seat…" />
+        <LanguageToggle />
+        <LoadingExperience show={joining || seatClaim.status === "approved"} text={t.entry.takingSeat} />
         <div className="table-wordmark" role="img" aria-label="Felt Poker" />
 
         <div className="opening-dialog entry-slip">
           <DocumentFlag name="opening" />
-          <h1 className="mb-2">Join table</h1>
+          <h1 className="mb-2">{t.common.joinTable}</h1>
           <p className="mb-4">
-            Room code{" "}
+            {t.common.roomCode}{" "}
             <span className="font-mono font-semibold text-[var(--accent-lime)]">{roomId}</span>
           </p>
 
           {joinError && seatClaim.status !== "pending" && (
             <p role="alert" className="mb-3 rounded-md bg-[var(--danger)]/10 px-3 py-2 text-center text-sm text-[var(--danger)]">
               {joinError === "Room not found."
-                ? "This table isn't open any more — check the code, or ask the host for a new link."
-                : joinError}
+                ? t.entry.tableGone
+                : translateMessage(joinError, lang)}
             </p>
           )}
 
           {/* The host said no: their reason, in their words. */}
           {seatClaim.status === "rejected" && (
             <div role="alert" data-testid="seat-claim-rejected" className="mb-3 rounded-md bg-[var(--danger)]/10 px-3 py-2 text-center text-sm text-[var(--danger)]">
-              <p className="font-semibold">The host didn&rsquo;t give you {seatClaim.name}&rsquo;s seat.</p>
-              <p className="mt-0.5">&ldquo;{seatClaim.reason}&rdquo;</p>
+              <p className="font-semibold">{t.entry.rejected(seatClaim.name)}</p>
+              <p className="mt-0.5">{t.club.quote(translateMessage(seatClaim.reason, lang))}</p>
             </div>
           )}
 
@@ -231,11 +239,8 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               browser. They can ask the host to hand the seat over. */}
           {canAskForSeat && (
             <div data-testid="seat-claim-offer" className="mb-4 rounded-xl border border-[var(--accent-lime)]/30 bg-[var(--accent-lime)]/8 px-3 py-3 text-center">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">Is that you?</p>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                If you joined as {nameTaken} from another browser or device, the host can give you that seat back, chips
-                and all.
-              </p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">{t.entry.isThatYou}</p>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{t.entry.joinedAs(nameTaken ?? "")}</p>
               <Button
                 variant="outline"
                 className="mt-2.5 w-full border-[var(--accent-lime)]/50 text-[var(--accent-lime)] hover:bg-[var(--accent-lime)]/10 hover:text-[var(--accent-lime)]"
@@ -243,33 +248,31 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
                 data-testid="seat-claim-request"
                 onClick={handleAskForSeat}
               >
-                Ask the host for my seat back
+                {t.entry.askSeat}
               </Button>
-              <p className="mt-2 text-[11px] text-[var(--text-secondary)]">Not you? Just pick a different name.</p>
+              <p className="mt-2 text-[11px] text-[var(--text-secondary)]">{t.entry.notYou}</p>
             </div>
           )}
 
           {seatClaim.status === "pending" ? (
             <div data-testid="seat-claim-pending" role="status" className="rounded-xl border border-white/10 bg-black/25 px-4 py-5 text-center">
               <span className="mx-auto mb-3 block h-5 w-5 animate-spin rounded-full border-2 border-[var(--accent-lime)]/30 border-t-[var(--accent-lime)]" aria-hidden />
-              <p className="text-sm font-semibold text-[var(--text-primary)]">Asked the host for {seatClaim.name}&rsquo;s seat</p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Waiting for them to answer. Keep this page open — you&rsquo;ll be seated the moment they approve.
-              </p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">{t.entry.asked(seatClaim.name)}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{t.entry.waitingAnswer}</p>
               <Button variant="ghost" size="sm" className="mt-3 text-[var(--text-secondary)]" data-testid="seat-claim-cancel" onClick={() => cancelSeatClaim(roomId)}>
-                Cancel request
+                {t.entry.cancelRequest}
               </Button>
             </div>
           ) : (
           <>
           <div className="grid gap-1.5 mb-4">
-            <Label htmlFor="name">Your display name</Label>
+            <Label htmlFor="name">{t.common.displayName}</Label>
             <Input
               id="name"
               value={displayName}
               data-vip={isVip(displayName) || undefined}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. Gabriel"
+              placeholder={t.common.namePlaceholder}
               maxLength={24}
               autoFocus
               onKeyDown={(e) => e.key === "Enter" && handleJoin()}
@@ -283,7 +286,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             data-testid="table-join-submit"
             onClick={handleJoin}
           >
-            {connected ? "Join Table" : "Connecting…"}
+            {connected ? t.entry.join : t.entry.connecting}
           </button>
           </>
           )}
@@ -292,7 +295,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             className="mt-3 w-full text-center text-sm font-semibold underline underline-offset-4"
             onClick={() => router.push("/")}
           >
-            Back to home
+            {t.entry.backHome}
           </button>
         </div>
       </main>

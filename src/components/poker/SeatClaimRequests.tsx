@@ -3,9 +3,12 @@
 import { useState } from "react";
 import type { ClientRoomView, SeatClaim } from "@/lib/types";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 /** Ready-made answers for turning a seat request down. The asker is shown
  * whichever one the host picks, so each is written to them directly. */
+// Sent in English whatever the host reads, so the asker sees it in theirs
+// (see messages.ts); shown to the host from their dictionary.
 const REJECTION_REASONS = [
   "I couldn't confirm it's really you — message me first.",
   "That player is still at the table.",
@@ -38,6 +41,7 @@ export function SeatClaimRequests({ room, onResolve }: SeatClaimRequestsProps) {
 }
 
 function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { claim: SeatClaim }) {
+  const t = useT();
   const [rejecting, setRejecting] = useState(false);
   const [choice, setChoice] = useState<string>(REJECTION_REASONS[0]);
   const [custom, setCustom] = useState("");
@@ -48,35 +52,34 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
   const reason = choice === OTHER ? custom.trim() : choice;
 
   return (
-    <div className="seat-claim-card" data-testid="seat-claim-card" data-claim-name={claim.playerDisplayName} role="group" aria-label={`Seat request for ${claim.playerDisplayName}`}>
-      <p className="seat-claim-eyebrow">Seat request</p>
+    <div className="seat-claim-card" data-testid="seat-claim-card" data-claim-name={claim.playerDisplayName} role="group" aria-label={t.seatClaim.cardLabel(claim.playerDisplayName)}>
+      <p className="seat-claim-eyebrow">{t.seatClaim.eyebrow}</p>
       {!rejecting ? (
         <>
           <p className="seat-claim-title">
-            Someone on another browser or device says they&rsquo;re <strong>{claim.playerDisplayName}</strong> and
-            wants {isOwnSeat ? "your" : "that"} seat back.
+            {t.seatClaim.says(claim.playerDisplayName, isOwnSeat)}
           </p>
           <p className="seat-claim-note" data-testid="seat-claim-status">
             {isOwnSeat
-              ? "If that's you switching devices, approve — this screen will be signed out of the seat."
+              ? t.seatClaim.ownNote
               : holderOnline
-                ? `${claim.playerDisplayName} is still connected on their current device. Approving signs that device out.`
-                : `${claim.playerDisplayName} is offline right now.`}{" "}
-            {!isOwnSeat && "They get the seat's chips and cards, so only approve if you're sure it's them."}
+                ? t.seatClaim.holderOnline(claim.playerDisplayName)
+                : t.seatClaim.holderOffline(claim.playerDisplayName)}{" "}
+            {!isOwnSeat && t.seatClaim.caution}
           </p>
           <div className="seat-claim-actions">
             <button key="reject" type="button" className="seat-claim-reject" data-testid="seat-claim-reject" onClick={() => setRejecting(true)}>
-              Reject
+              {t.common.reject}
             </button>
             <button key="approve" type="button" className="seat-claim-approve" data-testid="seat-claim-approve" onClick={() => onResolve(claim.id, true)}>
-              Approve
+              {t.common.approve}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="seat-claim-title">Tell them why — they&rsquo;ll see this:</p>
-          <div className="seat-claim-reasons" role="radiogroup" aria-label="Reason for rejecting">
+          <p className="seat-claim-title">{t.seatClaim.tellWhy}</p>
+          <div className="seat-claim-reasons" role="radiogroup" aria-label={t.seatClaim.reasonGroup}>
             {[...REJECTION_REASONS, OTHER].map((value) => (
               <label key={value} className="seat-claim-reason">
                 <input
@@ -86,7 +89,7 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
                   checked={choice === value}
                   onChange={() => setChoice(value)}
                 />
-                <span>{value === OTHER ? "Something else…" : value}</span>
+                <span>{value === OTHER ? t.seatClaim.other : t.seatClaim.reasons[REJECTION_REASONS.indexOf(value as (typeof REJECTION_REASONS)[number])]}</span>
               </label>
             ))}
             {choice === OTHER && (
@@ -94,8 +97,8 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
                 type="text"
                 className="seat-claim-custom"
                 data-testid="seat-claim-custom-reason"
-                aria-label="Your reason"
-                placeholder="Type a short reason"
+                aria-label={t.seatClaim.yourReason}
+                placeholder={t.seatClaim.typeReason}
                 maxLength={MAX_REASON_LENGTH}
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
@@ -105,7 +108,7 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
           </div>
           <div className="seat-claim-actions">
             <button key="back" type="button" className="seat-claim-back" onClick={() => setRejecting(false)}>
-              Back
+              {t.common.back}
             </button>
             <button
               key="reject-confirm"
@@ -115,7 +118,7 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
               disabled={reason.length === 0}
               onClick={() => onResolve(claim.id, false, reason)}
             >
-              Send rejection
+              {t.seatClaim.send}
             </button>
           </div>
         </>

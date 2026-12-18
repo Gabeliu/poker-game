@@ -7,6 +7,7 @@ import { PlayerAvatar } from "./PlayerAvatar";
 import type { PublicPlayer, RunItChoice, RunItDecision } from "@/lib/types";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { audioManager } from "@/audio/AudioManager";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface RunItPromptProps {
   decision: RunItDecision;
@@ -30,8 +31,9 @@ const RUN_IT_DECISION_SECONDS = 10;
  * picking it settles it. Twice needs both, so when one asks for it the
  * other is told, with the asker's face on the button they'd press to agree. */
 export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPromptProps) {
+  const t = useT();
   const playerFor = (id: string) => players.find((p) => p.id === id);
-  const nameFor = (id: string) => playerFor(id)?.displayName ?? "Player";
+  const nameFor = (id: string) => playerFor(id)?.displayName ?? t.common.player;
   const [firstId, secondId] = decision.eligiblePlayerIds;
   const amEligible = myPlayerId != null && decision.eligiblePlayerIds.includes(myPlayerId);
   const myChoice = myPlayerId ? decision.choices[myPlayerId] : undefined;
@@ -72,13 +74,12 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
           <div className="runit-ask-line text-sm text-[var(--text-secondary)]" data-testid="runit-asked">
             {askerFace}
             <span>
-              <b className="text-[var(--text-primary)]">{asker.displayName}</b> wants to run it twice &mdash; waiting on{" "}
-              {nameFor(decision.eligiblePlayerIds.find((id) => id !== askerId)!)}&hellip;
+              {t.runIt.wantsTwiceWaiting(<b className="text-[var(--text-primary)]">{asker.displayName}</b>, nameFor(decision.eligiblePlayerIds.find((id) => id !== askerId)!))}
             </span>
           </div>
         ) : (
           <p className="text-sm text-[var(--text-secondary)]">
-            {nameFor(firstId)} and {nameFor(secondId)} are deciding whether to run it twice&hellip;
+            {t.runIt.deciding(nameFor(firstId), nameFor(secondId))}
           </p>
         )}
         {timer}
@@ -91,11 +92,10 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
     return (
       <div className="runit-prompt flex flex-col items-center gap-2 text-center" data-testid="runit-decision-waiting">
         <p className="text-sm text-[var(--text-secondary)]">
-          You chose to run it <span className="font-semibold text-[var(--text-primary)]">{myChoice}</span> —
-          waiting on {nameFor(otherId)}&hellip;
+          {t.runIt.youChose(<span className="font-semibold text-[var(--text-primary)]">{t.runIt.choice[myChoice]}</span>, nameFor(otherId))}
         </p>
         {myChoice === "twice" && (
-          <p className="text-xs text-[var(--text-secondary)] opacity-80">It runs once unless they agree.</p>
+          <p className="text-xs text-[var(--text-secondary)] opacity-80">{t.runIt.onceUnlessAgree}</p>
         )}
         {timer}
       </div>
@@ -107,10 +107,10 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
       {asker ? (
         <div className="runit-ask-line text-sm font-semibold text-[var(--text-primary)]" data-testid="runit-asked">
           {askerFace}
-          <span>{asker.displayName} wants to run it twice</span>
+          <span>{t.runIt.wantsTwice(asker.displayName)}</span>
         </div>
       ) : (
-        <p className="text-sm font-semibold text-[var(--text-primary)]">Run it once, or run it twice?</p>
+        <p className="text-sm font-semibold text-[var(--text-primary)]">{t.runIt.question}</p>
       )}
       {timer}
       <div className="flex gap-3">
@@ -121,8 +121,8 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
           onClick={() => choose("once")}
           className="poker-action poker-action-neutral runit-choice px-6"
         >
-          Run it once
-          <small className="runit-default">Default</small>
+          {t.runIt.once}
+          <small className="runit-default">{t.runIt.default}</small>
         </Button>
         <Button
           size="lg"
@@ -130,14 +130,14 @@ export function RunItPrompt({ decision, players, myPlayerId, onChoose }: RunItPr
           data-asked-by={askerId}
           onClick={() => choose("twice")}
           className="poker-action poker-action-positive runit-choice px-6"
-          aria-label={asker ? `Run it twice, as ${asker.displayName} asked` : undefined}
+          aria-label={asker ? t.runIt.twiceAsAsked(asker.displayName) : undefined}
         >
           {askerFace}
-          Run it twice
+          {t.runIt.twice}
         </Button>
       </div>
       <p className="runit-hint text-xs text-[var(--text-secondary)] opacity-80">
-        {asker ? "Agree and it runs twice; anything else runs it once." : "Runs once unless you both pick twice."}
+        {asker ? t.runIt.hintAsked : t.runIt.hint}
       </p>
     </div>
   );

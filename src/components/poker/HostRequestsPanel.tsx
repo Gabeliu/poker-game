@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
 import type { BuyInRequest as BuyInRequestData } from "@/lib/types";
 import { BuyInRequest } from "./BuyInRequest";
+import { useT } from "@/lib/i18n/LanguageProvider";
 
 interface HostRequestsPanelProps {
   requests: BuyInRequestData[];
@@ -16,6 +17,7 @@ interface HostRequestsPanelProps {
 }
 
 export function HostRequestsPanel({ requests, onResolve, hideFloating }: HostRequestsPanelProps) {
+  const t = useT();
   const pending = requests.filter((r) => r.status === "pending");
   const [dismissedFloating, setDismissedFloating] = useState<Set<string>>(new Set());
 
@@ -62,10 +64,10 @@ export function HostRequestsPanel({ requests, onResolve, hideFloating }: HostReq
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 border-white/10 bg-black/80 p-2 backdrop-blur-xl">
           <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
-            Buy-in requests
+            {t.host.requests}
           </p>
           {pending.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-[var(--text-secondary)]">No pending requests.</p>
+            <p className="px-2 py-3 text-sm text-[var(--text-secondary)]">{t.host.noRequests}</p>
           ) : (
             <div className="flex flex-col gap-2 p-1">
               {pending.map((req) => (

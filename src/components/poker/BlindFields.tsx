@@ -3,6 +3,8 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { validateBlindText } from "@/lib/blinds";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { translateMessage } from "@/lib/i18n/messages";
 
 interface BlindFieldsProps {
   smallBlind: string;
@@ -27,6 +29,8 @@ const BLOCKED_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
  * to keep its submit button disabled until the pair is valid.
  */
 export function BlindFields({ smallBlind, bigBlind, onChange, idPrefix = "" }: BlindFieldsProps) {
+  const t = useT();
+  const { lang } = useLang();
   const errors = validateBlindText(smallBlind, bigBlind);
   const field = (key: "smallBlind" | "bigBlind", label: string, id: string, value: string) => (
     <div className="grid gap-1.5">
@@ -47,7 +51,7 @@ export function BlindFields({ smallBlind, bigBlind, onChange, idPrefix = "" }: B
       />
       {errors[key] && (
         <p id={`${id}-error`} role="alert" className="text-xs text-destructive" data-testid={`${id}-error`}>
-          {errors[key]}
+          {translateMessage(errors[key]!, lang)}
         </p>
       )}
     </div>
@@ -55,8 +59,8 @@ export function BlindFields({ smallBlind, bigBlind, onChange, idPrefix = "" }: B
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      {field("smallBlind", "Small blind", `${idPrefix}sb`, smallBlind)}
-      {field("bigBlind", "Big blind", `${idPrefix}bb`, bigBlind)}
+      {field("smallBlind", t.blinds.small, `${idPrefix}sb`, smallBlind)}
+      {field("bigBlind", t.blinds.big, `${idPrefix}bb`, bigBlind)}
     </div>
   );
 }

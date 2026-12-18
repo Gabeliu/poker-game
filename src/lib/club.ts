@@ -176,15 +176,25 @@ export function emptyClub(): ClubState {
   return { rep: {}, streak: {}, dare: null, calls: [], awards: [], throws: [], settledHand: 0 };
 }
 
-const TITLES: readonly [number, string][] = [
-  [30, "Club royalty"],
-  [18, "Rail legend"],
-  [10, "Card sharp"],
-  [4, "Regular"],
-  [0, "New face"],
+export type RepTier = "royalty" | "legend" | "sharp" | "regular" | "new";
+
+const TIERS: readonly [number, RepTier, string][] = [
+  [30, "royalty", "Club royalty"],
+  [18, "legend", "Rail legend"],
+  [10, "sharp", "Card sharp"],
+  [4, "regular", "Regular"],
+  [0, "new", "New face"],
 ];
 
-/** The title a night's Rep earns. */
-export function repTitle(rep: number): string {
-  return TITLES.find(([min]) => rep >= min)![1];
+/** Which title a night's Rep earns (the client names it in the player's language). */
+export function repTier(rep: number): RepTier {
+  return TIERS.find(([min]) => rep >= min)![1];
 }
+
+/** The title a night's Rep earns, in English (the server's table news). */
+export function repTitle(rep: number): string {
+  return TIERS.find(([min]) => rep >= min)![2];
+}
+
+/** Every title in English, for reading the server's news back. */
+export const REP_TITLES: Record<RepTier, string> = Object.fromEntries(TIERS.map(([, tier, title]) => [tier, title])) as Record<RepTier, string>;

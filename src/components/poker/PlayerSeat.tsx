@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
 import type { Card, PublicPlayer } from "@/lib/types";
 import type { PlayerRunResult } from "@/lib/handResultSummary";
@@ -69,6 +70,7 @@ export function PlayerSeat({
   odds,
   avatarExtras,
 }: PlayerSeatProps) {
+  const t = useT();
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const clockOffset = useRoomStore((s) => s.clockOffset);
   const dealFrom = { x: (69 - position.xPct) + "cqw", y: `calc(${30 - position.yPct}cqh + 60px)` };
@@ -152,7 +154,7 @@ export function PlayerSeat({
             <button
               onClick={() => setConfirmingRemove(true)}
               className="absolute -bottom-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--danger)] text-white opacity-0 transition-opacity group-hover:opacity-100"
-              title="Remove player"
+              title={t.table.removePlayer}
             >
               <X className="h-2.5 w-2.5" />
             </button>
@@ -164,10 +166,10 @@ export function PlayerSeat({
           {odds != null ? (
             <SeatOdds share={odds} />
           ) : allIn ? (
-            <span className="seat-allin">All-in</span>
+            <span className="seat-allin">{t.table.allIn}</span>
           ) : sittingOut ? (
             <span className="seat-note">
-              {!player.hasBoughtIn || player.chips <= 0 ? "No chips" : "Sitting out"}
+              {!player.hasBoughtIn || player.chips <= 0 ? t.table.noChips : t.table.sittingOut}
             </span>
           ) : (
             <ChipStack amount={player.chips} variant="stack" />

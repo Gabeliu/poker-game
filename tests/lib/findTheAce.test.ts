@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ACE, ACE_LINES, applySwap, dealOrder, pickLine, planRound } from "@/lib/findTheAce";
+import { ACE, applySwap, dealOrder, pickLine, planRound } from "@/lib/findTheAce";
+import { en } from "@/lib/i18n/en";
+
+const ACE_LINES = en.ace.lines;
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed: number) {

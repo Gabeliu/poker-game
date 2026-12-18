@@ -6,6 +6,8 @@ import type { ClientRoomView } from "@/lib/types";
 import { handWinner, tableCues, type HandWinner, type TableCue } from "@/lib/tableMotion";
 import { ringPositionForSeat } from "@/lib/seatLayout";
 import { formatChips } from "@/lib/format";
+import { useT } from "@/lib/i18n/LanguageProvider";
+import type { Dict } from "@/lib/i18n";
 import { characterById, type Character, type CharacterId } from "@/lib/characters";
 import { abilityBeat, abilityLength, planAbility, planWin, type AbilityKind, type AbilityPlan } from "@/lib/abilityDirector";
 import { usePrefersReducedMotion, usePresentationPrefs } from "@/lib/presentationPrefs";
@@ -66,6 +68,7 @@ function FaceoffBurst({ sparks }: { sparks: CSSProperties[] }) {
 
 /** The lettering of a cue: what is kept off the cards (see PlacedCue). */
 function Lettering({ event, character, self = false }: { event: TableCue; character?: Character; self?: boolean }) {
+  const t = useT();
   if (event.kind === "action") {
     return (
       <>
@@ -76,7 +79,7 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
           style={character ? { "--char": character.color } as CSSProperties : undefined}>
           {event.label === "All in" && <Impact large half={self} />}
           {character && event.label === "Bet" && <i className="callout-mark" />}
-          <strong>{event.label}{SHOUTED.has(event.label) && "!"}</strong>
+          <strong>{t.actions.cue[event.label]}{SHOUTED.has(event.label) && t.actions.shout}</strong>
         </div>
       </>
     );
@@ -87,8 +90,8 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
         <div className="allin-slashes"><i /><i /><i /></div>
         <div className="hand-stamp faceoff-stamp" data-testid="allin-faceoff">
           <Impact large />
-          <strong>All in!</strong>
-          <em className="faceoff-tag">Showdown</em>
+          <strong>{t.motion.allIn}</strong>
+          <em className="faceoff-tag">{t.motion.showdown}</em>
         </div>
       </>
     );
@@ -99,7 +102,7 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
       <div className="hand-stamp runit-stamp" data-runs={event.runs} data-testid="runit-stamp">
         {twice && <strong className="runit-ghost" />}
         <Impact large />
-        <strong>{twice ? "Run it twice" : "Run it once"}</strong>
+        <strong>{twice ? t.motion.runTwice : t.motion.runOnce}</strong>
         {twice && <em className="runit-x2">×2</em>}
       </div>
     );
@@ -109,7 +112,7 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
       <div className="hand-stamp" data-tier={tier(event.rank)}>
         <Impact large={event.rank >= 3} />
         {event.rank >= 6 && <svg viewBox="0 0 48 26" fill="currentColor"><path d="M7 23 1 4 16 12 24 0 32 12 47 4 41 23Z"/></svg>}
-        <strong>{event.run > 0 && <small>R{event.run} </small>}{event.title}</strong>
+        <strong>{event.run > 0 && <small>{t.dock.runTag(event.run)} </small>}{event.title === "Royal Flush" ? t.hands.royalFlush : t.hands.categories[event.rank] ?? event.title}</strong>
       </div>
     );
   }
@@ -119,7 +122,7 @@ function Lettering({ event, character, self = false }: { event: TableCue; charac
         <Impact large={event.rank >= 3} half={self} />
         {/* Chips collected from the pot — not profit, which is what the
             result card's +/− shows. */}
-        <strong><small>Takes</small> {formatChips(event.amount)}</strong>
+        <strong><small>{t.motion.takes}</small> {formatChips(event.amount)}</strong>
       </div>
     );
   }
@@ -154,8 +157,8 @@ function Loose({ event }: { event: TableCue }) {
 }
 
 /** "takes 1,250" — what the winner collected, over both runs. */
-function winCaption(won: HandWinner, self: boolean): string {
-  return `${self ? "take" : "takes"} ${formatChips(won.amount)}`;
+function winCaption(won: HandWinner, self: boolean, t: Dict): string {
+  return t.motion.winCaption(self, formatChips(won.amount));
 }
 
 interface Shows {
@@ -178,6 +181,7 @@ const NO_SHOWS: Shows = { current: null, leaving: null, starts: [] };
  * actions are never replayed.
  */
 export function TableMotion({ room }: { room: ClientRoomView }) {
+  const t = useT();
   const [previous, setPrevious] = useState(room);
   const [queue, setQueue] = useState<Cue[]>([]);
   const [shows, setShows] = useState<Shows>(NO_SHOWS);
@@ -220,13 +224,13 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
         next = {
           key: `${room.stateVersion}-a${i}`,
           playerId: player.id,
-          playerName: player.id === room.you.playerId ? "You" : player.displayName,
+          playerName: player.id === room.you.playerId ? t.common.you : player.displayName,
           self: player.id === room.you.playerId,
           character,
           kind,
           plan,
           timeScale: studio.timeScale,
-          caption: kind === "ultimate" ? `All in ${formatChips(bet)}` : `Raise to ${formatChips(player.currentBet)}`,
+          caption: kind === "ultimate" ? t.motion.captionAllIn(formatChips(bet)) : t.motion.captionRaise(formatChips(player.currentBet)),
         };
       });
 
@@ -245,13 +249,13 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
           next = {
             key: `${room.stateVersion}-win`,
             playerId: winner.id,
-            playerName: self ? "You" : winner.displayName,
+            playerName: self ? t.common.you : winner.displayName,
             self,
             character: winnerCharacter,
             kind: "win",
             plan,
             timeScale: studio.timeScale,
-            caption: winCaption(won, self),
+            caption: winCaption(won, self, t),
           };
         }
       }

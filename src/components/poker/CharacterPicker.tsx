@@ -14,17 +14,20 @@ import { AbilityBoundary, AbilityShow, type AbilityCue } from "./abilities/Abili
 import { PlayingCard } from "./PlayingCard";
 import { SafeImg } from "./SafeImg";
 import type { Card } from "@/lib/types";
+import { useT } from "@/lib/i18n/LanguageProvider";
 import "./character-picker.css";
 
 const BOARD: Card[] = [{ rank: "A", suit: "hearts" }, { rank: "A", suit: "spades" }, { rank: "K", suit: "hearts" }];
 
 function Portrait({ c }: { c: Character }) {
-  if (c.ready) return <SafeImg src={`/characters/${c.id}/portrait.svg`} alt={`${c.name} the ${c.species.toLowerCase()}`} />;
+  const t = useT();
+  const species = t.picker.chars[c.id]?.species ?? c.species;
+  if (c.ready) return <SafeImg src={`/characters/${c.id}/portrait.svg`} alt={t.picker.portraitAlt(c.name, species)} />;
   return (
     <div className="pick-unmade">
       <Lock size={28} />
-      <strong>In the studio</strong>
-      <span>{c.species} · coming soon</span>
+      <strong>{t.picker.inStudio}</strong>
+      <span>{t.picker.comingSoon(species)}</span>
     </div>
   );
 }
@@ -36,6 +39,7 @@ function Portrait({ c }: { c: Character }) {
  * placed by the same rules (it never covers the cards, pot or seats).
  */
 function Monitor({ c, take, mode }: { c: Character; take: { kind: AbilityKind; n: number } | null; mode: "full" | "lite" }) {
+  const t = useT();
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   // The node exists once mounted; the performance portals into it.
@@ -44,28 +48,28 @@ function Monitor({ c, take, mode }: { c: Character; take: { kind: AbilityKind; n
   const cue: AbilityCue | null = take && c.ready ? {
     key: `${c.id}-${take.kind}-${take.n}`,
     playerId: "preview-you",
-    playerName: "You",
+    playerName: t.picker.previewYou,
     self: false,
     character: c,
     kind: take.kind,
     plan: take.kind === "win"
       ? planWin(mode, false, { contested: true, allIn: false, busy: false })!
       : planAbility(take.kind, mode, false, [], 0)!,
-    caption: take.kind === "skill" ? "Raise to 300" : take.kind === "ultimate" ? "All in 2,350" : "take 750",
+    caption: take.kind === "skill" ? t.picker.previewRaise : take.kind === "ultimate" ? t.picker.previewAllIn : t.picker.previewTake,
   } : null;
   const finish = useCallback((key: string) => setDone(key), []);
   const playing = cue && cue.key !== done ? cue : null;
   return (
     <div className="pick-monitor" ref={stageRef} data-ability-stage>
       <div className="monitor-felt table-dome-surface" aria-hidden />
-      <div className="pot-display monitor-pot"><small>Pot</small> 750</div>
+      <div className="pot-display monitor-pot"><small>{t.picker.pot}</small> 750</div>
       <div className="community-board monitor-board">
         {BOARD.map((card, i) => <PlayingCard key={i} card={card} size="sm" />)}
       </div>
       <div className="player-seat monitor-seat" data-at="left"><div className="seat-panel"><i />Clover <b>2,350</b></div></div>
       <div className="player-seat monitor-seat" data-at="right"><div className="seat-panel"><i />Scout <b>2,350</b></div></div>
       <div className="player-seat monitor-seat" data-at="you" data-player-id="preview-you">
-        <div className="seat-panel"><i />You <b>{playing?.kind === "ultimate" ? 0 : "2,050"}</b></div>
+        <div className="seat-panel"><i />{t.picker.previewYou} <b>{playing?.kind === "ultimate" ? 0 : "2,050"}</b></div>
       </div>
       {stage && playing && createPortal(
         <div className="ability-layer">
@@ -75,7 +79,7 @@ function Monitor({ c, take, mode }: { c: Character; take: { kind: AbilityKind; n
         </div>,
         stage
       )}
-      {!playing && <span className="monitor-hint">Preview a move</span>}
+      {!playing && <span className="monitor-hint">{t.picker.previewHint}</span>}
     </div>
   );
 }
@@ -102,6 +106,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
   onChoose: (id: CharacterId) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const isTaken = (id: CharacterId) => taken[id] !== undefined && id !== current && id !== pending;
   // Opens on their own Regular, else their last pick, else the first free one.
   const [opening] = useState<CharacterId>(
@@ -157,20 +162,22 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
   const confirmed = (pending ?? current) === c.id;
   const takenHere = isTaken(c.id);
   const holder = taken[c.id];
+  const nameOf = (id: CharacterId) => CHARACTERS.find((x) => x.id === id)?.name ?? "";
   const status = pending
-    ? `${CHARACTERS.find((x) => x.id === pending)?.name} takes over next hand`
+    ? t.picker.takesOver(nameOf(pending))
     : current
-      ? `Playing as ${CHARACTERS.find((x) => x.id === current)?.name}`
+      ? t.picker.playingAs(nameOf(current))
       : last
-        ? `Last time: ${CHARACTERS.find((x) => x.id === last)?.name} · looks only`
-        : "Looks only · no effect on play";
+        ? t.picker.lastTime(nameOf(last))
+        : t.picker.looksOnly;
+  const words = t.picker.chars[c.id];
 
   return createPortal(
     <div
       className={`pick ${characterFontVars}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Choose your Regular"
+      aria-label={t.picker.title}
       data-testid="character-picker"
       data-char={c.id}
       style={{ "--c": c.color, "--d": c.deep } as CSSProperties}
@@ -184,9 +191,9 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
       </div>
 
       <header className="pick-top">
-        <h1>Choose your Regular</h1>
+        <h1>{t.picker.title}</h1>
         <span className="pick-step" data-testid="character-picker-status">{status}</span>
-        <button type="button" className="pick-close" aria-label="Close" onClick={onClose} data-testid="character-picker-close">
+        <button type="button" className="pick-close" aria-label={t.common.close} onClick={onClose} data-testid="character-picker-close">
           <X size={20} strokeWidth={3} />
         </button>
       </header>
@@ -199,16 +206,16 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
         <div className="pick-info" key={"i" + c.id}>
           <p className="pick-no">{String(index + 1).padStart(2, "0")} <span>/ 08</span></p>
           <h2>{c.name}</h2>
-          <p className="pick-kind">{c.species} <i /> {c.role}</p>
-          <p className="pick-blurb">{c.blurb}</p>
-          <p className="pick-band"><small>House band</small>{c.instrument}</p>
+          <p className="pick-kind">{words.species} <i /> {words.role}</p>
+          <p className="pick-blurb">{words.blurb}</p>
+          <p className="pick-band"><small>{t.picker.houseBand}</small>{words.instrument}</p>
 
           <div className="pick-moves">
             {(["skill", "ultimate", "win"] as const).map((kind) => {
-              const move = c[kind];
+              const move = words[kind];
               return (
                 <article key={kind} data-kind={kind} aria-current={take?.kind === kind || undefined}>
-                  <small>{kind === "skill" ? "Raise · skill" : kind === "ultimate" ? "All in · ultimate" : "Takes the pot · win"}</small>
+                  <small>{t.picker.moveKind[kind]}</small>
                   <h3>{move.name}</h3>
                   {move.line && <p>{move.line}</p>}
                   <button
@@ -216,7 +223,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
                     disabled={!c.ready}
                     data-testid={`preview-${kind}`}
                     onClick={() => {
-                      setTake((t) => ({ kind, n: (t?.n ?? 0) + 1 }));
+                      setTake((was) => ({ kind, n: (was?.n ?? 0) + 1 }));
                       audioManager.playStinger(c.id, kind);
                       // On a phone the monitor is below the fold: bring it up.
                       document.querySelector(".pick-monitor")?.scrollIntoView({
@@ -225,7 +232,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
                       });
                     }}
                   >
-                    <Play size={14} fill="currentColor" />Preview
+                    <Play size={14} fill="currentColor" />{t.picker.preview}
                   </button>
                 </article>
               );
@@ -247,15 +254,15 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             }}
           >
             {!c.ready
-              ? "Not playable yet"
+              ? t.picker.notPlayable
               : takenHere
-                ? holder ? `${holder} plays ${c.name}` : `${c.name} is taken`
-                : confirmed ? "Selected" : `Play as ${c.name}`}
+                ? holder ? t.picker.plays(holder, c.name) : t.picker.taken(c.name)
+                : confirmed ? t.picker.selected : t.picker.playAs(c.name)}
           </button>
         </div>
       </section>
 
-      <nav className="pick-roster" aria-label="The Regulars">
+      <nav className="pick-roster" aria-label={t.picker.roster}>
         {CHARACTERS.map((r, i) => (
           <button
             type="button"
@@ -273,10 +280,10 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             <span className="tile-no">{String(i + 1).padStart(2, "0")}</span>
             <strong>{r.name}</strong>
             {(pending ?? current) === r.id
-              ? <em>You</em>
+              ? <em>{t.common.you}</em>
               : isTaken(r.id)
-                ? <em className="tile-taken" title={taken[r.id] ? `${taken[r.id]} plays ${r.name}` : `${r.name} is taken`}>{taken[r.id] || "Taken"}</em>
-                : !current && !pending && last === r.id && <em>Last</em>}
+                ? <em className="tile-taken" title={taken[r.id] ? t.picker.plays(taken[r.id]!, r.name) : t.picker.taken(r.name)}>{taken[r.id] || t.picker.takenShort}</em>
+                : !current && !pending && last === r.id && <em>{t.picker.last}</em>}
           </button>
         ))}
       </nav>
