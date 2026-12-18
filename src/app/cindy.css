@@ -1,0 +1,280 @@
+/* ---------- Cindy (lib/vip.ts): 仙女下凡, a fairy come down to earth ----------
+   Moonlight, peach blossom and silk, where G-Money (table-fun.css) is gold.
+   Her entrance is Fairy.tsx; her shower of blossoms is TableOverlay's burst. */
+
+/* Her name: pearl, with blossom and lilac moving through it. */
+.vip-name[data-vip="cindy"],
+.vip-welcome[data-vip="cindy"],
+.game-client .player-seat[data-vip="cindy"] .seat-name,
+.game-client .self-seat[data-vip="cindy"] .self-name {
+  background: linear-gradient(100deg, #ffc4de 0%, #ff9ecb 28%, #fffafd 50%, #d3bcff 72%, #ffc4de 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: vip-shimmer 4.2s linear infinite;
+}
+.game-client .self-seat[data-vip="cindy"] .self-name small { -webkit-text-fill-color: #ffb3d4; }
+/* The winner's panel is bright lime, so there it's deep plum. */
+.game-client .player-seat[data-vip="cindy"].seat-winner .seat-name,
+.game-client .self-seat[data-vip="cindy"].seat-winner .self-name { background-image: linear-gradient(100deg, #7d1458 0%, #4a1446 35%, #b02a7c 50%, #4a1446 65%, #7d1458 100%); }
+.game-client .self-seat[data-vip="cindy"].seat-winner .self-name small { -webkit-text-fill-color: #4a1446; }
+
+/* Over her picture: a slip of silk, with a blossom pinned to its corner. */
+.chat-pop[data-vip="cindy"] {
+  color: #4a1446;
+  background: linear-gradient(150deg, #fffafd, #ffd9e9 70%, #eadbff);
+  border-color: #4a1446;
+  border-radius: 14px;
+  box-shadow: -3px 3px 0 rgb(0 0 0 / .55), 0 0 16px rgb(255 158 203 / .5);
+}
+.chat-pop[data-vip="cindy"]::before { background: #4a1446; }
+.chat-pop[data-vip="cindy"]::after { background: #ffe1ee; }
+
+/* In the chat list: the same silk, and a blossom after her name. */
+.game-client .chat-panel [data-vip="cindy"] .chat-bubble {
+  background: linear-gradient(150deg, #fffafd, #ffd9e9 60%, #e9dcff);
+  box-shadow: -3px 3px 0 #000, 0 0 14px rgb(255 158 203 / .35);
+}
+.game-client .chat-panel [data-vip="cindy"] .chat-bubble p:first-child { color: #a3306f !important; }
+.game-client .chat-panel [data-vip="cindy"] .chat-bubble p:last-child { color: #3b1238 !important; font-weight: 700; }
+.chat-panel [data-vip="cindy"] .vip-tag { padding: 0; background: none; vertical-align: -3px; }
+.chat-panel [data-vip="cindy"] .vip-tag svg { display: block; width: 15px; height: 15px; }
+
+/* Her place at the table: a pearl edge, moonlight round her picture, and a
+   blossom on its corner that turns in the breeze and lets a petal go. */
+.game-client .poker-table .player-seat[data-vip="cindy"]:not(.seat-active):not(.seat-winner) .seat-panel::before {
+  border-color: #ffb3d4;
+  background: linear-gradient(100deg, #4a1c46, #1d1230 65%);
+  box-shadow: -4px 4px 0 #000, 0 0 18px rgb(255 158 203 / .35);
+}
+.game-client .poker-table .player-seat[data-vip="cindy"] .seat-panel > .relative > div:not(.absolute),
+.game-client .self-seat[data-vip="cindy"] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd3e6, -3px 3px 0 2px #000, 0 0 16px 2px rgb(255 190 220 / .6) !important; }
+.game-client .self-seat[data-vip="cindy"]:not(.seat-active):not(.seat-winner) { border-color: #ffb3d4; box-shadow: 0 0 22px rgb(255 158 203 / .28); }
+.game-client .player-seat[data-vip="cindy"] .seat-avatar::after,
+.game-client .self-seat[data-vip="cindy"] .self-avatar::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -11px;
+  right: 2px;
+  width: 19px;
+  height: 19px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-21 -21 42 42' stroke='%230b1012' stroke-width='2.5' stroke-linejoin='round'%3E%3Cdefs%3E%3Cpath id='p' d='M0 0C-10-4-12-15-5-18.5C-3-19.4-1-18 0-16C1-18 3-19.4 5-18.5C12-15 10-4 0 0Z'/%3E%3C/defs%3E%3Cg fill='%23ffb7d5'%3E%3Cuse href='%23p'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='4.6' fill='%23ffe27a'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: fairy-breeze 5s ease-in-out infinite;
+  pointer-events: none;
+}
+.game-client .player-seat[data-vip="cindy"] .seat-avatar::before,
+.game-client .self-seat[data-vip="cindy"] .self-avatar::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  right: 8px;
+  width: 8px;
+  height: 5px;
+  background: #ff9ecb;
+  border: 1px solid #0b1012;
+  border-radius: 85% 8% 85% 8%;
+  animation: fairy-let-go 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes fairy-breeze {
+  0%, 100% { rotate: -14deg; scale: 1; }
+  50% { rotate: 22deg; scale: 1.08; }
+}
+@keyframes fairy-let-go {
+  0%, 48% { opacity: 0; transform: none; }
+  52% { opacity: 1; transform: none; }
+  66% { transform: translate(-8px, 11px) rotate(-120deg); }
+  80% { opacity: 1; transform: translate(0, 22px) rotate(-230deg); }
+  94%, 100% { opacity: 0; transform: translate(-9px, 33px) rotate(-340deg); }
+}
+
+/* Her own thing to throw: a sprig of blossom, and petals coming down. */
+.throw-menu-items button[data-vip="cindy"] { color: #ffc4de; background: #3a1638; border-color: #ff9ecb; }
+.throw-menu-items button[data-vip="cindy"]:hover,
+.throw-menu-items button[data-vip="cindy"]:focus-visible { color: #3b1238; background: #ffb7d5; }
+.throw-petals .throw-obj { animation-name: throw-rock; }
+.fly[data-vip="cindy"]:not([data-plain]) { filter: drop-shadow(0 0 7px #ff9ecb) drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
+.burst-petals { --pow: #ffd3e6; }
+.bit-blossom { width: 19px; height: 19px; animation-name: fx-flutter; animation-timing-function: linear; }
+
+/* ---------- Her entrance, 4.2s (FAIRY_MS) ---------- */
+/* Sized by the table's height as well as its width, so on a phone held
+   sideways it leaves the players in view. */
+.fairy-entrance { --w: clamp(72px, 25cqmin, 180px); --title: clamp(120px, min(37cqw, 54cqh), 320px); --top: 4%; }
+.fairy-entrance svg { display: block; overflow: visible; }
+/* Down from above, swaying as she comes, and gone in a breath at the end. */
+.fairy-descent {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: var(--top);
+  width: var(--w);
+  height: var(--w);
+  animation: fairy-descend 4.2s both;
+}
+@keyframes fairy-descend {
+  0% { opacity: 0; transform: translateY(calc(var(--w) * -1.5)) rotate(-5deg); animation-timing-function: cubic-bezier(.2, .6, .35, 1); }
+  5% { opacity: 1; }
+  17% { rotate: 3deg; }
+  33% { opacity: 1; transform: none; rotate: 0deg; animation-timing-function: ease-in-out; }
+  48% { transform: translateY(-5px) rotate(1deg); animation-timing-function: ease-in-out; }
+  64% { transform: none; animation-timing-function: ease-in-out; }
+  80% { transform: translateY(-5px) rotate(-1deg); }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+.fairy-glow { position: absolute; inset: -55%; background: radial-gradient(closest-side, rgb(255 244 250 / .62), rgb(255 190 220 / .26) 48%, transparent); }
+.fairy-moon { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Her Regular, head and shoulders, rounded off by the moon and the cloud. */
+.fairy-regular { position: absolute; left: 10%; bottom: 3%; width: 80%; aspect-ratio: 1; overflow: hidden; border-radius: 0 0 46% 46%; }
+.fairy-regular img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.fairy-regular > svg { width: 78%; margin: 14% auto 0; }
+.fairy-cloud { position: absolute; left: -22%; bottom: -17%; width: 144%; animation: fairy-drift 2.1s ease-in-out infinite alternate; }
+@keyframes fairy-drift { from { translate: -2% 0; } to { translate: 2% 0; } }
+/* The silk blows upward on the way down, then settles and sways. */
+.fairy-scarf { position: absolute; bottom: -2%; width: 54%; }
+.fairy-scarf-left { right: 80%; transform-origin: 95% 92%; animation: fairy-sway 1.4s ease-in-out infinite alternate; }
+.fairy-scarf-right { left: 80%; transform-origin: 5% 92%; animation: fairy-sway 1.4s .3s ease-in-out infinite alternate-reverse; }
+@keyframes fairy-sway { from { rotate: -7deg; } to { rotate: 6deg; } }
+
+/* The banner: a scroll of silk that unrolls from the middle once she's down. */
+.fairy-banner {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top) + var(--w) * 1.1);
+  translate: -50% 0;
+  animation: fairy-scroll 4.2s both;
+}
+@keyframes fairy-scroll {
+  0%, 26% { opacity: 0; }
+  28%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fairy-unroll {
+  0%, 28% { clip-path: inset(0 50% -8px 50%); animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+  42%, 100% { clip-path: inset(0 0 -8px -8px); }
+}
+/* Its two rods start together and part as it opens. */
+.fairy-rod {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  width: 13px;
+  margin-left: -8px;
+  background: linear-gradient(90deg, #e9dcff, #b99bff 55%, #8f6fe0);
+  border: 3px solid #0b1012;
+  border-radius: 7px;
+  box-shadow: -4px 5px 0 #000;
+  animation: fairy-rod-left 4.2s both;
+}
+.fairy-rod + .fairy-rod { left: 100%; margin-left: -5px; animation-name: fairy-rod-right; }
+@keyframes fairy-rod-left {
+  0%, 28% { left: 50%; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+  42%, 100% { left: 0; }
+}
+@keyframes fairy-rod-right {
+  0%, 28% { left: 50%; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+  42%, 100% { left: 100%; }
+}
+.fairy-silk-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px clamp(20px, 5cqmin, 40px) 8px;
+  white-space: nowrap;
+  color: #4a1446;
+  background: linear-gradient(180deg, #fffafd, #ffdcea 55%, #f6c4e2);
+  border: 3px solid #0b1012;
+  box-shadow: -6px 6px 0 #000;
+  animation: fairy-unroll 4.2s both;
+}
+.fairy-brush { width: var(--title); animation: fairy-write 4.2s both; }
+@keyframes fairy-write {
+  0%, 34% { clip-path: inset(-4% 100% -4% 0); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  55%, 100% { clip-path: inset(-4% -2% -4% 0); }
+}
+.fairy-silk-strip b {
+  font: italic 700 calc(var(--title) * .158)/1.05 Georgia, "Times New Roman", serif;
+  letter-spacing: -.01em;
+  text-shadow: 2px 2px 0 #fff;
+}
+.fairy-silk-strip span {
+  margin-top: 4px;
+  font: 800 clamp(11px, 1.7cqw, 15px)/1.3 var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: .08em;
+  color: #a3306f;
+}
+.fairy-seal { position: absolute; right: -16px; bottom: -12px; width: clamp(26px, 8cqmin, 40px); rotate: 7deg; animation: fairy-stamp 4.2s both; }
+@keyframes fairy-stamp {
+  0%, 56% { opacity: 0; scale: 2; }
+  61% { opacity: 1; scale: .9; }
+  65%, 100% { opacity: 1; scale: 1; }
+}
+
+/* Cards are out: just her on her cloud and a narrow scroll beside her, along
+   the very top, in the middle or to one side of whoever sits there, and with
+   only the title if that's all there's room for (findClearSpot). The petals
+   still fall. The sizes are what's free above the top player on a phone: 42px
+   held upright, 33px sideways. */
+.fairy-scene.is-away { opacity: 0; transition: opacity .25s; }
+.is-small .fairy-scene { --w: 31px; --title: 84px; position: absolute; top: 0; display: flex; align-items: center; width: max-content; padding: 1px 10px 1px 0; }
+.is-small .fairy-scene[data-spot="middle"] { left: 0; right: 0; margin-inline: auto; }
+.is-small .fairy-scene[data-spot="left"] { right: calc(50% + 28px); }
+.is-small .fairy-scene[data-spot="right"] { left: calc(50% + 28px); }
+.is-small .fairy-scene[data-fit="short"] { --w: 26px; --title: 70px; }
+.is-small .fairy-scene[data-fit="short"] .fairy-silk-strip span { display: none; }
+.is-small .fairy-scene[data-fit="hidden"] { display: none; }
+.is-small .fairy-descent { position: relative; left: auto; top: auto; flex: none; margin: 0 12px 5px 7px; }
+.is-small .fairy-banner { position: relative; left: auto; top: auto; translate: none; margin-block: 3px; }
+.is-small .fairy-silk-strip { padding: 1px 15px 2px; border-width: 2px; box-shadow: -3px 3px 0 #000; }
+.is-small .fairy-silk-strip b { font-size: 16px; }
+.is-small .fairy-silk-strip span { margin-top: 0; font-size: 9px; letter-spacing: .04em; }
+.is-small .fairy-rod { top: -3px; bottom: -3px; width: 9px; border-width: 2px; box-shadow: -2px 3px 0 #000; }
+.is-small .fairy-seal { right: -8px; bottom: -3px; width: 16px; }
+.is-small .fairy-scarf, .is-small .fairy-glow { display: none; }
+
+.fairy-petals { position: absolute; inset: 0; overflow: hidden; }
+.fairy-petals span {
+  position: absolute;
+  left: var(--x);
+  top: -30px;
+  width: calc(14px * var(--s));
+  height: calc(9px * var(--s));
+  background: var(--c);
+  border: 1.5px solid #0b1012;
+  border-radius: 85% 8% 85% 8%;
+  animation: fairy-fall var(--t) linear var(--d) both;
+}
+.fairy-petals span:has(svg) { width: calc(22px * var(--s)); height: calc(22px * var(--s)); background: none; border: 0; }
+@keyframes fairy-fall {
+  0% { opacity: 0; transform: none; }
+  6% { opacity: 1; }
+  25% { transform: translate(var(--sway), calc(25cqh + 18px)) rotate(calc(var(--rot) * .25)); }
+  50% { transform: translate(calc(var(--sway) * -.4), calc(50cqh + 35px)) rotate(calc(var(--rot) * .5)); }
+  75% { transform: translate(var(--sway), calc(75cqh + 52px)) rotate(calc(var(--rot) * .75)); }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, calc(100cqh + 60px)) rotate(var(--rot)); }
+}
+
+/* Her name as it's typed on the title screen or at the door: glowing on
+   dark silk, since pale pink can't be read on the cream panel. */
+input[data-vip="cindy"] {
+  color: #ffc4de !important;
+  font-weight: 800;
+  background: #3a1638 !important;
+  border-color: #ff9ecb !important;
+  box-shadow: 0 0 0 1px #ff9ecb, 0 0 16px rgb(255 158 203 / .4) !important;
+  text-shadow: 0 0 8px rgb(255 158 203 / .55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fairy-petals { display: none; }
+  .fairy-descent, .fairy-banner { animation: club-fade 4.2s linear both; animation-duration: 4.2s !important; }
+  .fairy-cloud, .fairy-scarf, .fairy-silk-strip, .fairy-rod, .fairy-brush, .fairy-seal { animation: none; }
+  .vip-name[data-vip="cindy"], .vip-welcome[data-vip="cindy"],
+  .game-client .player-seat[data-vip="cindy"] .seat-name, .game-client .self-seat[data-vip="cindy"] .self-name,
+  .game-client .player-seat[data-vip="cindy"] .seat-avatar::after, .game-client .self-seat[data-vip="cindy"] .self-avatar::after { animation: none; }
+  .game-client .player-seat[data-vip="cindy"] .seat-avatar::before, .game-client .self-seat[data-vip="cindy"] .self-avatar::before { display: none; }
+}

@@ -5,7 +5,7 @@ import type { PlayLogView, PlayerRecord } from "@/server/services/playLog";
 import { translateMessage } from "@/lib/i18n/messages";
 import { characterById } from "@/lib/characters";
 import { formatSignedChips } from "@/lib/format";
-import { isVip } from "@/lib/vip";
+import { vipOf } from "@/lib/vip";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { HTML_LANG, type Lang } from "@/lib/i18n/lang";
 import type { Dict } from "@/lib/i18n";
@@ -148,7 +148,7 @@ export function OwnerBoard() {
               <ul className="owner-feed">
                 {ready.recent.map((a, i) => (
                   <li key={`${a.at}-${i}`}>
-                    <b data-vip={isVip(a.name) || undefined}>{a.name}</b> {t.owner[a.what]} <span>{a.table}</span>
+                    <b data-vip={vipOf(a.name) ?? undefined}>{a.name}</b> {t.owner[a.what]} <span>{a.table}</span>
                     <time dateTime={new Date(a.at).toISOString()} title={when(a.at, lang)}>{ago(a.at, now, t.owner, lang)}</time>
                   </li>
                 ))}
@@ -171,7 +171,7 @@ function PlayerRow({ p, now }: { p: PlayerRecord; now: number }) {
       <td>
         <span className="owner-name">
           {regular && <i style={{ background: regular.color }} title={regular.name} aria-hidden />}
-          <b data-vip={isVip(p.name) || undefined}>{p.name}</b>
+          <b data-vip={vipOf(p.name) ?? undefined}>{p.name}</b>
         </span>
       </td>
       <td title={when(p.lastSeen, lang)}>{ago(p.lastSeen, now, t.owner, lang)}</td>

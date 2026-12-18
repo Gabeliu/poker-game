@@ -108,6 +108,42 @@ test("G-Money is hailed in each player's language", async ({ browser }) => {
   await expect(guest.getByTestId("vip-entrance")).toContainText("恭迎G总！");
 });
 
+test("Cindy comes down from the moon, in each player's language, and scatters petals", async ({ browser }) => {
+  test.skip(Boolean(process.env.CINDY_KEY), "needs Cindy's passcode");
+  test.setTimeout(90_000);
+  const host = await player(browser);
+  const guest = await player(browser, true);
+  const roomId = await createRoom(host, "Hana");
+  await requestBuyIn(host, 2000);
+  await approveLatestRequest(host, "Hana");
+  await guest.goto(`/table/${roomId}`);
+  await guest.locator("#name").fill("Wei");
+  await guest.getByTestId("table-join-submit").click();
+  await confirmRegularIfAsked(guest);
+  await expect(guest.getByTestId("buyin-trigger")).toBeVisible({ timeout: 10_000 });
+
+  const cindy = await player(browser);
+  await cindy.goto(`/table/${roomId}`);
+  await cindy.getByLabel("Your display name").fill("cindy");
+  await expect(cindy.getByLabel("Cindy's passcode")).toBeVisible();
+  await cindy.getByTestId("table-join-submit").click();
+  await confirmRegularIfAsked(cindy);
+
+  const seen = host.getByTestId("vip-entrance");
+  await expect(seen).toContainText(/cindy descends/i, { timeout: 10_000 });
+  // Riding the cloud: the Regular she plays (Hana has Ace, so it's another).
+  await expect(seen.locator('img[src$="/head-win.svg"]')).toHaveCount(1);
+  await expect(guest.getByTestId("vip-entrance").getByRole("img", { name: "仙女下凡", includeHidden: true })).toHaveCount(1);
+  await expect(guest.getByTestId("vip-entrance")).toContainText("恭迎Cindy仙子");
+  await expect(seen).toHaveCount(0, { timeout: 8_000 });
+
+  await cindy.getByTestId("throw-trigger").first().click();
+  await expect(cindy.getByTestId("throw-cash")).toHaveCount(0);
+  await cindy.getByTestId("throw-petals").click();
+  await expect(host.locator('[data-throw="petals"]').first()).toBeAttached();
+  await expect(host.locator(".burst-petals").first()).toBeAttached();
+});
+
 test("every Regular's moves are described in full, in both languages", async ({ browser }) => {
   test.setTimeout(90_000);
   await Promise.all([false, true].map(async (chinese) => {

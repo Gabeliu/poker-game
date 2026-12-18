@@ -101,17 +101,14 @@
 .dare-ticket[data-fit="hidden"] { display: none; }
 /* A Regular is performing (TableMotion): the ticket steps out of the way. */
 .table-stage[data-ability-on] .dare-ticket { visibility: hidden; }
-.dare-ticket[data-fit="compact"] { max-width: min(210px, 46cqw); gap: 6px; padding: 3px 8px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
+.dare-ticket[data-fit="compact"] { max-width: min(210px, 56cqw); gap: 6px; padding: 3px 8px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
 .dare-ticket[data-fit="compact"]::before { display: none; }
 .dare-ticket[data-fit="compact"] .dare-head { width: 28px; height: 28px; }
 .dare-ticket[data-fit="compact"] .dare-text { padding-left: 6px; }
 .dare-ticket[data-fit="compact"] .dare-text strong {
   font-size: 11px;
   line-height: 1.05;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  text-wrap: balance;
 }
 .dare-ticket[data-fit="compact"] .dare-line { display: none; }
 /* Last resort: the Regular's face and the prize. */
@@ -151,7 +148,7 @@
 /* What a throw leaves behind once it lands. The flight across the table is
    TableOverlay's; all of this starts on its impact (THROW_FLIGHT_MS, .64s). */
 .throw-land > * { position: absolute; animation: 1.9s .64s both; }
-.throw-land .throw-obj { inset: 10%; animation-name: throw-hit; animation-timing-function: ease-out; }
+.throw-land .throw-obj { inset: 10%; animation-name: throw-hit; animation-timing-function: ease-out; translate: calc(var(--ox, 0%) * -.8) calc(var(--oy, 0%) * -.8); }
 @keyframes throw-hit {
   0% { opacity: 0; transform: scale(1.3); }
   5% { opacity: 1; transform: scale(1.18, .84); }
@@ -162,10 +159,10 @@
 /* A tomato bursts on impact: only the splat stays. */
 .throw-tomato .throw-obj { display: none; }
 /* Where each lands, so the face underneath still shows: the tomato on the
-   forehead, a rose, a drink or a roll of cash in the corner, a fish along
+   forehead, a rose, a drink, a roll of cash or a sprig in the corner, a fish along
    the bottom. */
-.throw-splat { inset: -18% 24% 30% -18%; animation-name: throw-splat; animation-timing-function: ease-out; }
-.throw-rose .throw-obj, .throw-drink .throw-obj, .throw-ice .throw-obj, .throw-cash .throw-obj { inset: 34% -6% -6% 36%; }
+.throw-splat { inset: -18% 24% 30% -18%; animation-name: throw-splat; animation-timing-function: ease-out; translate: var(--ox, 0%) var(--oy, 0%); }
+.throw-rose .throw-obj, .throw-drink .throw-obj, .throw-ice .throw-obj, .throw-cash .throw-obj, .throw-petals .throw-obj { inset: 34% -6% -6% 36%; }
 .throw-fish .throw-obj { inset: 44% -4% -14% -4%; }
 @keyframes throw-splat {
   0% { opacity: 0; transform: scale(.2) rotate(-20deg); }
@@ -205,6 +202,30 @@
   0% { opacity: 0; }
   3%, 84% { opacity: 1; }
   100% { opacity: 0; }
+}
+/* More on the way while it's still pulling one: the face just stays. */
+.throw-land > .throw-face.is-held { animation: throw-face-held 2.54s both; }
+@keyframes throw-face-held {
+  0%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* How many have hit them in this run. */
+.avatar-fx > .throw-count {
+  inset: auto auto 1px 50%;
+  z-index: 1;
+  translate: -50% 0;
+  padding: 1px 3px;
+  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
+  color: #fff5de;
+  background: #ff493b;
+  border: 1.5px solid #000;
+  animation: throw-count 2.54s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes throw-count {
+  0% { opacity: 1; transform: scale(1.3) rotate(-7deg); }
+  6%, 88% { opacity: 1; transform: rotate(-4deg); }
+  100% { opacity: 0; transform: rotate(-4deg); }
 }
 /* A rose lands in the corner and rocks to a stop. */
 .throw-rose .throw-obj { animation-name: throw-rock; }
@@ -294,6 +315,7 @@
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+.throw-menu-hint { margin: 6px 2px 0; font: 700 10px/1.2 var(--font-geist-sans), sans-serif; text-align: center; color: #b8b3a2; }
 .throw-menu-items { display: flex; gap: 4px; }
 .throw-menu-items button {
   display: grid;
@@ -308,11 +330,17 @@
   border-radius: 3px;
   cursor: pointer;
   transition: background-color .12s, border-color .12s, color .12s;
+  /* Held down to keep throwing: no scrolling, selecting or callouts. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .throw-menu-items button:hover,
 .throw-menu-items button:focus-visible { outline: none; color: #fff5de; background: #1f2a2d; border-color: #c4f450; }
 .throw-menu-items svg { width: 30px; height: 30px; transition: transform .15s; }
 .throw-menu-items button:hover svg { transform: rotate(-10deg) scale(1.12); }
+.throw-menu-items button:active svg { transform: rotate(8deg) scale(.88); transition-duration: .05s; }
 
 /* ---------- Call it! (the rail, in the dock) ---------- */
 .rail-calls {
@@ -552,7 +580,9 @@
 @media (prefers-reduced-motion: reduce) {
   .dare-ticket, .rail-won, .show-cards-button.is-dare, .self-cards[data-shown] { animation: none; }
   .shown-stamp, .cards-shown-note[data-done] { animation: none; }
-  .throw-land > *, .rep-pop { animation-name: club-fade !important; animation-timing-function: linear !important; }
+  /* A plain fade, at its full length: poker-room.css cuts every animation to
+     nothing, and these end faded out, so they'd never be seen at all. */
+  .throw-land > *, .rep-pop, .avatar-fx > .throw-count { animation-name: club-fade !important; animation-timing-function: linear !important; animation-duration: 1.9s !important; }
   .throw-tomato .throw-obj { display: none; }
 }
 @keyframes club-fade {
@@ -561,7 +591,7 @@
   100% { opacity: 0; }
 }
 
-/* ---------- Across the table: throws in flight, chat, G-Money ----------
+/* ---------- Across the table: throws in flight, chat, entrances ----------
    TableOverlay.tsx. One layer over the stage that takes no input. */
 .table-overlay { position: absolute; inset: 0; z-index: 24; overflow: hidden; pointer-events: none; }
 .table-overlay * { pointer-events: none; }
@@ -569,7 +599,9 @@
 /* In the air: an arc from the thrower's picture, turning as it goes. */
 .fly { position: absolute; left: 0; top: 0; z-index: 3; opacity: 0; will-change: transform; filter: drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
 .fly svg, .bit svg, .vip-coins svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.fly[data-vip] { filter: drop-shadow(0 0 7px #ffd23f) drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
+/* One of many: no shadow to draw. */
+.fly[data-plain] { filter: none; }
+.fly[data-vip="gmoney"]:not([data-plain]) { filter: drop-shadow(0 0 7px #ffd23f) drop-shadow(-3px 5px 0 rgb(0 0 0 / .4)); }
 
 /* The hit: a comic star and a spray of pieces. */
 .burst { position: absolute; width: 0; height: 0; z-index: 2; }
@@ -645,12 +677,13 @@
   .chat-pop { max-width: min(160px, 46cqw); padding: 4px 7px 5px; font-size: 11px; }
 }
 
-/* ---------- G-Money (lib/vip.ts): everything they touch turns gold ---------- */
-.vip-name,
-.chat-pop[data-vip] > span,
-.vip-welcome,
-.game-client .player-seat[data-vip] .seat-name,
-.game-client .self-seat[data-vip] .self-name {
+/* ---------- G-Money (lib/vip.ts): everything they touch turns gold ----------
+   Cindy's side of it is in cindy.css. */
+.vip-name[data-vip="gmoney"],
+.chat-pop[data-vip="gmoney"] > span,
+.vip-welcome[data-vip="gmoney"],
+.game-client .player-seat[data-vip="gmoney"] .seat-name,
+.game-client .self-seat[data-vip="gmoney"] .self-name {
   background: linear-gradient(100deg, #ffe9a3 0%, #ffbf1f 35%, #fff6cf 50%, #ffbf1f 65%, #ffe9a3 100%) 0 0 / 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -658,25 +691,29 @@
   animation: vip-shimmer 2.6s linear infinite;
 }
 @keyframes vip-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
-.game-client .self-seat[data-vip] .self-name small { -webkit-text-fill-color: #ffd23f; }
+.game-client .self-seat[data-vip="gmoney"] .self-name small { -webkit-text-fill-color: #ffd23f; }
+/* The winner's panel is bright lime, where gold can't be read: dark bronze. */
+.game-client .player-seat[data-vip="gmoney"].seat-winner .seat-name,
+.game-client .self-seat[data-vip="gmoney"].seat-winner .self-name { background-image: linear-gradient(100deg, #5c3d00 0%, #2a1d05 35%, #8a5c00 50%, #2a1d05 65%, #5c3d00 100%); }
+.game-client .self-seat[data-vip="gmoney"].seat-winner .self-name small { -webkit-text-fill-color: #2a1d05; }
 
-.chat-pop[data-vip] {
+.chat-pop[data-vip="gmoney"] {
   background: linear-gradient(160deg, #3a2a08, #150f03);
   border-color: #ffd23f;
   box-shadow: -3px 3px 0 #000, 0 0 16px rgb(255 210 63 / .45);
 }
-.chat-pop[data-vip]::before { background: #ffd23f; }
-.chat-pop[data-vip]::after { background: #2c2006; }
+.chat-pop[data-vip="gmoney"]::before { background: #ffd23f; }
+.chat-pop[data-vip="gmoney"]::after { background: #2c2006; }
 
 /* In the chat list: a slip of gold foil instead of paper, a sheen running
    across it now and then. */
-.game-client .chat-panel [data-vip] .chat-bubble {
+.game-client .chat-panel [data-vip="gmoney"] .chat-bubble {
   position: relative;
   overflow: hidden;
   background: linear-gradient(160deg, #fff0b0, #ffd23f 45%, #f0a81a);
   box-shadow: -3px 3px 0 #000, 0 0 14px rgb(255 210 63 / .35);
 }
-.game-client .chat-panel [data-vip] .chat-bubble::after {
+.game-client .chat-panel [data-vip="gmoney"] .chat-bubble::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -685,8 +722,8 @@
   pointer-events: none;
 }
 @keyframes vip-sheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -150% 0; } }
-.game-client .chat-panel [data-vip] .chat-bubble p:first-child { color: #6a4700 !important; }
-.game-client .chat-panel [data-vip] .chat-bubble p:last-child { color: #1b1404 !important; font-weight: 700; }
+.game-client .chat-panel [data-vip="gmoney"] .chat-bubble p:first-child { color: #6a4700 !important; }
+.game-client .chat-panel [data-vip="gmoney"] .chat-bubble p:last-child { color: #1b1404 !important; font-weight: 700; }
 .vip-tag {
   display: inline-block;
   margin-left: 6px;
@@ -699,16 +736,16 @@
 }
 
 /* Their name plate: gold foil, and a star that won't sit still. */
-.game-client .poker-table .player-seat[data-vip]:not(.seat-active):not(.seat-winner) .seat-panel::before {
+.game-client .poker-table .player-seat[data-vip="gmoney"]:not(.seat-active):not(.seat-winner) .seat-panel::before {
   border-color: #ffd23f;
   background: linear-gradient(100deg, #3d2c08, #1c1504 60%);
   box-shadow: -4px 4px 0 #000, 0 0 18px rgb(255 210 63 / .35);
 }
-.game-client .poker-table .player-seat[data-vip] .seat-panel > .relative > div:not(.absolute),
-.game-client .self-seat[data-vip] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd23f, -3px 3px 0 2px #000, 0 0 14px rgb(255 210 63 / .55) !important; }
-.game-client .self-seat[data-vip]:not(.seat-active):not(.seat-winner) { border-color: #ffd23f; box-shadow: 0 0 22px rgb(255 210 63 / .25); }
-.game-client .player-seat[data-vip] .seat-avatar::after,
-.game-client .self-seat[data-vip] .self-avatar::after {
+.game-client .poker-table .player-seat[data-vip="gmoney"] .seat-panel > .relative > div:not(.absolute),
+.game-client .self-seat[data-vip="gmoney"] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd23f, -3px 3px 0 2px #000, 0 0 14px rgb(255 210 63 / .55) !important; }
+.game-client .self-seat[data-vip="gmoney"]:not(.seat-active):not(.seat-winner) { border-color: #ffd23f; box-shadow: 0 0 22px rgb(255 210 63 / .25); }
+.game-client .player-seat[data-vip="gmoney"] .seat-avatar::after,
+.game-client .self-seat[data-vip="gmoney"] .self-avatar::after {
   content: "";
   position: absolute;
   z-index: 5;
@@ -726,9 +763,9 @@
   0%, 100% { scale: .6; rotate: 0deg; opacity: .75; }
   50% { scale: 1.1; rotate: 45deg; opacity: 1; }
 }
-.throw-menu-items button[data-vip] { color: #ffd23f; background: #2a1d05; border-color: #ffd23f; }
-.throw-menu-items button[data-vip]:hover,
-.throw-menu-items button[data-vip]:focus-visible { color: #1b1404; background: #ffd23f; }
+.throw-menu-items button[data-vip="gmoney"] { color: #ffd23f; background: #2a1d05; border-color: #ffd23f; }
+.throw-menu-items button[data-vip="gmoney"]:hover,
+.throw-menu-items button[data-vip="gmoney"]:focus-visible { color: #1b1404; background: #ffd23f; }
 
 /* Their entrance: a gold banner slammed on the wall, and the money falls. */
 .vip-entrance { position: absolute; inset: 0; z-index: 6; }
@@ -788,21 +825,22 @@
 }
 /* The title screen knows them too, and their name turns gold as it's typed. */
 .vip-welcome b { font-style: italic; font-weight: 950; }
-input[data-vip] {
+input[data-vip="gmoney"] {
   color: #ffd23f !important;
   font-weight: 800;
+  background: #2a1d05 !important;
   border-color: #ffd23f !important;
   box-shadow: 0 0 0 1px #ffd23f, 0 0 16px rgb(255 210 63 / .35) !important;
   text-shadow: 0 0 8px rgb(255 210 63 / .5);
 }
+input[data-vip]::placeholder { color: currentColor !important; opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) {
   .fly, .burst, .vip-coins { display: none; }
-  .chat-pop, .chat-pop.is-out { animation: club-fade .3s linear both; }
-  .chat-pop.is-out { animation-direction: reverse; }
-  .vip-ribbon { animation: club-fade 3.2s linear both; }
-  .game-client .chat-panel [data-vip] .chat-bubble::after { display: none; }
-  .vip-name, .chat-pop[data-vip] > span, .vip-welcome,
-  .game-client .player-seat[data-vip] .seat-name, .game-client .self-seat[data-vip] .self-name,
-  .game-client .player-seat[data-vip] .seat-avatar::after, .game-client .self-seat[data-vip] .self-avatar::after { animation: none; }
+  .chat-pop, .chat-pop.is-out { animation: none; }
+  .vip-ribbon { animation: club-fade 3.2s linear both; animation-duration: 3.2s !important; }
+  .game-client .chat-panel [data-vip="gmoney"] .chat-bubble::after { display: none; }
+  .vip-name[data-vip="gmoney"], .chat-pop[data-vip="gmoney"] > span, .vip-welcome[data-vip="gmoney"],
+  .game-client .player-seat[data-vip="gmoney"] .seat-name, .game-client .self-seat[data-vip="gmoney"] .self-name,
+  .game-client .player-seat[data-vip="gmoney"] .seat-avatar::after, .game-client .self-seat[data-vip="gmoney"] .self-avatar::after { animation: none; }
 }

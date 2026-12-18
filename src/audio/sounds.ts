@@ -63,6 +63,9 @@ function playFilteredNoise(ctx: AudioContext, dest: AudioNode, opts: NoiseOpts):
   filter.frequency.value = freq;
   filter.Q.value = q;
   const gain = ctx.createGain();
+  // Shut from the start: without this a source beginning a sample before its
+  // first volume event lets that sample out at full volume, a faint click.
+  gain.gain.value = 0;
   gain.gain.setValueAtTime(0, startTime);
   gain.gain.linearRampToValueAtTime(peak, startTime + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
@@ -93,6 +96,7 @@ function playTone(ctx: AudioContext, dest: AudioNode, opts: ToneOpts): void {
   osc.frequency.setValueAtTime(freq, startTime);
   if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
   const gain = ctx.createGain();
+  gain.gain.value = 0;
   gain.gain.setValueAtTime(0, startTime);
   gain.gain.linearRampToValueAtTime(peak, startTime + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
@@ -191,6 +195,7 @@ function playSweptNoise(ctx: AudioContext, dest: AudioNode, t: number, duration:
   filter.frequency.setValueAtTime(from, t);
   filter.frequency.exponentialRampToValueAtTime(to, t + duration);
   const gain = ctx.createGain();
+  gain.gain.value = 0;
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(peak, t + duration * 0.55);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
@@ -213,6 +218,19 @@ function playChime(ctx: AudioContext, dest: AudioNode, startTime: number, freqs:
       pan,
     });
   });
+}
+
+/** D major pentatonic (D E F# A B) upward from D4: the scale a guzheng is tuned to. */
+const PENTATONIC = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51, 1479.98, 1760, 1975.53, 2349.32];
+
+/** A plucked string: bright as it's struck, its higher harmonics dying away
+ * first, with the pitch settling a hair after the pluck. */
+function playPluck(ctx: AudioContext, dest: AudioNode, startTime: number, freq: number, peak: number, ring: number, pan: number | undefined): void {
+  for (const [n, level] of [[1, 1], [2, 0.5], [3, 0.26], [4, 0.14], [6, 0.06]]) {
+    if (freq * n > 9000) break;
+    playTone(ctx, dest, { startTime, freq: freq * n * 1.006, endFreq: freq * n, duration: ring / Math.sqrt(n), type: "sine", peak: peak * level, attack: 0.003, pan });
+  }
+  playFilteredNoise(ctx, dest, { startTime, duration: 0.012, filterType: "highpass", freq: 3200, peak: peak * 0.35, attack: 0.001, pan });
 }
 
 export type SoundRecipe = (ctx: AudioContext, dest: AudioNode, variation: number, pan: number | undefined, startTime: number) => void;
@@ -561,6 +579,40 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
         playTone(ctx, dest, { startTime: t + 0.28, freq: f * 1.003, duration: 0.8, type: "sawtooth", peak: 0.022, attack: 0.03, pan });
       }
       playChime(ctx, dest, t + 0.3, [2093, 2637, 3136], pan, 0.05, 0.06);
+    },
+  },
+  // Cindy comes down from the moon: a hand drawn down the strings (slowing
+  // as she lands), a breath of wind, then a rolled chord and a few high bells.
+  "fairy-descend": {
+    bus: "notify",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playSweptNoise(ctx, dest, t, 1.3, 3200, 700, 0.035, pan);
+      let at = t + 0.05;
+      [...PENTATONIC].slice(2).reverse().forEach((f, i) => {
+        playPluck(ctx, dest, at, f, 0.034 + i * 0.0024, 0.9, pan);
+        at += 0.05 + i * 0.0052;
+      });
+      const land = t + 1.35;
+      [146.83, 220, 293.66, 440, 587.33].forEach((f, i) => playPluck(ctx, dest, land + i * 0.085, f, 0.072, 2.1, pan));
+      [880, 1174.66, 1479.98, 1760].forEach((f, i) => {
+        playTone(ctx, dest, { startTime: land + 0.5 + i * 0.15, freq: f * 2, duration: 1.1, type: "sine", peak: 0.03, attack: 0.004, pan });
+        playPluck(ctx, dest, land + 0.5 + i * 0.15, f, 0.042, 1.2, pan);
+      });
+    },
+  },
+  // Blossoms falling: a soft breath and a few high strings, never quite the
+  // same twice.
+  "fairy-petals": {
+    bus: "game",
+    variations: 3,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playSweptNoise(ctx, dest, t, 0.4, 1400, 3600, 0.05, pan);
+      let note = 12 + Math.floor(rand(0, 4));
+      for (let i = 0; i < 5; i++) {
+        playPluck(ctx, dest, t + i * rand(0.055, 0.085), PENTATONIC[note], 0.11, 0.7, pan);
+        note = Math.max(5, note - 1 - Math.floor(rand(0, 2)));
+      }
     },
   },
   // A clink, then frost crackling.

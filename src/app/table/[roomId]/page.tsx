@@ -26,7 +26,7 @@ import { SeatClaimRequests } from "@/components/poker/SeatClaimRequests";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
-import { isVip } from "@/lib/vip";
+import { vipOf } from "@/lib/vip";
 import { VipPassField } from "@/components/poker/VipPassField";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
@@ -270,7 +270,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             <Input
               id="name"
               value={displayName}
-              data-vip={isVip(displayName) || undefined}
+              data-vip={vipOf(displayName) ?? undefined}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={t.common.namePlaceholder}
               maxLength={24}
@@ -343,7 +343,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               <ClubBoard room={room} />
             </>
           }
-          right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vipIds={new Set(room.players.filter((p) => p.vip).map((p) => p.id))} />}
+          right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
         >
           <div className="table-stage">
             {/* Cut-paper blocks and giant printed suits around the table. */}

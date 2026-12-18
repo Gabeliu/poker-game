@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Card, Player, RoomState } from "@/lib/types";
-import { DARES, chatBubbleLife, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
-import { isVip } from "@/lib/vip";
+import { DARES, THROW_REPEAT_MS, THROW_RUN_MS, chatBubbleLife, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
+import { vipOf } from "@/lib/vip";
 import { grantVip } from "@/server/vipPass";
 import { Deck } from "@/server/engine/deck";
 import { startHand, submitAction } from "@/server/engine/handEngine";
@@ -264,58 +264,106 @@ describe("rabbit hunt", () => {
 });
 
 describe("throws", () => {
-  it("only real items, at someone else who's seated, and not too fast", () => {
-    vi.useFakeTimers();
+  it("only real items, at someone else who's seated", () => {
     const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1), makePlayer("rail", null)]);
     expect(() => throwAt(room, "a", "b", "brick")).toThrow();
     expect(() => throwAt(room, "a", "a", "rose")).toThrow(/yourself/);
     expect(() => throwAt(room, "a", "rail", "rose")).toThrow(/not at the table/);
-    throwAt(room, "rail", "a", "tomato");
-    throwAt(room, "a", "b", "rose");
-    expect(() => throwAt(room, "a", "b", "rose")).toThrow(/one at a time/);
-    vi.advanceTimersByTime(1300);
-    throwAt(room, "a", "b", "ice");
-    expect(clubOf(room).throws.map((t) => [t.from, t.to, t.item])).toEqual([["rail", "a", "tomato"], ["a", "b", "rose"], ["a", "b", "ice"]]);
-    for (let i = 0; i < 6; i++) {
-      vi.advanceTimersByTime(1300);
-      throwAt(room, "a", "b", "fish");
+    expect(throwAt(room, "rail", "a", "tomato")).toMatchObject({ from: "rail", to: "a", item: "tomato", n: 1 });
+    expect(throwAt(room, "a", "b", "rose")).toMatchObject({ from: "a", to: "b", item: "rose", n: 1 });
+    expect(throwAt(room, "a", "b", "ice")).toMatchObject({ from: "a", to: "b", item: "ice", n: 2 });
+  });
+
+  it("can be kept up for as long as you hold the button, without an error", () => {
+    vi.useFakeTimers();
+    const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1)]);
+    room.id = "hold";
+    // A minute of holding it down: every one lands.
+    for (let i = 0; i < 60_000 / THROW_REPEAT_MS; i++) {
+      expect(throwAt(room, "a", "b", "tomato")?.n).toBe(i + 1);
+      vi.advanceTimersByTime(THROW_REPEAT_MS);
     }
-    vi.advanceTimersByTime(1300);
-    expect(() => throwAt(room, "a", "b", "fish")).toThrow(/few seconds/);
+    // None of it is kept in the room, which everyone is sent on every move.
+    expect(JSON.stringify(room)).not.toContain("tomato");
+  });
+
+  it("quietly drops a flood no hand could throw, then carries on", () => {
+    vi.useFakeTimers();
+    const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1)]);
+    room.id = "flood";
+    const landed = Array.from({ length: 50 }, () => throwAt(room, "a", "b", "fish")).filter(Boolean).length;
+    expect(landed).toBe(5);
+    vi.advanceTimersByTime(1_000);
+    expect(throwAt(room, "a", "b", "fish")).not.toBeNull();
+  });
+
+  it("counts a pile-on: everyone's throws at one player, until there's a break", () => {
+    vi.useFakeTimers();
+    const room = makeRoom([makePlayer("a", 0), makePlayer("b", 1), makePlayer("c", 2)]);
+    room.id = "pile-on";
+    const start = Date.now();
+    const toss = (from: string, to: string) => {
+      const { n, since } = throwAt(room, from, to, "tomato")!;
+      return [n, since - start];
+    };
+    expect(toss("a", "b")).toEqual([1, 0]);
+    vi.advanceTimersByTime(400);
+    expect(toss("c", "b")).toEqual([2, 0]);
+    expect(toss("c", "a")).toEqual([1, 400]);
+    vi.advanceTimersByTime(THROW_RUN_MS - 1);
+    expect(toss("a", "b")).toEqual([3, 0]);
+    vi.advanceTimersByTime(THROW_RUN_MS);
+    expect(toss("a", "b")).toEqual([1, 400 + THROW_RUN_MS - 1 + THROW_RUN_MS]);
   });
 });
 
-describe("G-Money", () => {
-  it("is anyone who goes by that name, however it's typed", () => {
-    for (const name of ["G-Money", "g-money", "GMONEY", "G Money", " g.money "]) expect(isVip(name)).toBe(true);
-    for (const name of ["G-Mone", "Money", "G-Moneyy", "", null, undefined]) expect(isVip(name)).toBe(false);
+describe("G-Money and Cindy", () => {
+  it("are anyone who goes by that name, however it's typed", () => {
+    for (const name of ["G-Money", "g-money", "GMONEY", "G Money", " g.money "]) expect(vipOf(name)).toBe("gmoney");
+    for (const name of ["Cindy", "cindy", "CINDY", " Cin-dy ", "✨Cindy✨", "Ｃｉｎｄｙ", "Cindy\u200b"]) expect(vipOf(name)).toBe("cindy");
+    for (const name of ["G-Mone", "Money", "G-Moneyy", "Cindy2", "Cindy L", "Cindy王", "Cind", "", null, undefined]) expect(vipOf(name)).toBe(null);
   });
 
-  it("takes the passcode (the server's OWNER_KEY), checked on the server", () => {
+  it("each take their own passcode, checked on the server", () => {
     vi.stubEnv("OWNER_KEY", "letmein");
+    vi.stubEnv("CINDY_KEY", "moonlight");
     try {
-      expect(grantVip("Bea", undefined)).toBe(false);
-      expect(grantVip("g money", " letmein ")).toBe(true);
+      expect(grantVip("Bea", undefined)).toBe(null);
+      expect(grantVip("Cindy", " moonlight ")).toBe("cindy");
+      expect(() => grantVip("cindy", undefined)).toThrow(/Cindy's\. Enter the passcode/);
+      // One name's passcode doesn't open the other.
+      expect(() => grantVip("Cindy", "letmein")).toThrow(/not Cindy's passcode/);
+      expect(() => grantVip("G-Money", "moonlight")).toThrow(/not the G-Money passcode/);
+      expect(grantVip("g money", " letmein ")).toBe("gmoney");
       expect(() => grantVip("G-Money", undefined)).toThrow(/passcode/);
       expect(() => grantVip("GMONEY", "guess")).toThrow(/not the G-Money passcode/);
       // No key on a live server: nobody gets the name.
       vi.stubEnv("OWNER_KEY", "");
+      vi.stubEnv("CINDY_KEY", "");
       vi.stubEnv("NODE_ENV", "production");
       expect(() => grantVip("G-Money", "anything")).toThrow(/reserved/);
+      expect(() => grantVip("Cindy", "anything")).toThrow(/reserved/);
       // ...but on a developer's machine anyone can try it out.
       vi.stubEnv("NODE_ENV", "development");
-      expect(grantVip("G-Money", undefined)).toBe(true);
+      expect(grantVip("G-Money", undefined)).toBe("gmoney");
+      expect(grantVip("Cindy", undefined)).toBe("cindy");
     } finally {
       vi.unstubAllEnvs();
     }
   });
 
-  it("is the only one who can make it rain, whatever anyone else calls themselves", () => {
+  it("each have one thing only they can throw, whatever anyone else calls themselves", () => {
     vi.useFakeTimers();
-    const room = makeRoom([makePlayer("a", 0, 1000, { displayName: "G-Money" }), makePlayer("b", 1), makePlayer("g", 2, 1000, { displayName: "g-money", vip: true })]);
+    const room = makeRoom([
+      makePlayer("a", 0, 1000, { displayName: "G-Money" }), makePlayer("b", 1),
+      makePlayer("g", 2, 1000, { displayName: "g-money", vip: "gmoney" }), makePlayer("c", 3, 1000, { displayName: "Cindy", vip: "cindy" }),
+    ]);
     expect(() => throwAt(room, "a", "b", "cash")).toThrow(/Only G-Money/);
-    throwAt(room, "g", "b", "cash");
-    expect(clubOf(room).throws.map((t) => [t.from, t.to, t.item])).toEqual([["g", "b", "cash"]]);
+    expect(() => throwAt(room, "c", "b", "cash")).toThrow(/Only G-Money/);
+    expect(() => throwAt(room, "g", "b", "petals")).toThrow(/Only Cindy/);
+    expect(throwAt(room, "g", "b", "cash")).toMatchObject({ from: "g", to: "b", item: "cash" });
+    expect(throwAt(room, "c", "b", "petals")).toMatchObject({ from: "c", to: "b", item: "petals" });
+    expect(throwAt(room, "c", "b", "tomato")).toMatchObject({ item: "tomato" });
   });
 });
 

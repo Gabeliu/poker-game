@@ -12,6 +12,7 @@ import type { ClientRoomView } from "@/lib/types";
 import { audioManager } from "@/audio/AudioManager";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { cn } from "@/lib/utils";
+import { findClearSpot } from "./clearSpot";
 import { PlayerAvatar } from "../PlayerAvatar";
 import { SafeImg } from "../SafeImg";
 
@@ -127,47 +128,18 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
   );
 }
 
-/** What the ticket must never cover, on the table or over it. */
-const WALL_KEEP_CLEAR = [
-  ".player-seat .seat-panel", ".player-seat .opponent-cards", ".player-seat .seat-bet", ".empty-seat", ".self-seat",
-  ".self-bet", ".community-board", ".pot-display", ".table-lobby", "[data-keep-clear]",
-].join(", ");
 const WALL_SPOTS = ["tl", "top", "bl", "br"] as const;
 const WALL_FITS = ["full", "compact", "mini"] as const;
-/** Breathing room kept between the ticket and anything it mustn't cover. */
-const WALL_GAP = 6;
 
-/** Puts the ticket in the first spot on the wall, at the largest size,
- * where it covers nothing: tried again whenever the room or the window
- * changes. With nowhere left, it isn't shown. Works on the element
- * directly, so a resize never re-renders the room. */
+/** Puts the ticket in the first free spot on the wall (findClearSpot), tried
+ * again whenever the room or the window changes. */
 function useWallSpot(ref: React.RefObject<HTMLElement | null>, version: number) {
   useLayoutEffect(() => {
     const el = ref.current;
     // (Not offsetParent: that is null while the ticket is hidden.)
     const stage = el?.closest<HTMLElement>(".table-stage") ?? null;
     if (!el || !stage) return;
-    const place = () => {
-      const s = stage.getBoundingClientRect();
-      const blockers = [...document.querySelectorAll(WALL_KEEP_CLEAR)]
-        .filter((b) => !el.contains(b))
-        .map((b) => b.getBoundingClientRect())
-        .filter((r) => r.width > 0 && r.height > 0);
-      for (const fit of WALL_FITS) {
-        for (const spot of WALL_SPOTS) {
-          el.dataset.fit = fit;
-          el.dataset.spot = spot;
-          // Layout box, so the pin-in animation's transform doesn't count.
-          const left = s.left + el.offsetLeft, top = s.top + el.offsetTop;
-          const right = left + el.offsetWidth, bottom = top + el.offsetHeight;
-          const inside = left >= s.left && top >= s.top && right <= s.right && bottom <= s.bottom;
-          const clear = blockers.every((r) =>
-            r.right + WALL_GAP <= left || r.left - WALL_GAP >= right || r.bottom + WALL_GAP <= top || r.top - WALL_GAP >= bottom);
-          if (inside && clear) return;
-        }
-      }
-      el.dataset.fit = "hidden";
-    };
+    const place = () => findClearSpot(el, stage, WALL_FITS, WALL_SPOTS);
     place();
     // Again once the deal and the seats' own entrances have settled.
     const later = [setTimeout(place, 450), setTimeout(place, 1400)];
@@ -328,7 +300,7 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
         {ranked.map(({ p, rep: r }, i) => (
           <li key={p.id} className={cn("club-board-row", p.id === room.you.playerId && "is-me")}>
             <span className="club-board-rank">{r > 0 ? i + 1 : "–"}</span>
-            <span className={cn("min-w-0 flex-1 truncate", p.vip && "vip-name")}>{p.displayName}</span>
+            <span className={cn("min-w-0 flex-1 truncate", p.vip && "vip-name")} data-vip={p.vip}>{p.displayName}</span>
             <span className="club-board-title">{t.club.titles[repTier(r)]}</span>
             <span className="club-board-rep">★{r}</span>
           </li>

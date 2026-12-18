@@ -10,13 +10,13 @@
 
 import type { ActionRequest, BuyInRequestType, ClientRoomView, RoomSettings, RunItChoice, SeatNumber } from "./types";
 import type { CharacterId } from "./characters";
-import type { CallKind, ThrowItem } from "./club";
+import type { CallKind, TableThrow, ThrowItem } from "./club";
 
 // ---- Client -> Server ----
 
 export interface ClientToServerEvents {
   "room:create": (
-    /** `vipPass`: the G-Money passcode, needed only for that name. */
+    /** `vipPass`: the passcode for G-Money's or Cindy's name, needed only for those. */
     payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string },
     ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" }) => void
   ) => void;
@@ -30,7 +30,7 @@ export interface ClientToServerEvents {
         | { ok: true; playerId: string; playerToken: string }
         // "name-taken": someone at the table already has that name — which
         // may be this very person, from another browser (see seatClaim:*).
-        // "vip-pass": the name is G-Money's and the passcode was missing or wrong.
+        // "vip-pass": the name is G-Money's or Cindy's and its passcode was missing or wrong.
         | { ok: false; error: string; code?: "name-taken" | "vip-pass" }
     ) => void
   ) => void;
@@ -172,6 +172,8 @@ export interface ServerToClientEvents {
   /** Full authoritative room snapshot, sent on connect/join and after every mutation. */
   "room:state": (view: ClientRoomView) => void;
   "room:error": (payload: { message: string }) => void;
+  /** Things thrown since the last one of these, for everyone at the table. */
+  "club:thrown": (payload: { roomId: string; throws: TableThrow[] }) => void;
   "room:closed": (payload: { reason: string }) => void;
   /** Sent only to the specific player the host just removed, on their own
    * (still-open) connection — distinct from "room:closed", which is about

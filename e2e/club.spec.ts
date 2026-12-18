@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "./fixtures";
-import { actIfMyTurn, approveLatestRequest, createRoom, joinRoom, requestBuyIn } from "./helpers";
+import { actIfMyTurn, approveLatestRequest, confirmRegularIfAsked, createRoom, joinRoom, requestBuyIn } from "./helpers";
 
 /**
  * The club: the game around the game (lib/club.ts). Calls from the rail,
@@ -97,7 +97,7 @@ test.describe("The club", () => {
     await expect.poll(() => myRep(rail)).toBe((flopRight ? 1 : 0) + (potRight ? 2 : 0));
   });
 
-  test("a throw lands inside the target's picture on every screen, and can't be spammed", async ({ browser }) => {
+  test("a throw lands inside the target's picture on every screen, and you can keep throwing", async ({ browser }) => {
     test.setTimeout(90_000);
     const pages = await table(browser, ["Host", "Bea", "Cal"]);
     const [host, bea, cal] = pages;
@@ -124,7 +124,8 @@ test.describe("The club", () => {
     await host.locator(`[data-testid=player-seat][data-player-id="${beaId}"] [data-testid=throw-trigger]`).click();
     await expect(host.getByTestId("throw-menu")).toBeVisible();
     await host.getByTestId("throw-tomato").click();
-    await expect(host.getByTestId("throw-menu")).toHaveCount(0);
+    // The menu stays, ready for the next one.
+    await expect(host.getByTestId("throw-menu")).toBeVisible();
 
     // Bea sees it on her own picture; Cal sees it on Bea's seat.
     await expect(bea.locator(".self-avatar .throw-land[data-throw=tomato]")).toHaveCount(1);
@@ -134,10 +135,63 @@ test.describe("The club", () => {
       expect(landed).toEqual([{ item: "tomato", inside: true }]);
     }
 
-    // Straight away again: refused, politely.
-    await host.locator(`[data-testid=player-seat][data-player-id="${beaId}"] [data-testid=throw-trigger]`).click();
-    await host.getByTestId("throw-rose").click();
-    await expect(host.getByText("Easy — one at a time.")).toBeVisible();
+    const landed = (page: Page) => page.evaluate(() => (window as unknown as { __landed: { item: string; inside: boolean }[] }).__landed);
+    // Every one of these taps counts.
+    for (let i = 0; i < 10; i++) {
+      await host.getByTestId("throw-rose").click();
+      await host.waitForTimeout(130);
+    }
+    await expect.poll(async () => (await landed(bea)).filter((l) => l.item === "rose").length).toBe(10);
+
+    // Held down, it keeps going until you let go.
+    await host.getByTestId("throw-fish").hover();
+    await host.mouse.down();
+    await expect.poll(async () => (await landed(bea)).filter((l) => l.item === "fish").length, { timeout: 15_000 }).toBeGreaterThan(15);
+    await expect(bea.locator(".self-avatar").getByTestId("throw-count")).toBeVisible();
+    await host.mouse.up();
+    await host.waitForTimeout(600);
+    const after = (await landed(bea)).length;
+    await host.waitForTimeout(1000);
+    expect((await landed(bea)).length).toBe(after);
+    for (const page of [bea, cal]) expect((await landed(page)).filter((l) => !l.inside)).toEqual([]);
+
+    // No complaints, and the pile on one picture stays small.
+    await expect(host.locator("[data-sonner-toast][data-type=error]")).toHaveCount(0);
+    expect(await cal.locator(".throw-land").count()).toBeLessThanOrEqual(8);
+
+    // Tapping away puts the menu down, and the table still works at once.
+    await host.getByTestId("start-hand-button").click();
+    await expect(host.getByTestId("throw-menu")).toHaveCount(0);
+    await expect(host.locator(".self-cards [role=img]")).toHaveCount(2);
+  });
+
+  test("throwing never uses up the moves you need to play", async ({ browser }) => {
+    test.setTimeout(90_000);
+    const pages = await table(browser, ["Host", "Bea"]);
+    const [host, bea] = pages;
+    await host.getByTestId("start-hand-button").click();
+    await host.getByTestId("throw-trigger").first().click();
+    await host.getByTestId("throw-tomato").hover();
+    await host.mouse.down();
+    // Whoever has to decide sees it land, but nothing crosses their cards.
+    await expect(bea.getByTestId("throw-count")).toBeVisible();
+    const hostActs = await host.getByTestId("action-fold").isVisible();
+    const [deciding, waiting] = hostActs ? [host, bea] : [bea, host];
+    await expect(deciding.getByTestId("action-fold")).toBeVisible();
+    await expect(deciding.locator(".fly")).toHaveCount(0);
+    await expect(deciding.getByTestId("throw-count")).toBeVisible();
+    await expect.poll(() => waiting.locator(".fly").count()).toBeGreaterThan(0);
+    for (let i = 0; i < 10; i++) {
+      expect(await deciding.locator(".fly").count()).toBe(0);
+      await deciding.waitForTimeout(100);
+    }
+    // A long hold, more than the connection's whole allowance of anything else.
+    await host.waitForTimeout(9_000);
+    await host.mouse.up();
+    const folder = await foldFirstToAct(pages);
+    await expect(folder.getByTestId("action-fold")).toHaveCount(0);
+    await expect(bea.getByTestId("hand-result-summary")).toBeVisible();
+    await expect(host.locator("[data-sonner-toast][data-type=error]")).toHaveCount(0);
   });
 
   test("the winner of an uncontested pot can show their cards to the table", async ({ browser }) => {
@@ -214,5 +268,38 @@ test.describe("The club", () => {
       // Somewhere on the wall at every size, if only as a face.
       expect(fit, `${width}×${height}`).not.toBe("hidden");
     }
+  });
+
+  test("Cindy walking in mid-hand covers nobody's cards, name or chips, on phones either way up", async ({ browser }) => {
+    test.skip(Boolean(process.env.CINDY_KEY), "needs Cindy's passcode");
+    test.setTimeout(180_000);
+    // Everyone there can be: hers is the last seat, and the one right under
+    // the top edge, where her small entrance plays, is taken on these screens.
+    const pages = await table(browser, ["Host", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"], { width: 390, height: 844 });
+    const [host] = pages;
+    await host.getByTestId("start-hand-button").click();
+    await expect(host.locator(".player-seat .opponent-cards")).toHaveCount(6);
+    const screens: [Page, number, number][] = [[pages[0], 390, 664], [pages[1], 360, 640], [pages[2], 844, 340], [pages[3], 1280, 720], [pages[4], 667, 375], [pages[5], 1024, 640], [pages[6], 932, 430]];
+    for (const [page, width, height] of screens) await page.setViewportSize({ width, height });
+    const cindy = await (await browser.newContext()).newPage();
+    await cindy.goto(`/table/${host.url().split("/table/")[1]}`);
+    await cindy.getByLabel("Your display name").fill("Cindy");
+    await cindy.getByTestId("table-join-submit").click();
+    const arrivals = screens.map(async ([page, width, height]) => {
+      await page.getByTestId("vip-entrance").waitFor({ timeout: 20_000 });
+      // She found a free spot to land in, and she's down, scroll open and sealed.
+      await expect(page.locator(".fairy-scene"), `${width}×${height}`).toHaveAttribute("data-fit", /full|short/);
+      await page.waitForFunction(() => Number(document.querySelector(".fairy-descent")?.getAnimations()[0]?.currentTime) >= 2900);
+      const hits = await page.evaluate((sel) => {
+        const scene = [...document.querySelectorAll(".fairy-moon, .fairy-cloud, .fairy-silk-strip, .fairy-rod, .fairy-seal")].map((e) => e.getBoundingClientRect());
+        return sel.filter((s) => [...document.querySelectorAll(s)].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width && scene.some((t) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top);
+        }));
+      }, [".player-seat .seat-panel", ".player-seat .opponent-cards", ".player-seat .seat-bet", ".self-seat", ".community-board", ".pot-display"]);
+      expect(hits, `${width}×${height}`).toEqual([]);
+    });
+    await confirmRegularIfAsked(cindy);
+    await Promise.all(arrivals);
   });
 });

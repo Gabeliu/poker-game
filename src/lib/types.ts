@@ -7,6 +7,7 @@
 
 import type { CharacterId } from "./characters";
 import type { ClubState } from "./club";
+import type { VipKind } from "./vip";
 
 // ---------- Primitives ----------
 
@@ -73,9 +74,9 @@ export interface Player {
   /** A pick made while this player was dealt into a hand: it takes over at
    * the next deal, so nobody's look changes mid-hand. */
   pendingCharacter?: CharacterId | null;
-  /** G-Money, passcode checked (src/server/vipPass.ts): the gold look and
-   * their own throw. Never read by the hand engine. */
-  vip?: boolean;
+  /** G-Money or Cindy, passcode checked (src/server/vipPass.ts): their own
+   * look and throw. Never read by the hand engine. */
+  vip?: VipKind;
 }
 
 /** Public-safe player view sent to clients who are not this player. */
@@ -315,7 +316,7 @@ export interface RoomState {
   chatMessages: ChatMessage[];
   /** Seat requests waiting for an answer (absent until the first one). */
   seatClaims?: SeatClaim[];
-  /** The game around the game: Rep, calls, dares, throws (lib/club.ts).
+  /** The game around the game: Rep, calls, dares (lib/club.ts).
    * Absent until the first broadcast; never read by the hand engine. */
   club?: ClubState;
 }

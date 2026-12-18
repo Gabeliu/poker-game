@@ -52,7 +52,7 @@ export function PlayerListPanel({
           >
             <PlayerAvatar name={p.displayName} size="xs" dimmed={!p.hasBoughtIn} />
             <div className="min-w-0 flex-1">
-              <p className={cn("truncate text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")}>
+              <p className={cn("truncate text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} data-vip={p.vip}>
                 {p.displayName}
                 {p.id === meId ? ` ${t.table.you}` : ""}
               </p>

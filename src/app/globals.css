@@ -8,6 +8,7 @@
 @import "./table-club.css";
 @import "./abilities.css";
 @import "./table-fun.css";
+@import "./cindy.css";
 
 @custom-variant dark (&:is(.dark *));
 

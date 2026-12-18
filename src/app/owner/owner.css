@@ -52,7 +52,8 @@
 .owner-name { display: inline-flex; align-items: center; gap: 8px; }
 .owner-name i { width: 10px; height: 10px; border: 1.5px solid #000; transform: rotate(45deg); }
 .owner-name b { font-weight: 850; }
-.owner-page b[data-vip] { color: #ffd23f; text-shadow: 0 0 10px rgb(255 210 63 / .45); }
+.owner-page b[data-vip="gmoney"] { color: #ffd23f; text-shadow: 0 0 10px rgb(255 210 63 / .45); }
+.owner-page b[data-vip="cindy"] { color: #ffb3d4; text-shadow: 0 0 10px rgb(255 158 203 / .5); }
 .owner-feed { display: grid; gap: 2px; max-height: 70vh; overflow-y: auto; font-size: 13px; }
 .owner-feed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 7px 4px; border-bottom: 1px solid #fff5de14; }
 .owner-feed span { color: #d9d2bd; }

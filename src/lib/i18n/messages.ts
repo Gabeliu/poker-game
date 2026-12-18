@@ -110,15 +110,16 @@ const ZH_EXACT: Record<string, string> = {
   "The deck's gone. No rabbit this time.": "牌堆空了，这次看不成了。",
   "That can't be thrown.": "这个不能扔。",
   "Only G-Money can make it rain.": "只有G总能撒钱。",
+  "Only Cindy can scatter blossoms.": "天女散花，只有Cindy仙子会。",
   "They're not at the table.": "对方不在桌上。",
   "Not at yourself.": "别扔自己呀。",
-  "Easy — one at a time.": "悠着点，一个一个来。",
-  "Out of things to throw. Give it a few seconds.": "没东西可扔了，等几秒再来。",
 
-  // G-Money
+  // G-Money and Cindy
   "That name is reserved. Pick another one.": "这个名字已被保留，换一个吧。",
   "That's not the G-Money passcode.": "口令不对。G总的位子，可不是谁都能坐的。",
   "That name is G-Money's. Enter the passcode, or pick another name.": "这个名字是G总专属。输入口令，或者换个名字。",
+  "That's not Cindy's passcode.": "口令不对。仙女可不是谁都能当的。",
+  "That name is Cindy's. Enter the passcode, or pick another name.": "这个名字是Cindy仙子专属。输入口令，或者换个名字。",
 
   // The owner's page
   "GET only.": "仅支持 GET 请求。",

@@ -164,15 +164,17 @@ describe("the dictionaries", () => {
     expect(paths(zh).sort()).toEqual(paths(en).sort());
   });
 
-  it("hail G-Money the way they asked", () => {
-    expect(zh.vip.hail("G-Money")).toBe("恭迎G总！");
-    expect(en.vip.hail("G-Money")).toBe("All hail G-Money!");
+  it("announce G-Money and Cindy the way they were asked to", () => {
+    expect(zh.vip.gmoney.hail).toBe("恭迎G总！");
+    expect(en.vip.gmoney.hail).toBe("All hail G-Money!");
+    // Drawn, not typed: BrushTitle in Fairy.tsx is these four characters.
+    expect(zh.vip.cindy.hail).toBe("仙女下凡");
   });
 
   it("have no English left in the Chinese, outside names and card faces", () => {
     // Names of people, the game, instruments' makers and the licence stay as they are.
     // "Language · 语言" stays bilingual so either reader can find the switch.
-    const allowed = /Language|Felt|Poker|G-Money|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|OWNER_KEY|GET|Upstash|EN|Rep|VIP|AKs|T9o/g;
+    const allowed = /Language|Felt|Poker|G-Money|Cindy|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|OWNER_KEY|GET|Upstash|EN|Rep|VIP|AKs|T9o/g;
     const strings: string[] = [];
     const walk = (v: unknown) => {
       if (typeof v === "string") strings.push(v);

@@ -19,6 +19,10 @@ services:
       # dashboard, never here: sync: false keeps their values out of the repo.
       - key: OWNER_KEY
         sync: false
+      # The passcode for playing as Cindy (src/server/vipPass.ts). G-Money's
+      # is OWNER_KEY above.
+      - key: CINDY_KEY
+        sync: false
       - key: UPSTASH_REDIS_REST_URL
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN

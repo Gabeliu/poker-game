@@ -1,5 +1,6 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
+import type { TableThrow } from "@/lib/club";
 import { buildClientView } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
 import { continueRunout, forceTimeoutAction, resolveRunItByTimeout, startHand } from "@/server/engine/handEngine";
@@ -35,6 +36,28 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
     if (!loc || loc.roomId !== roomId) continue;
     socket.emit("room:state", buildClientView(room, loc.playerId));
   }
+}
+
+/** Throws pour in, from several players at once. The first is sent straight
+ * away; whatever follows within this long goes out together. They travel on
+ * their own, not in the room's state: see TableThrow. */
+const THROW_GATHER_MS = 100;
+const gathering = new Map<string, TableThrow[]>();
+
+export function broadcastThrow(io: AppServer, roomId: string, thrown: TableThrow): void {
+  const waiting = gathering.get(roomId);
+  if (waiting) waiting.push(thrown);
+  else sendThrows(io, roomId, [thrown]);
+}
+
+function sendThrows(io: AppServer, roomId: string, throws: TableThrow[]): void {
+  io.to(roomId).emit("club:thrown", { roomId, throws });
+  const next: TableThrow[] = [];
+  gathering.set(roomId, next);
+  setTimeout(() => {
+    gathering.delete(roomId);
+    if (next.length) sendThrows(io, roomId, next);
+  }, THROW_GATHER_MS);
 }
 
 /** How long a finished hand stays on screen before auto-deal deals the

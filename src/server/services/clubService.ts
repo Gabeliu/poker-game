@@ -1,9 +1,10 @@
 import type { Card, HandResult, Player, RoomState } from "@/lib/types";
 import type { Deck } from "@/server/engine/deck";
 import {
-  CALL_REP, DARES, STREAK_BONUS, STREAK_LENGTH, VIP_THROW_ITEMS, dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle,
-  type ClubState, type DareDef, type RailCall,
+  CALL_REP, DARES, STREAK_BONUS, STREAK_LENGTH, THROW_RUN_MS, dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle, vipThrower,
+  type ClubState, type DareDef, type RailCall, type TableThrow,
 } from "@/lib/club";
+import type { VipKind } from "@/lib/vip";
 import { HAND_CATEGORY } from "@/server/engine/evaluator";
 import { generateRequestId } from "@/server/utils/ids";
 import { postSystemMessage } from "./chatService";
@@ -16,11 +17,11 @@ import { RoomServiceError } from "./roomService";
  */
 
 const MAX_AWARDS = 24;
-const MAX_THROWS = 16;
-/** A throw at most this often per player, and at most THROW_BURST in THROW_WINDOW_MS. */
-const THROW_GAP_MS = 1_200;
-const THROW_WINDOW_MS = 30_000;
-const THROW_BURST = 8;
+/** Throw as much as you like: the menu sends about six a second while it's
+ * held (THROW_REPEAT_MS). This is only a ceiling on what one connection can
+ * pour in; anything over it is dropped without a word. */
+const THROWS_PER_SECOND = 10;
+const THROW_BURST = 5;
 
 export function clubOf(room: RoomState): ClubState {
   if (!room.club) room.club = emptyClub();
@@ -264,34 +265,42 @@ export function rabbitHunt(room: RoomState, playerId: string, deck: Deck): void 
 
 // ---------- Throws ----------
 
-const throwLog = new Map<string, number[]>();
+const NOT_YOURS: Record<VipKind, string> = {
+  gmoney: "Only G-Money can make it rain.",
+  cindy: "Only Cindy can scatter blossoms.",
+};
 
-/** Something thrown at another seated player's avatar. Cosmetic, with its
- * own limit on top of the connection's, so the table can't be buried. */
-export function throwAt(room: RoomState, playerId: string, targetId: unknown, item: unknown): void {
+const throwAllowance = new Map<string, { left: number; at: number }>();
+/** The run hitting each player: everyone's throws, with no real break. */
+const throwRuns = new Map<string, { n: number; since: number; at: number }>();
+
+/** Something thrown at another seated player's avatar. Cosmetic, and not
+ * kept anywhere: it's for the caller to send on. Null if it was over the
+ * ceiling and quietly dropped. */
+export function throwAt(room: RoomState, playerId: string, targetId: unknown, item: unknown): TableThrow | null {
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("You're not in this room.");
   if (!isThrowItem(item)) throw new RoomServiceError("That can't be thrown.");
-  if ((VIP_THROW_ITEMS as readonly string[]).includes(item) && !player.vip) {
-    throw new RoomServiceError("Only G-Money can make it rain.");
-  }
+  const owner = vipThrower(item);
+  if (owner && player.vip !== owner) throw new RoomServiceError(NOT_YOURS[owner]);
   const target = room.players.find((p) => p.id === targetId);
   if (!target || target.seat === null) throw new RoomServiceError("They're not at the table.");
   if (target.id === playerId) throw new RoomServiceError("Not at yourself.");
 
   const key = `${room.id}:${playerId}`;
   const now = Date.now();
-  const recent = (throwLog.get(key) ?? []).filter((t) => now - t < THROW_WINDOW_MS);
-  if (recent.length && now - recent[recent.length - 1] < THROW_GAP_MS) throw new RoomServiceError("Easy — one at a time.");
-  if (recent.length >= THROW_BURST) throw new RoomServiceError("Out of things to throw. Give it a few seconds.");
-  recent.push(now);
-  throwLog.set(key, recent);
-  // Rooms come and go: now and then, drop everyone who hasn't thrown lately.
-  if (throwLog.size > 500) {
-    for (const [k, times] of throwLog) if (now - times[times.length - 1] > THROW_WINDOW_MS) throwLog.delete(k);
-  }
+  const had = throwAllowance.get(key) ?? { left: THROW_BURST, at: now };
+  const left = Math.min(THROW_BURST, had.left + (Math.max(0, now - had.at) / 1000) * THROWS_PER_SECOND);
+  throwAllowance.set(key, { left: left < 1 ? left : left - 1, at: now });
+  if (left < 1) return null;
 
-  const club = clubOf(room);
-  club.throws.push({ id: generateRequestId(), from: playerId, to: target.id, item, at: now });
-  if (club.throws.length > MAX_THROWS) club.throws.splice(0, club.throws.length - MAX_THROWS);
+  const at = `${room.id}:${target.id}`;
+  const before = throwRuns.get(at);
+  const run = before && now - before.at < THROW_RUN_MS ? { n: before.n + 1, since: before.since } : { n: 1, since: now };
+  throwRuns.set(at, { ...run, at: now });
+  // Rooms come and go: now and then, forget everyone who's been left alone.
+  for (const log of [throwAllowance, throwRuns]) {
+    if (log.size > 500) for (const [k, { at: last }] of log) if (now - last > 30_000) log.delete(k);
+  }
+  return { id: generateRequestId(), from: playerId, to: target.id, item, at: now, ...run };
 }

@@ -13,7 +13,8 @@ import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, stor
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
 import type { CallKind, ThrowItem } from "@/lib/club";
-import { getVipPass, isVip } from "@/lib/vip";
+import { useThrowStore } from "@/hooks/useThrowStore";
+import { getVipPass, vipOf } from "@/lib/vip";
 import { activeLang } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
 
@@ -149,6 +150,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       }
     });
     socket.on("room:state", (view) => applyView(set, get, view));
+    socket.on("club:thrown", ({ roomId, throws }) => {
+      if (roomId === get().room?.id) useThrowStore.getState().add(throws);
+    });
 
     // The root cause of the mobile "frozen after backgrounding" bug:
     // socket.io auto-reconnects the underlying transport on its own, but
@@ -249,7 +253,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       expectedRoomId = null;
       set({ room: null, appliedStateVersion: -1, joinError: null });
       const character = getPresentationPrefs().character ?? undefined;
-      const vipPass = isVip(displayName) ? getVipPass() : undefined;
+      const vip = vipOf(displayName);
+      const vipPass = vip ? getVipPass(vip) : undefined;
       socket.emit("room:create", { displayName, settings, character, vipPass }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
@@ -274,7 +279,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       // Trying again (under another name, say) puts an earlier "no" behind us.
       if (get().seatClaim.status === "rejected") set({ seatClaim: NO_SEAT_CLAIM });
       const character = getPresentationPrefs().character ?? undefined;
-      const vipPass = isVip(displayName) ? getVipPass() : undefined;
+      const vip = vipOf(displayName);
+      const vipPass = vip ? getVipPass(vip) : undefined;
       socket.emit("room:join", { roomId, displayName, playerToken: token, character, vipPass }, (res) => {
         if (joinInFlight?.promise === promise) joinInFlight = null;
         if (res.ok) {

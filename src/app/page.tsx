@@ -17,7 +17,7 @@ import {
 import { ArrowRight, BookOpen, Club, Diamond, Heart, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
-import { getVipPass, isVip } from "@/lib/vip";
+import { getVipPass, vipOf } from "@/lib/vip";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { VipPassField } from "@/components/poker/VipPassField";
@@ -57,6 +57,7 @@ export default function Home() {
     const stored = getStoredDisplayName();
     if (stored) setTimeout(() => setName(stored), 0);
   }, []);
+  const vip = vipOf(name);
   const [roomName, setRoomName] = useState(t.common.defaultRoomName);
   const [smallBlind, setSmallBlind] = useState("25");
   const [bigBlind, setBigBlind] = useState("50");
@@ -145,8 +146,8 @@ export default function Home() {
       <h1 className="opening-title"><span className="sr-only">Felt Poker</span></h1>
 
       <section className="opening-menu" aria-label={t.home.playPoker}>
-        {isVip(name) && getVipPass() ? (
-          <p className="vip-welcome" data-testid="vip-welcome">{t.home.welcomeBack(t.vip.name)}</p>
+        {vip && getVipPass(vip) ? (
+          <p className="vip-welcome" data-vip={vip} data-testid="vip-welcome">{t.home.welcomeBack(t.vip[vip].name)}</p>
         ) : (
           <p>{t.home.tagline()}</p>
         )}
@@ -170,7 +171,7 @@ export default function Home() {
                 <Input
                   id="display-name"
                   value={name}
-                  data-vip={isVip(name) || undefined}
+                  data-vip={vip ?? undefined}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.common.namePlaceholder}
                   maxLength={24}

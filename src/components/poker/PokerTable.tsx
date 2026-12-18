@@ -230,7 +230,7 @@ export function PokerTable({ room, isHost, onRemovePlayer, onSit, onStartHand }:
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
                 onRemove={() => onRemovePlayer(player.id)}
-                avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={!!me.vip} />}</>}
+                avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
               />
             );
           }

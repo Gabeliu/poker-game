@@ -14,6 +14,7 @@
 
 import type { CharacterId } from "./characters";
 import type { Card, Rank } from "./types";
+import type { VipKind } from "./vip";
 
 // ---------- Dares ----------
 
@@ -105,9 +106,10 @@ export function nextStreetName(boardCount: number): "flop" | "turn" | "river" | 
 // ---------- Throws ----------
 
 export const THROW_ITEMS = ["tomato", "rose", "ice", "fish", "drink"] as const;
-/** G-Money's alone (lib/vip.ts): making it rain. */
-export const VIP_THROW_ITEMS = ["cash"] as const;
-export type ThrowItem = (typeof THROW_ITEMS)[number] | (typeof VIP_THROW_ITEMS)[number];
+/** The one thing only they can throw (lib/vip.ts): G-Money makes it rain,
+ * and Cindy scatters blossoms (天女散花). */
+export const VIP_THROWS = { gmoney: "cash", cindy: "petals" } as const satisfies Record<VipKind, string>;
+export type ThrowItem = (typeof THROW_ITEMS)[number] | (typeof VIP_THROWS)[VipKind];
 
 export const THROW_LABELS: Record<ThrowItem, { name: string; verb: string }> = {
   tomato: { name: "Tomato", verb: "threw a tomato at" },
@@ -116,16 +118,26 @@ export const THROW_LABELS: Record<ThrowItem, { name: string; verb: string }> = {
   fish: { name: "Fish", verb: "called a fish:" },
   drink: { name: "Drink", verb: "sent a drink to" },
   cash: { name: "Make it rain", verb: "made it rain on" },
+  petals: { name: "Petals", verb: "showered blossoms on" },
 };
 
 export function isThrowItem(v: unknown): v is ThrowItem {
-  return typeof v === "string" && ([...THROW_ITEMS, ...VIP_THROW_ITEMS] as readonly string[]).includes(v);
+  return typeof v === "string" && ([...THROW_ITEMS, ...Object.values(VIP_THROWS)] as readonly string[]).includes(v);
+}
+
+/** Whose special throw this is, or null for the ones everybody has. */
+export function vipThrower(item: ThrowItem): VipKind | null {
+  return (Object.keys(VIP_THROWS) as VipKind[]).find((kind) => VIP_THROWS[kind] === item) ?? null;
 }
 
 /** How long a throw is in the air (ms), from the thrower's picture to the
  * target's. Everything about the landing — the splat, the target's face,
  * the sound — is timed to land on this beat. */
 export const THROW_FLIGHT_MS = 640;
+/** Holding a throw button down throws again this often (ms). */
+export const THROW_REPEAT_MS = 160;
+/** Throws at the same player closer together than this (ms) are one run. */
+export const THROW_RUN_MS = 1_500;
 
 /** How long a chat line stays over its sender's picture (ms): longer lines
  * get longer to read. */
@@ -133,12 +145,18 @@ export function chatBubbleLife(text: string): number {
   return Math.round(Math.min(8000, Math.max(2800, 2200 + text.length * 75)));
 }
 
+/** One throw, sent to the table on its own ("club:thrown"): never part of
+ * the room's state, so a stream of them doesn't redraw the table. */
 export interface TableThrow {
   id: string;
   from: string;
   to: string;
   item: ThrowItem;
   at: number;
+  /** Its place in the run hitting this player (1 is the first), and when
+   * that run began. A run is everyone's throws, see THROW_RUN_MS. */
+  n: number;
+  since: number;
 }
 
 // ---------- Rep ----------
@@ -163,8 +181,6 @@ export interface ClubState {
   calls: RailCall[];
   /** The latest awards, newest last: for the pops on the table. */
   awards: RepAward[];
-  /** The latest throws, newest last. */
-  throws: TableThrow[];
   /** The last hand whose end was settled (pot calls and the dare). */
   settledHand: number;
   /** A rabbit hunt: the board that would have come, after a hand that
@@ -173,7 +189,7 @@ export interface ClubState {
 }
 
 export function emptyClub(): ClubState {
-  return { rep: {}, streak: {}, dare: null, calls: [], awards: [], throws: [], settledHand: 0 };
+  return { rep: {}, streak: {}, dare: null, calls: [], awards: [], settledHand: 0 };
 }
 
 export type RepTier = "royalty" | "legend" | "sharp" | "regular" | "new";

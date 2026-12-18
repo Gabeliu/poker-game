@@ -12,7 +12,7 @@ import type { Dict } from "./en";
  *   none inside hand names ("一对K", "A高同花").
  * - Full-width punctuation (，。！？：“”); "…" for something in progress.
  * - Ranks as players say them: 2–10, J, Q, K, A.
- * - G-Money is "G总".
+ * - G-Money is "G总". Cindy is "Cindy仙子", and her theme is 仙女下凡.
  */
 
 const F: Record<number, string> = { 11: "J", 12: "Q", 13: "K", 14: "A" };
@@ -136,10 +136,20 @@ export const zh: Dict = {
   },
 
   vip: {
-    name: "G总",
-    passLabel: "G总口令",
-    passPlaceholder: "只有G总知道",
-    hail: () => "恭迎G总！",
+    gmoney: {
+      name: "G总",
+      passLabel: "G总口令",
+      passPlaceholder: "只有G总知道",
+      hail: "恭迎G总！",
+    },
+    cindy: {
+      name: "Cindy仙子",
+      passLabel: "Cindy仙子的口令",
+      passPlaceholder: "只有Cindy知道",
+      // Drawn with a brush on the banner: BrushTitle in Fairy.tsx has just these four characters.
+      hail: "仙女下凡",
+      under: "恭迎Cindy仙子",
+    },
   },
 
   invite: {
@@ -644,7 +654,8 @@ export const zh: Dict = {
     titles: { royalty: "俱乐部王者", legend: "场边传奇", sharp: "牌桌老手", regular: "常客", new: "新面孔" },
     throwAt: (name: string) => `向 ${name} 扔点东西`,
     throwMenu: (name: string) => `扔给 ${name}`,
-    throws: { tomato: "番茄", rose: "玫瑰", ice: "冰块", fish: "鱼", drink: "请一杯", cash: "撒钱" },
+    throwHint: "按住可以连扔",
+    throws: { tomato: "番茄", rose: "玫瑰", ice: "冰块", fish: "鱼", drink: "请一杯", cash: "撒钱", petals: "散花" },
   },
 
   owner: {

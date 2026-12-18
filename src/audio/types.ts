@@ -45,7 +45,10 @@ export type SoundEventName =
   | "throw-whoosh"
   // G-Money (lib/vip.ts): the till, and their entrance.
   | "vip-cash"
-  | "vip-fanfare";
+  | "vip-fanfare"
+  // Cindy (lib/vip.ts): her entrance, and blossoms falling.
+  | "fairy-descend"
+  | "fairy-petals";
 
 export type SoundBus = "game" | "notify";
 

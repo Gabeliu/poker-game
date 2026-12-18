@@ -149,13 +149,22 @@ export const en = {
     },
   },
 
+  /** The two special names (lib/vip.ts): how the game addresses them, their
+   * passcode box, and the banner as they walk in. */
   vip: {
-    /** How the game addresses G-Money. */
-    name: "G-Money",
-    passLabel: "G-Money passcode",
-    passPlaceholder: "Only G-Money knows it",
-    /** The entrance banner. */
-    hail: (name: string) => `All hail ${name}!`,
+    gmoney: {
+      name: "G-Money",
+      passLabel: "G-Money passcode",
+      passPlaceholder: "Only G-Money knows it",
+      hail: "All hail G-Money!",
+    },
+    cindy: {
+      name: "Cindy",
+      passLabel: "Cindy's passcode",
+      passPlaceholder: "Only Cindy knows it",
+      hail: "Cindy descends",
+      under: "A fairy walks among us",
+    },
   },
 
   invite: {
@@ -618,6 +627,7 @@ export const en = {
     titles: { royalty: "Club royalty", legend: "Rail legend", sharp: "Card sharp", regular: "Regular", new: "New face" } as Record<RepTier, string>,
     throwAt: (name: string) => `Throw something at ${name}`,
     throwMenu: (name: string) => `Throw at ${name}`,
+    throwHint: "Hold to keep throwing",
     throws: Object.fromEntries(Object.entries(THROW_LABELS).map(([k, v]) => [k, v.name])) as Record<ThrowItem, string>,
   },
 

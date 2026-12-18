@@ -26,7 +26,7 @@ import {
 import { generatePlayerToken } from "@/server/utils/ids";
 import { postChatMessage, postSystemMessage } from "@/server/services/chatService";
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
-import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
+import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
 import { logVisit } from "@/server/services/playLog";
 import { grantVip } from "@/server/vipPass";
@@ -50,6 +50,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     const [event, payload, ack] = packet;
     if (packet.length !== 3 || typeof ack !== "function" || typeof payload !== "object" || payload === null) return;
     if (!withinRateLimit(socket.id, String(event))) {
+      // Throwing faster than anyone can see isn't an error, it just stops there.
+      if (event === "club:throw") return void ack({ ok: true });
       ack({ ok: false, error: event === "chat:send" ? "You're sending messages too fast." : "Too many requests. Slow down a little." });
       return;
     }
@@ -61,7 +63,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const vip = grantVip(payload.displayName, payload.vipPass);
       const { room, playerId, playerToken } = createRoom(payload.displayName, payload.settings ?? {});
       const created = room.players.find((p) => p.id === playerId);
-      if (created && vip) created.vip = true;
+      if (created && vip) created.vip = vip;
       applyJoinCharacter(room, playerId, payload.character);
       detachFromRoom(io, socket, "left the table");
       socket.join(room.id);
@@ -87,7 +89,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         payload.playerToken
       );
       const joined = room.players.find((p) => p.id === playerId);
-      if (joined && vip) joined.vip = true;
+      if (joined && vip) joined.vip = vip;
       applyJoinCharacter(room, playerId, payload.character);
       // One connection is only ever at one table. Without this, a player who
       // went back to the home page and into another room stayed subscribed
@@ -111,8 +113,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       if (reconnected) {
         socket.to(room.id).emit("toast", { message: `${displayName} reconnected.` });
       } else {
-        // G-Money's arrival has its own ribbon across the table; a toast on
-        // top of it would only cover it (on a phone, most of it).
+        // G-Money and Cindy make their own entrance across the table; a toast
+        // on top of it would only cover it (on a phone, most of it).
         if (!joiner?.vip) socket.to(room.id).emit("toast", { message: `${displayName} joined the table.` });
         postSystemMessage(room, `${displayName} joined the table`);
         logVisit(room, playerId, false);
@@ -498,7 +500,16 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       }
     };
   socket.on("club:call", clubCommand((room, playerId, p) => makeCall(room, playerId, p.kind, p.pick)));
-  socket.on("club:throw", clubCommand((room, playerId, p) => throwAt(room, playerId, p.targetId, p.item)));
+  socket.on("club:throw", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      const thrown = throwAt(room, requirePlayerId(socket), payload.targetId, payload.item);
+      ack({ ok: true });
+      if (thrown) broadcastThrow(io, room.id, thrown);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
   socket.on("club:show", clubCommand((room, playerId) => showCards(room, playerId)));
   socket.on("club:rabbit", clubCommand((room, playerId) => rabbitHunt(room, playerId, roomStore.getOrCreateDeck(room.id))));
 
@@ -511,21 +522,23 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
 
 /** Per connection: anything over a generous ceiling (a busy player sends a
  * handful a second at most), and chat a little tighter, since every
- * message redraws the table for everyone in the room. */
+ * message redraws the table for everyone in the room. Throws are counted on
+ * their own, so holding one down never costs a player their bet or fold. */
 const RATE_WINDOW_MS = 5_000;
 const RATE_MAX = 60;
 const CHAT_WINDOW_MS = 10_000;
 const CHAT_MAX = 8;
-const rateBySocket = new Map<string, { at: number; count: number; chatAt: number; chats: number }>();
+const rateBySocket = new Map<string, { at: number; count: number; throws: number; chatAt: number; chats: number }>();
 
 function withinRateLimit(socketId: string, event: string): boolean {
   const now = Date.now();
-  const r = rateBySocket.get(socketId) ?? { at: now, count: 0, chatAt: now, chats: 0 };
-  if (now - r.at >= RATE_WINDOW_MS) Object.assign(r, { at: now, count: 0 });
+  const r = rateBySocket.get(socketId) ?? { at: now, count: 0, throws: 0, chatAt: now, chats: 0 };
+  if (now - r.at >= RATE_WINDOW_MS) Object.assign(r, { at: now, count: 0, throws: 0 });
   if (now - r.chatAt >= CHAT_WINDOW_MS) Object.assign(r, { chatAt: now, chats: 0 });
+  rateBySocket.set(socketId, r);
+  if (event === "club:throw") return ++r.throws <= RATE_MAX;
   r.count += 1;
   if (event === "chat:send") r.chats += 1;
-  rateBySocket.set(socketId, r);
   return r.count <= RATE_MAX && (event !== "chat:send" || r.chats <= CHAT_MAX);
 }
 

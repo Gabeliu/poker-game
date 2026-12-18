@@ -100,7 +100,33 @@ function Cash() {
   );
 }
 
-const ITEMS: Record<ThrowItem, () => React.JSX.Element> = { tomato: Tomato, rose: Rose, ice: Ice, fish: Fish, drink: Drink, cash: Cash };
+/** Five notched petals round a heart, centred on 0,0 and about 38 across. */
+function Flower({ petal, heart }: { petal: string; heart: string }) {
+  return (
+    <>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <path key={a} transform={`rotate(${a})`} d="M0 0C-10-4-12-15-5-18.5C-3-19.4-1-18 0-16C1-18 3-19.4 5-18.5C12-15 10-4 0 0Z" fill={petal} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      ))}
+      <circle r="4.6" fill={heart} stroke={INK} strokeWidth="2" />
+    </>
+  );
+}
+
+/** Cindy's: a sprig of peach blossom. */
+function Petals() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path d="M5 44C14 41 19 34 22 27C25 20 33 13 43 9" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" />
+      <path d="M5 44C14 41 19 34 22 27C25 20 33 13 43 9" fill="none" stroke="#8a5a44" strokeWidth="3" strokeLinecap="round" />
+      <path d="M17 36C10 37 6 33 5 27C12 26 17 29 17 36Z" fill="#8fe0a8" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="43" cy="8" r="3.6" fill="#ff7fb8" stroke={INK} strokeWidth="2.2" />
+      <g transform="translate(18 17) scale(.72) rotate(-14)"><Flower petal="#ffe3ee" heart="#ffbf5e" /></g>
+      <g transform="translate(32 28) scale(.84) rotate(12)"><Flower petal="#ff9ecb" heart="#ffe27a" /></g>
+    </svg>
+  );
+}
+
+const ITEMS: Record<ThrowItem, () => React.JSX.Element> = { tomato: Tomato, rose: Rose, ice: Ice, fish: Fish, drink: Drink, cash: Cash, petals: Petals };
 
 export function ThrowItemArt({ item }: { item: ThrowItem }) {
   const Art = ITEMS[item];
@@ -130,6 +156,15 @@ export function CoinArt() {
       <circle cx="10" cy="10" r="8.5" fill="#ffd23f" stroke={INK} strokeWidth="2" />
       <circle cx="10" cy="10" r="5.2" fill="none" stroke="#c98a12" strokeWidth="1.6" />
       <path d="M7.4 6.8c1.6-1 3.8-.6 3.6.6" fill="none" stroke="#fff6c4" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** One peach blossom, face on. */
+export function BlossomArt({ petal = "#ffb7d5" }: { petal?: string }) {
+  return (
+    <svg viewBox="-21 -21 42 42" aria-hidden>
+      <Flower petal={petal} heart="#ffe27a" />
     </svg>
   );
 }
