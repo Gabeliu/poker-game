@@ -36,19 +36,26 @@
 .owner-error { color: #ff8a7f; font-size: 13px; }
 .owner-note { color: #b8b3a2; font-size: 14px; }
 .owner-warn { max-width: 760px; margin-bottom: 18px; padding: 10px 14px; font-size: 13px; color: var(--ink); background: #ffd23f; border: 2px solid #000; box-shadow: -4px 4px 0 #000; }
-.owner-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
-@media (max-width: 960px) { .owner-grid { grid-template-columns: 1fr; } }
+.owner-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+@media (max-width: 1640px) { .owner-grid { grid-template-columns: minmax(0, 1fr); } }
 .owner-card { min-width: 0; padding: 16px; background: #151c1f; border: 2px solid #fff5de33; box-shadow: -6px 6px 0 #000; }
 .owner-card h2 { display: inline-block; margin-bottom: 12px; padding: 3px 12px 4px; font: 950 italic 15px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; color: var(--ink); background: var(--paper); transform: skewX(-9deg); }
 .owner-scroll { overflow-x: auto; }
 .owner-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
 .owner-table th { padding: 6px 10px; font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .12em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
-.owner-table td { padding: 8px 10px; border-bottom: 1px solid #fff5de14; }
+.owner-table td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid #fff5de14; }
+.owner-table small { display: block; margin-top: 3px; font-size: 11.5px; color: #a8a393; }
+.owner-table a { color: #9fd8ff; font-family: var(--font-geist-mono), monospace; overflow-wrap: anywhere; text-underline-offset: 2px; }
+.owner-table .owner-live { color: var(--acid); font-weight: 800; }
+.owner-live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--acid); }
+.owner-table .owner-shared { max-width: 190px; white-space: normal; color: #ffd23f; }
+.owner-places summary { margin-top: 4px; font-size: 11.5px; color: #d9d2bd; cursor: pointer; }
+.owner-places div { margin-top: 6px; padding-left: 8px; border-left: 2px solid #fff5de33; }
 .owner-table tbody tr:hover { background: #fff5de0a; }
 .owner-table .num { text-align: right; font-family: var(--font-geist-mono), monospace; }
 .owner-table .up { color: var(--acid); }
 .owner-table .down { color: #ff8a7f; }
-.owner-table-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: #d9d2bd; }
+.owner-table-name { max-width: 180px; white-space: normal; color: #d9d2bd; }
 .owner-name { display: inline-flex; align-items: center; gap: 8px; }
 .owner-name i { width: 10px; height: 10px; border: 1.5px solid #000; transform: rotate(45deg); }
 .owner-name b { font-weight: 850; }
@@ -58,4 +65,17 @@
 .owner-feed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 7px 4px; border-bottom: 1px solid #fff5de14; }
 .owner-feed span { color: #d9d2bd; }
 .owner-feed time { margin-left: auto; font: 11px/1 var(--font-geist-mono), monospace; color: #8f8b80; }
-.owner-foot { margin-top: 26px; font-size: 12px; color: #8f8b80; }
+.owner-foot { max-width: 760px; margin-top: 26px; font-size: 12px; line-height: 1.5; color: #a8a393; }
+
+/* On a phone each player is a card: the name, then one labelled line each. */
+@media (max-width: 720px) {
+  .owner-table, .owner-table tbody { display: block; white-space: normal; }
+  .owner-table thead { display: none; }
+  .owner-table tr { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 0; border-bottom: 2px solid #fff5de26; }
+  .owner-table td { grid-column: 1 / -1; padding: 4px 0; border: 0; }
+  .owner-table td[data-label] { position: relative; min-height: 26px; padding-left: 108px; text-align: left; overflow-wrap: anywhere; }
+  .owner-table td[data-label]::before { content: attr(data-label); position: absolute; left: 0; top: 7px; width: 100px; font: 800 10px/1.2 var(--font-geist-mono), monospace; letter-spacing: .06em; text-transform: uppercase; color: #b8b3a2; }
+  .owner-table td.num { grid-column: auto; padding: 22px 0 4px; }
+  .owner-name { font-size: 17px; }
+  .owner-table .owner-shared, .owner-table-name { max-width: none; }
+}

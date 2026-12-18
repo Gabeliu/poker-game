@@ -28,7 +28,8 @@ import { postChatMessage, postSystemMessage } from "@/server/services/chatServic
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
 import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
-import { logVisit } from "@/server/services/playLog";
+import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
+import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -60,7 +61,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
 
   socket.on("room:create", (payload, ack) => {
     try {
-      const vip = grantVip(payload.displayName, payload.vipPass);
+      const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
       const { room, playerId, playerToken } = createRoom(payload.displayName, payload.settings ?? {});
       const created = room.players.find((p) => p.id === playerId);
       if (created && vip) created.vip = vip;
@@ -70,8 +71,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       socket.data.roomId = room.id;
       socket.data.playerId = playerId;
       socket.data.playerToken = playerToken;
-      roomStore.linkSocket(socket.id, room.id, playerId);
-      roomStore.markActive(room.id);
+      linkPlayer(socket, room, playerId);
       socket.emit("room:state", buildClientView(room, playerId));
       ack({ ok: true, roomId: room.id, playerId, playerToken });
       logVisit(room, playerId, true);
@@ -82,7 +82,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
 
   socket.on("room:join", (payload, ack) => {
     try {
-      const vip = grantVip(payload.displayName, payload.vipPass);
+      const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
       const { room, playerId, playerToken, reconnected } = joinRoom(
         payload.roomId,
         payload.displayName,
@@ -104,8 +104,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       socket.data.roomId = room.id;
       socket.data.playerId = playerId;
       socket.data.playerToken = playerToken;
-      roomStore.linkSocket(socket.id, room.id, playerId);
-      roomStore.markActive(room.id);
+      linkPlayer(socket, room, playerId);
       ack({ ok: true, playerId, playerToken });
       const joiner = room.players.find((p) => p.id === playerId);
       const displayName = joiner?.displayName ?? "A player";
@@ -458,8 +457,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       socket.data.roomId = room.id;
       socket.data.playerId = player.id;
       socket.data.playerToken = payload.playerToken;
-      roomStore.linkSocket(socket.id, room.id, player.id);
-      roomStore.markActive(room.id);
+      linkPlayer(socket, room, player.id);
 
       const wasDisconnected = player.connectionStatus === "disconnected";
       player.connectionStatus = "connected";
@@ -558,6 +556,13 @@ function applyJoinCharacter(room: RoomState, playerId: string, character: unknow
   }
 }
 
+/** This connection now acts as this player. */
+function linkPlayer(socket: AppSocket, room: RoomState, playerId: string): void {
+  roomStore.linkSocket(socket.id, room.id, playerId);
+  roomStore.markActive(room.id);
+  logArrived(room, playerId, readConnection(socket.handshake));
+}
+
 /**
  * Takes this connection out of whatever room it's in — on a dropped
  * connection, on "Leave table", or when it moves on to a different room.
@@ -574,11 +579,12 @@ function detachFromRoom(io: AppServer, socket: AppSocket, verb: "disconnected" |
   socket.data.playerId = undefined;
   socket.data.playerToken = undefined;
   if (!loc) return;
+  if (roomStore.socketsForPlayer(loc.roomId, loc.playerId).length > 0) return;
+  logLeft(loc.roomId, loc.playerId);
 
   const room = roomStore.get(loc.roomId);
   const player = room?.players.find((p) => p.id === loc.playerId);
   if (!room || !player) return;
-  if (roomStore.socketsForPlayer(loc.roomId, loc.playerId).length > 0) return;
 
   player.connectionStatus = "disconnected";
   if (room.players.every((p) => p.connectionStatus === "disconnected")) {
@@ -612,6 +618,7 @@ function evictPlayerSockets(io: AppServer, roomId: string, playerId: string, rea
     evicted.data.playerToken = undefined;
     evicted.emit("you:removed", { reason });
   }
+  logLeft(roomId, playerId);
 }
 
 function requirePlayerId(socket: AppSocket): string {

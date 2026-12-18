@@ -125,6 +125,7 @@ const ZH_EXACT: Record<string, string> = {
   "GET only.": "仅支持 GET 请求。",
   "This page is off. Add an OWNER_KEY setting on the server to turn it on.": "这个页面还没开启。在服务器上设置 OWNER_KEY 即可开启。",
   "Wrong key.": "密钥不对。",
+  "Too many wrong tries. Wait ten minutes, then try again.": "输错太多次了。过十分钟再试吧。",
 };
 
 /** A dare's English title, lower-cased the way the server's news line has it, to its Chinese. */

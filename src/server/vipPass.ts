@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { vipOf, type VipKind } from "@/lib/vip";
 import { RoomServiceError } from "@/server/services/roomService";
+import { guessesUsedUp, noteWrongGuess, TOO_MANY_GUESSES } from "@/server/guessLimit";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
@@ -24,9 +25,10 @@ const PASSES: Record<VipKind, { env: string; missing: string; wrong: string }> =
  * takes its passcode. Returns whose look this player gets, or null for
  * everyone else; throws when someone tries a name without its passcode.
  * With no passcode set on the server, a developer's own machine lets anyone
- * in under the name and a live server lets nobody.
+ * in under the name and a live server lets nobody. `from` is the address
+ * asking: too many wrong passcodes from one and it has to wait.
  */
-export function grantVip(displayName: string, pass: unknown): VipKind | null {
+export function grantVip(displayName: string, pass: unknown, from = ""): VipKind | null {
   const kind = vipOf(displayName);
   if (!kind) return null;
   const { env, missing, wrong } = PASSES[kind];
@@ -35,6 +37,9 @@ export function grantVip(displayName: string, pass: unknown): VipKind | null {
     if (process.env.NODE_ENV !== "production") return kind;
     throw new RoomServiceError("That name is reserved. Pick another one.", "vip-pass");
   }
-  if (typeof pass === "string" && pass && timingSafeEqual(digest(pass.trim()), digest(key))) return kind;
-  throw new RoomServiceError(pass ? wrong : missing, "vip-pass");
+  if (!pass) throw new RoomServiceError(missing, "vip-pass");
+  if (guessesUsedUp(from)) throw new RoomServiceError(TOO_MANY_GUESSES, "vip-pass");
+  if (typeof pass === "string" && timingSafeEqual(digest(pass.trim()), digest(key))) return kind;
+  noteWrongGuess(from);
+  throw new RoomServiceError(wrong, "vip-pass");
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { PlayLogView, PlayerRecord } from "@/server/services/playLog";
+import type { Place, PlayingNow, PlayLogView, PlayerRecord } from "@/server/services/playLog";
 import { translateMessage } from "@/lib/i18n/messages";
 import { characterById } from "@/lib/characters";
 import { formatSignedChips } from "@/lib/format";
+import { isPrivateIp, networkOf } from "@/lib/network";
 import { vipOf } from "@/lib/vip";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { HTML_LANG, type Lang } from "@/lib/i18n/lang";
@@ -33,6 +34,37 @@ function ago(at: number, now: number, words: Dict["owner"], lang: Lang): string 
 
 const when = (at: number, lang: Lang) =>
   at ? new Date(at).toLocaleString(HTML_LANG[lang], { dateStyle: "medium", timeStyle: "short" }) : "–";
+
+/** Intl's name for something, or `code` as it is when it has none. */
+function named(type: "region" | "language", code: string, lang: Lang): string {
+  try {
+    return new Intl.DisplayNames(HTML_LANG[lang], { type }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function clockName(timeZone: string, words: Dict["owner"], lang: Lang): string {
+  const city = timeZone.split("/").pop()!.replace(/_/g, " ");
+  try {
+    const zone = new Intl.DateTimeFormat(HTML_LANG[lang], { timeZone, timeZoneName: "longGeneric" })
+      .formatToParts(0).find((p) => p.type === "timeZoneName")?.value;
+    return words.cityTime({ city, zone: zone ?? city });
+  } catch {
+    return words.cityTime({ city, zone: city });
+  }
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Who else has played over each player's internet connections. */
+function sharers(players: PlayerRecord[]): (p: PlayerRecord) => string[] {
+  const byNetwork = new Map<string, Set<string>>();
+  for (const p of players) {
+    for (const net of p.places.map((place) => networkOf(place.ip)).filter(Boolean)) byNetwork.set(net, (byNetwork.get(net) ?? new Set()).add(p.name));
+  }
+  return (p) => [...new Set(p.places.flatMap((place) => [...(byNetwork.get(networkOf(place.ip)) ?? [])]))].filter((name) => name !== p.name);
+}
 
 export function OwnerBoard() {
   const t = useT();
@@ -69,6 +101,7 @@ export function OwnerBoard() {
 
   const ready = load.state === "ready" ? load.data : null;
   const askKey = load.state === "error" && load.needsKey;
+  const sharedWith = sharers(ready?.players ?? []);
 
   return (
     <main className="owner-page">
@@ -77,7 +110,7 @@ export function OwnerBoard() {
         <h1>{t.owner.title}</h1>
         {ready && (
           <p className="owner-sub">
-            {t.owner.summary(ready.players.length, ready.players.filter((p) => now - p.lastSeen < 7 * 864e5).length)}
+            {t.owner.summary(ready.players.length, ready.players.filter((p) => now - p.lastSeen < 7 * 864e5).length, ready.now.length)}
             <button type="button" className="owner-refresh" onClick={() => void fetchLog(key)}>{t.owner.refresh}</button>
           </p>
         )}
@@ -124,8 +157,10 @@ export function OwnerBoard() {
                   <thead>
                     <tr>
                       <th>{t.owner.cols.name}</th>
+                      <th>{t.owner.cols.where}</th>
+                      <th>{t.owner.cols.device}</th>
                       <th>{t.owner.cols.last}</th>
-                      <th>{t.owner.cols.first}</th>
+                      <th>{t.owner.cols.time}</th>
                       <th className="num">{t.owner.cols.tables}</th>
                       <th className="num">{t.owner.cols.hands}</th>
                       <th className="num">{t.owner.cols.net}</th>
@@ -133,7 +168,9 @@ export function OwnerBoard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {ready.players.map((p) => <PlayerRow key={p.name + p.firstSeen} p={p} now={now} />)}
+                    {ready.players.map((p) => (
+                      <PlayerRow key={p.name + p.firstSeen} p={p} now={now} playing={ready.now.filter((n) => sameName(n.name, p.name))} sharedWith={sharedWith(p)} />
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -162,10 +199,16 @@ export function OwnerBoard() {
   );
 }
 
-function PlayerRow({ p, now }: { p: PlayerRecord; now: number }) {
+const SHOWN_NAMES = 3;
+
+function PlayerRow({ p, now, playing, sharedWith }: { p: PlayerRecord; now: number; playing: PlayingNow[]; sharedWith: string[] }) {
   const t = useT();
   const { lang } = useLang();
   const regular = characterById(p.character);
+  const [latest, ...others] = p.places;
+  // Time at a table still open isn't on their record until the hand ends.
+  const seconds = p.seconds + playing.reduce((sum, n) => sum + n.seconds, 0);
+  const minutes = Math.floor(seconds / 60);
   return (
     <tr>
       <td>
@@ -173,13 +216,60 @@ function PlayerRow({ p, now }: { p: PlayerRecord; now: number }) {
           {regular && <i style={{ background: regular.color }} title={regular.name} aria-hidden />}
           <b data-vip={vipOf(p.name) ?? undefined}>{p.name}</b>
         </span>
+        {playing.length > 0 && <small className="owner-live">{t.owner.playingNow}</small>}
+        {sharedWith.length > 0 && (
+          <small className="owner-shared">{t.owner.sameConnection(sharedWith.slice(0, SHOWN_NAMES), Math.max(0, sharedWith.length - SHOWN_NAMES))}</small>
+        )}
       </td>
-      <td title={when(p.lastSeen, lang)}>{ago(p.lastSeen, now, t.owner, lang)}</td>
-      <td>{when(p.firstSeen, lang)}</td>
-      <td className="num">{p.tables}</td>
-      <td className="num">{p.hands}</td>
-      <td className={`num ${p.net > 0 ? "up" : p.net < 0 ? "down" : ""}`}>{formatSignedChips(p.net)}</td>
-      <td className="owner-table-name">{p.lastTable || "–"}</td>
+      <td data-label={t.owner.cols.where}>
+        {latest ? <Where place={latest} /> : "–"}
+        {others.length > 0 && (
+          <details className="owner-places">
+            <summary>{t.owner.otherPlaces(others.length)}</summary>
+            {others.map((place, i) => (
+              <div key={i}>
+                <Where place={place} />
+                <small>{[place.device, t.owner.browser(place.browser)].filter(Boolean).join(" · ")} · {ago(place.at, now, t.owner, lang)}</small>
+              </div>
+            ))}
+          </details>
+        )}
+      </td>
+      <td data-label={t.owner.cols.device}>
+        {latest?.device || latest?.browser ? [latest.device, t.owner.browser(latest.browser)].filter(Boolean).join(" · ") : "–"}
+        {latest?.language && <small>{named("language", latest.language, lang)}</small>}
+      </td>
+      <td data-label={t.owner.cols.last} title={when(p.lastSeen, lang)}>
+        {ago(p.lastSeen, now, t.owner, lang)}
+        <small>{t.owner.first(when(p.firstSeen, lang))}</small>
+      </td>
+      <td data-label={t.owner.cols.time}>{seconds || playing.length ? t.owner.duration(Math.floor(minutes / 60), minutes % 60) : "–"}</td>
+      <td data-label={t.owner.cols.tables} className="num">{p.tables}</td>
+      <td data-label={t.owner.cols.hands} className="num">{p.hands}</td>
+      <td data-label={t.owner.cols.net} className={`num ${p.net > 0 ? "up" : p.net < 0 ? "down" : ""}`}>{formatSignedChips(p.net)}</td>
+      <td data-label={t.owner.cols.lastTable} className="owner-table-name">{p.lastTable || "–"}</td>
     </tr>
+  );
+}
+
+function Where({ place }: { place: Place }) {
+  const t = useT();
+  const { lang } = useLang();
+  const area = [
+    place.country && named("region", place.country, lang),
+    place.timeZone && clockName(place.timeZone, t.owner, lang),
+  ].filter(Boolean).join(" · ");
+  return (
+    <>
+      {area}
+      {place.ip && (
+        <small>
+          {isPrivateIp(place.ip)
+            ? `${place.ip} · ${t.owner.ownNetwork}`
+            : <a href={`https://ipinfo.io/${place.ip}`} target="_blank" rel="noreferrer" title={t.owner.lookUp}>{place.ip}</a>}
+        </small>
+      )}
+      {place.from && <small>{t.owner.from(place.from)}</small>}
+    </>
   );
 }

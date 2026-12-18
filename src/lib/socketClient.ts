@@ -15,6 +15,13 @@ export function getSocket(): AppSocket {
       reconnection: true,
       reconnectionDelay: 500,
       reconnectionDelayMax: 3000,
+      // For the owner's page (src/server/connection.ts), along with what
+      // every request already carries: address, browser and language.
+      auth: (send) => send({
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        touch: navigator.maxTouchPoints > 1,
+        from: document.referrer,
+      }),
     });
   }
   return socket;

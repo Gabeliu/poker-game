@@ -32,6 +32,8 @@ const NOT_MESSAGES = new Set([
 const NOT_MESSAGE_FILES = [
   // Hand descriptions, internal invariants and the log's storage plumbing.
   "src/server/engine/evaluator.ts", "src/server/engine/deck.ts", "src/server/services/playLog.ts",
+  // Names of browsers and devices.
+  "src/server/connection.ts",
 ];
 
 function files(path: string): string[] {
@@ -174,7 +176,7 @@ describe("the dictionaries", () => {
   it("have no English left in the Chinese, outside names and card faces", () => {
     // Names of people, the game, instruments' makers and the licence stay as they are.
     // "Language · 语言" stays bilingual so either reader can find the switch.
-    const allowed = /Language|Felt|Poker|G-Money|Cindy|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|OWNER_KEY|GET|Upstash|EN|Rep|VIP|AKs|T9o/g;
+    const allowed = /Language|Felt|Poker|G-Money|Cindy|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|OWNER_KEY|GET|Upstash|ipinfo\.io|VPN|EN|Rep|VIP|AKs|T9o/g;
     const strings: string[] = [];
     const walk = (v: unknown) => {
       if (typeof v === "string") strings.push(v);

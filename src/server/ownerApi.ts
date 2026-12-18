@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readPlayLog } from "./services/playLog";
+import { clientIp } from "./connection";
+import { guessesUsedUp, noteWrongGuess, TOO_MANY_GUESSES } from "./guessLimit";
 
 /** The owner's page (/owner) reads its data from here. */
 export const OWNER_API_PATH = "/owner/api/players";
@@ -30,9 +32,13 @@ export async function handleOwnerApi(req: IncomingMessage, res: ServerResponse):
     }
   } else {
     const given = String(req.headers["x-owner-key"] ?? "");
+    const from = clientIp(req.headers, req.socket.remoteAddress);
+    if (guessesUsedUp(from)) return send(res, 429, { error: TOO_MANY_GUESSES });
     // Compared as digests, in constant time; a wrong guess also waits a
     // moment, so guessing is slow.
     if (!timingSafeEqual(digest(given), digest(expected))) {
+      // Opening the page with no key yet isn't a guess.
+      if (given) noteWrongGuess(from);
       await new Promise((r) => setTimeout(r, 600));
       return send(res, 401, { error: "Wrong key." });
     }
