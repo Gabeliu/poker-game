@@ -3,19 +3,50 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useRoomStore } from "@/hooks/useRoomStore";
 import { getVipPass, setVipPass, vipOf, type VipKind } from "@/lib/vip";
-import { useT } from "@/lib/i18n/LanguageProvider";
+import { translateMessage } from "@/lib/i18n/messages";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 
-/** Shown under the name field once the name is G-Money's or Cindy's: that
- * name's passcode, kept on this device so it's typed once (see joinRoom and
- * createRoom in useRoomStore, which send it). */
-export function VipPassField({ name, className }: { name: string; className?: string }) {
+/** For a form that asks for a name. Once the name is G-Money's or Cindy's,
+ * `field` is the box for its passcode, kept on this device so it's typed
+ * once (see joinRoom and createRoom in useRoomStore, which send it). Call
+ * `check` before going any further: it asks the server straight away, so a
+ * missing or wrong passcode is pointed out here, under the box, and not
+ * after they've picked a Regular. */
+export function useVipPass(name: string, className = "grid gap-1.5") {
   const kind = vipOf(name);
-  return kind && <PassInput key={kind} kind={kind} className={className} />;
+  const [checking, setChecking] = useState(false);
+  /** What the server said no to (in English), and whose passcode that was. */
+  const [refused, setRefused] = useState<{ kind: VipKind; error: string } | null>(null);
+
+  const check = async (): Promise<boolean> => {
+    if (!kind) return true;
+    setChecking(true);
+    const res = await useRoomStore.getState().checkVip(name.trim());
+    setChecking(false);
+    setRefused(res.ok ? null : { kind, error: res.error });
+    if (!res.ok) document.getElementById(INPUT_ID)?.focus();
+    return res.ok;
+  };
+
+  const field = kind && (
+    <PassInput
+      key={kind}
+      kind={kind}
+      className={className}
+      error={refused?.kind === kind ? refused.error : null}
+      onEdit={() => setRefused(null)}
+    />
+  );
+  return { field, check, checking };
 }
 
-function PassInput({ kind, className }: { kind: VipKind; className?: string }) {
+const INPUT_ID = "vip-pass";
+
+function PassInput({ kind, className, error, onEdit }: { kind: VipKind; className: string; error: string | null; onEdit: () => void }) {
   const t = useT();
+  const { lang } = useLang();
   const [pass, setPass] = useState("");
   useEffect(() => {
     // Read after mount: localStorage isn't there during the server render.
@@ -23,21 +54,27 @@ function PassInput({ kind, className }: { kind: VipKind; className?: string }) {
     setPass(getVipPass(kind));
   }, [kind]);
   return (
-    <div className={className ?? "grid gap-1.5"}>
-      <Label htmlFor="vip-pass">{t.vip[kind].passLabel}</Label>
+    <div className={className}>
+      <Label htmlFor={INPUT_ID}>{t.vip[kind].passLabel}</Label>
       <Input
-        id="vip-pass"
+        id={INPUT_ID}
         type="password"
         autoComplete="current-password"
         value={pass}
         data-vip={kind}
         data-testid="vip-pass"
         placeholder={t.vip[kind].passPlaceholder}
+        aria-invalid={error !== null}
+        aria-describedby={error ? `${INPUT_ID}-error` : undefined}
         onChange={(e) => {
           setPass(e.target.value);
           setVipPass(kind, e.target.value.trim());
+          onEdit();
         }}
       />
+      {error && (
+        <p id={`${INPUT_ID}-error`} role="alert" className="text-sm font-semibold" data-testid="vip-pass-error">{translateMessage(error, lang)}</p>
+      )}
     </div>
   );
 }

@@ -27,7 +27,7 @@ import { canResolveSeatClaim } from "@/lib/seatClaims";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
 import { vipOf } from "@/lib/vip";
-import { VipPassField } from "@/components/poker/VipPassField";
+import { useVipPass } from "@/components/poker/VipPassField";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { translateMessage } from "@/lib/i18n/messages";
@@ -157,8 +157,10 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   }, [castKey]);
 
   const gate = useRegularGate();
-  const handleJoin = () => {
-    if (!displayName.trim()) return;
+  const vipPass = useVipPass(displayName, "grid gap-1.5 mb-4");
+  const handleJoin = async () => {
+    if (!displayName.trim() || vipPass.checking) return;
+    if (!(await vipPass.check())) return;
     void gate.ensure(() => void joinAsSelf(), undefined, roomId);
   };
   const joinAsSelf = async () => {
@@ -278,11 +280,11 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               onKeyDown={(e) => e.key === "Enter" && handleJoin()}
             />
           </div>
-          <VipPassField name={displayName} className="grid gap-1.5 mb-4" />
+          {vipPass.field}
 
           <button
             className="opening-action"
-            disabled={!displayName.trim() || joining || !connected}
+            disabled={!displayName.trim() || joining || vipPass.checking || !connected}
             data-testid="table-join-submit"
             onClick={handleJoin}
           >

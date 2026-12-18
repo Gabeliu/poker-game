@@ -20,7 +20,7 @@ import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
 import { getVipPass, vipOf } from "@/lib/vip";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
-import { VipPassField } from "@/components/poker/VipPassField";
+import { useVipPass } from "@/components/poker/VipPassField";
 import { HeroStage } from "@/components/poker/hero/HeroStage";
 import { BlindFields } from "@/components/poker/BlindFields";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
@@ -58,6 +58,7 @@ export default function Home() {
     if (stored) setTimeout(() => setName(stored), 0);
   }, []);
   const vip = vipOf(name);
+  const vipPass = useVipPass(name);
   const [roomName, setRoomName] = useState(t.common.defaultRoomName);
   const [smallBlind, setSmallBlind] = useState("25");
   const [bigBlind, setBigBlind] = useState("50");
@@ -161,10 +162,10 @@ export default function Home() {
             <DocumentFlag name="opening" />
             <DialogTitle>{t.home.createTitle}</DialogTitle>
             <DialogDescription>{t.home.createIntro}</DialogDescription>
-            <form onSubmit={(e) => {
+            <form onSubmit={async (e) => {
               e.preventDefault();
-              if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
-              void gate.ensure(() => void handleCreate(), setCreateOpen);
+              if (creating || vipPass.checking || !name.trim() || hasBlindErrors(blindErrors)) return;
+              if (await vipPass.check()) void gate.ensure(() => void handleCreate(), setCreateOpen);
             }}>
               <div className="grid gap-1.5">
                 <Label htmlFor="display-name">{t.common.displayName}</Label>
@@ -178,7 +179,7 @@ export default function Home() {
                   autoFocus
                 />
               </div>
-              <VipPassField name={name} />
+              {vipPass.field}
               <div className="grid gap-1.5">
                 <Label htmlFor="room-name">{t.home.roomName}</Label>
                 <Input
@@ -199,7 +200,7 @@ export default function Home() {
               <p>{t.home.houseRulesLater}</p>
               <button
                 className="opening-action"
-                disabled={!name.trim() || creating || hasBlindErrors(blindErrors)}
+                disabled={!name.trim() || creating || vipPass.checking || hasBlindErrors(blindErrors)}
                 data-testid="create-table-submit"
               >
                 {creating ? t.home.creating : t.home.createTable} <ArrowRight />

@@ -35,6 +35,14 @@ export interface ClientToServerEvents {
     ) => void
   ) => void;
 
+  /** Is this name's passcode right? (Any name but G-Money's and Cindy's is
+   * fine without one.) Asked before the player picks a Regular; opening or
+   * joining a table checks again. */
+  "vip:check": (
+    payload: { displayName: string; vipPass?: string },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
   /** "That taken name is me — give me my seat back." Opens a request that
    * the host answers; the asker hears back via seatClaim:approved/rejected. */
   "seatClaim:request": (

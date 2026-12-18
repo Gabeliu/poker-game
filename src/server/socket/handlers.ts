@@ -125,6 +125,15 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
+  socket.on("vip:check", (payload, ack) => {
+    try {
+      grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
+      ack({ ok: true });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
   socket.on("seatClaim:request", (payload, ack) => {
     try {
       const room = getRoomOrThrow(String(payload.roomId ?? "").toUpperCase());

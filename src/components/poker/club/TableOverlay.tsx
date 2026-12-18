@@ -72,17 +72,22 @@ function reducedMotion(): boolean {
 
 // ---------------------------------------------------------------- throws
 
-/** How much of a show each throw gets. One on its own gets everything; one of
- * many in a row a third of the pieces; and once the air is full of them, the
- * hit alone, so a slow phone keeps up with a whole table throwing. */
-type Show = "full" | "some" | "hit";
+/** How much of a show each throw gets where it hits. One on its own gets
+ * everything; one of many in a row a third of the pieces; then, as they pile
+ * up, the star alone, and then nothing but the mark it leaves on the picture,
+ * so a slow phone keeps up with a whole table throwing. The flight itself is
+ * never what's cut: without it, things just appear on people. */
+type Show = "full" | "some" | "star" | "none";
 
-interface FlightSpec { id: string; item: ThrowItem; from: Box; to: Box; vip?: VipKind; show: Show }
+interface FlightSpec { id: string; item: ThrowItem; from: Box; to: Box; vip?: VipKind; show: Show; mine: boolean; thrownAt: number }
 
-/** This many up at once counts as full, and past MAX_FLIGHTS a throw still
- * lands on the picture, just without its flight. */
+/** With this many hits playing out, the next is a star alone... */
 const CROWDED = 7;
-const MAX_FLIGHTS = 12;
+/** ...and with this many, not even that. */
+const MAX_HITS = 12;
+/** Other people's throws in the air at once: more than anyone could tell
+ * apart. Your own always fly. */
+const MAX_IN_AIR = 30;
 
 /** How much each thing turns on its way over. */
 const SPIN: Record<ThrowItem, number> = { tomato: 540, rose: 280, ice: 720, fish: -420, drink: 360, cash: 0, petals: 200 };
@@ -92,26 +97,37 @@ function Flights({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) 
   const [flights, setFlights] = useState<FlightSpec[]>([]);
   useEffect(() => useThrowStore.subscribe(({ latest }, before) => {
     if (latest === before.latest || !showThrows || reducedMotion()) return;
+    const now = performance.now();
     const me = room.you.playerId;
     const deciding = me !== null && room.hand.activePlayerId === me;
     const add: FlightSpec[] = [];
     for (const t of latest) {
       // A run keeps landing on the pictures, but while it's your turn none of
-      // it crosses your cards, the pot or the stacks.
-      if (deciding && t.n > 2) continue;
+      // it crosses your cards, the pot or the stacks, unless you threw it.
+      const mine = t.from === me;
+      if (deciding && t.n > 2 && !mine) continue;
       const to = boxIn(stage, avatarOf(stage, t.to, me));
       if (!to) continue;
       // Someone not at the table throws from the crowd: up from the bottom edge.
       const from = boxIn(stage, avatarOf(stage, t.from, me)) ??
         { x: stage.clientWidth / 2, y: stage.clientHeight + to.size / 2, size: to.size, top: stage.clientHeight, bottom: stage.clientHeight };
       const thrower = room.players.find((p) => p.id === t.from);
-      add.push({ id: t.id, item: t.item, from, to, vip: thrower?.vip, show: t.n > 2 ? "some" : "full" });
+      add.push({ id: t.id, item: t.item, from, to, vip: thrower?.vip, show: t.n > 2 ? "some" : "full", mine, thrownAt: now });
     }
     if (!add.length) return;
-    setFlights((list) => [
-      ...list,
-      ...add.slice(0, Math.max(0, MAX_FLIGHTS - list.length)).map((f, i) => (list.length + i >= CROWDED ? { ...f, show: "hit" as const } : f)),
-    ]);
+    setFlights((list) => {
+      const next = [...list];
+      let hits = list.filter((f) => f.show !== "none").length;
+      let inAir = list.filter((f) => now - f.thrownAt < THROW_FLIGHT_MS).length;
+      for (const f of add) {
+        if (inAir >= MAX_IN_AIR && !f.mine) continue;
+        const show = hits >= MAX_HITS ? "none" : hits >= CROWDED ? "star" : f.show;
+        next.push({ ...f, show });
+        inAir += 1;
+        if (show !== "none") hits += 1;
+      }
+      return next;
+    });
   }), [room, stage, showThrows]);
 
   const land = useCallback((id: string) => setFlights((list) => list.filter((x) => x.id !== id)), []);
@@ -145,7 +161,8 @@ const Flight = memo(function Flight({ spec, onDone }: { spec: FlightSpec; onDone
     const flight = el.animate(frames, { duration: THROW_FLIGHT_MS, easing: "linear", fill: "forwards" });
     // Gone the instant it hits: the burst and the picture take it from there.
     flight.finished.then(() => { el.style.visibility = "hidden"; }, () => {});
-    const done = setTimeout(() => onDone(spec.id), THROW_FLIGHT_MS + (spec.show === "hit" ? 400 : vipThrower(item) ? 2400 : spec.show === "some" ? 900 : 1300));
+    const after = spec.show === "none" ? 50 : spec.show === "star" ? 400 : vipThrower(item) ? 2400 : spec.show === "some" ? 900 : 1300;
+    const done = setTimeout(() => onDone(spec.id), THROW_FLIGHT_MS + after);
     return () => {
       flight.cancel();
       clearTimeout(done);
@@ -159,7 +176,7 @@ const Flight = memo(function Flight({ spec, onDone }: { spec: FlightSpec; onDone
       <span ref={fly} className={cn("fly", `fly-${item}`)} data-vip={spec.vip} data-plain={spec.show !== "full" || undefined} style={{ width: size, height: size }}>
         <ThrowItemArt item={item} />
       </span>
-      <Burst id={spec.id} item={item} at={to} delay={THROW_FLIGHT_MS} show={spec.show} />
+      {spec.show !== "none" && <Burst id={spec.id} item={item} at={to} delay={THROW_FLIGHT_MS} show={spec.show} />}
     </>
   );
 });
@@ -189,7 +206,7 @@ function Burst({ id, item, at, delay, show = "full" }: { id: string; item: Throw
     const rnd = seeded(id);
     const k = clamp(at.size / 40, 0.75, 1.5);
     const out: { bit: Bit; style: CSSProperties }[] = [];
-    if (show === "hit") return out;
+    if (show === "star") return out;
     for (const { bit, color, count } of SPRAY[item]) {
       for (let i = 0; i < (show === "some" ? Math.ceil(count / 3) : count); i++) {
         if (RAINS.includes(bit)) {

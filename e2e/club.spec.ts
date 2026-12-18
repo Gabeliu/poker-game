@@ -165,29 +165,74 @@ test.describe("The club", () => {
     await expect(host.locator(".self-cards [role=img]")).toHaveCount(2);
   });
 
+  test("every throw flies across, however fast they come", async ({ browser }) => {
+    test.setTimeout(90_000);
+    const [host, bea] = await table(browser, ["Host", "Bea"]);
+    for (const page of [host, bea]) {
+      await page.evaluate(() => {
+        const seen = { flew: 0, landed: 0 };
+        (window as unknown as { __throws: typeof seen }).__throws = seen;
+        new MutationObserver((changes) => {
+          for (const el of changes.flatMap((c) => [...c.addedNodes])) {
+            if (!(el instanceof Element)) continue;
+            if (el.matches(".fly")) seen.flew++;
+            if (el.matches(".throw-land")) seen.landed++;
+          }
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+    }
+    await host.getByTestId("throw-trigger").first().click();
+    // About as fast as anyone can tap.
+    await host.getByTestId("throw-tomato").evaluate(async (button) => {
+      for (let i = 0; i < 40; i++) {
+        button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+        window.dispatchEvent(new PointerEvent("pointerup"));
+        await new Promise((r) => setTimeout(r, 105));
+      }
+    });
+    for (const page of [host, bea]) {
+      const seen = () => page.evaluate(() => (window as unknown as { __throws: { flew: number; landed: number } }).__throws);
+      await expect.poll(async () => (await seen()).landed).toBeGreaterThan(35);
+      await expect(page.locator(".throw-land")).toHaveCount(0, { timeout: 8_000 });
+      const { flew, landed } = await seen();
+      expect(flew).toBe(landed);
+    }
+  });
+
   test("throwing never uses up the moves you need to play", async ({ browser }) => {
     test.setTimeout(90_000);
     const pages = await table(browser, ["Host", "Bea"]);
     const [host, bea] = pages;
     await host.getByTestId("start-hand-button").click();
-    await host.getByTestId("throw-trigger").first().click();
-    await host.getByTestId("throw-tomato").hover();
-    await host.mouse.down();
+    const toAct = async (page: Page) => page.getByTestId("action-fold").isVisible();
+    await expect.poll(async () => (await toAct(host)) !== (await toAct(bea))).toBe(true);
+    const [deciding, waiting] = (await toAct(host)) ? [host, bea] : [bea, host];
+
     // Whoever has to decide sees it land, but nothing crosses their cards.
-    await expect(bea.getByTestId("throw-count")).toBeVisible();
-    const hostActs = await host.getByTestId("action-fold").isVisible();
-    const [deciding, waiting] = hostActs ? [host, bea] : [bea, host];
-    await expect(deciding.getByTestId("action-fold")).toBeVisible();
-    await expect(deciding.locator(".fly")).toHaveCount(0);
+    await waiting.getByTestId("throw-trigger").first().click();
+    await waiting.getByTestId("throw-tomato").hover();
+    await waiting.mouse.down();
     await expect(deciding.getByTestId("throw-count")).toBeVisible();
+    await expect(deciding.locator(".fly")).toHaveCount(0);
     await expect.poll(() => waiting.locator(".fly").count()).toBeGreaterThan(0);
     for (let i = 0; i < 10; i++) {
       expect(await deciding.locator(".fly").count()).toBe(0);
       await deciding.waitForTimeout(100);
     }
+    await waiting.mouse.up();
+
+    // What they throw themselves does fly, on their own turn too.
+    await deciding.getByTestId("throw-trigger").first().click();
+    await deciding.getByTestId("throw-tomato").hover();
+    await deciding.mouse.down();
+    await expect(waiting.locator(".self-avatar").getByTestId("throw-count")).toContainText(/×([5-9]|\d\d)/);
+    for (let i = 0; i < 10; i++) {
+      expect(await deciding.locator(".fly").count()).toBeGreaterThan(0);
+      await deciding.waitForTimeout(100);
+    }
     // A long hold, more than the connection's whole allowance of anything else.
-    await host.waitForTimeout(9_000);
-    await host.mouse.up();
+    await deciding.waitForTimeout(9_000);
+    await deciding.mouse.up();
     const folder = await foldFirstToAct(pages);
     await expect(folder.getByTestId("action-fold")).toHaveCount(0);
     await expect(bea.getByTestId("hand-result-summary")).toBeVisible();

@@ -61,6 +61,9 @@ interface RoomStoreState {
   resync: () => void;
   createRoom: (displayName: string, settings: Partial<RoomSettings>) => Promise<Ack & { roomId?: string }>;
   joinRoom: (roomId: string, displayName: string) => Promise<Ack>;
+  /** Whether this device's passcode opens a special name (lib/vip.ts). The
+   * error stays in the server's English, for the form to translate. */
+  checkVip: (displayName: string) => Promise<Ack>;
   /** Walks away from the current table: tells the server (so the seat shows
    * as away instead of staying "connected") and drops the local copy of the
    * room. The stored token is kept, so coming back resumes the same seat. */
@@ -369,6 +372,17 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     if (res.ok) storeCharacter(character);
     return res;
   },
+  checkVip: (displayName) =>
+    new Promise((resolve) => {
+      const vip = vipOf(displayName);
+      if (!vip) return resolve({ ok: true });
+      // No answer in time: carry on, the server checks again at the table.
+      const timer = setTimeout(() => resolve({ ok: true }), 5000);
+      getSocket().emit("vip:check", { displayName, vipPass: getVipPass(vip) }, (res) => {
+        clearTimeout(timer);
+        resolve(res);
+      });
+    }),
   peekCharacters: (roomId) =>
     new Promise((resolve) => {
       // Best effort and quick: the server checks again when they join.

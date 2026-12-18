@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetGuessesForTests } from "@/server/guessLimit";
+import { roomStore } from "@/server/services/roomStore";
+import { registerRoomHandlers } from "@/server/socket/handlers";
+
+type Answer = { ok: boolean; error?: string };
+
+/** The handlers, as one connection sees them. */
+function connect() {
+  const on = new Map<string, (payload: unknown, ack: (res: Answer) => void) => void>();
+  const socket = {
+    id: "s1", data: {}, use: () => {}, handshake: { headers: { "cf-connecting-ip": "203.0.113.7" }, address: "10.0.0.1", auth: {} },
+    on: (event: string, handler: (payload: unknown, ack: (res: Answer) => void) => void) => on.set(event, handler),
+  };
+  registerRoomHandlers({} as Parameters<typeof registerRoomHandlers>[0], socket as unknown as Parameters<typeof registerRoomHandlers>[1]);
+  return (payload: unknown) => {
+    let answer: Answer | undefined;
+    on.get("vip:check")!(payload, (res) => (answer = res));
+    return answer;
+  };
+}
+
+describe("vip:check", () => {
+  beforeEach(() => {
+    resetGuessesForTests();
+    vi.stubEnv("OWNER_KEY", "goldfish");
+    vi.stubEnv("CINDY_KEY", "moonlight");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetGuessesForTests();
+  });
+
+  it("answers for a name and passcode without opening anything", () => {
+    const check = connect();
+    const tables = roomStore.size();
+    expect(check({ displayName: "Bea" })).toEqual({ ok: true });
+    expect(check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true });
+    expect(check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true });
+    expect(check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
+    expect(check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
+    expect(check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });
+    expect(check({})).toEqual({ ok: true });
+    expect(roomStore.size()).toBe(tables);
+  });
+
+  it("is no way around the limit on guesses", () => {
+    const check = connect();
+    for (let i = 0; i < 10; i++) check({ displayName: "Cindy", vipPass: `guess ${i}` });
+    expect(check({ displayName: "Cindy", vipPass: "moonlight" })?.error).toMatch(/Too many wrong tries/);
+  });
+});
