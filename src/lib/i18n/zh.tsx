@@ -429,6 +429,8 @@ export const zh: Dict = {
     save: "保存设置",
     hostTag: "（房主）",
     makeHost: "设为房主",
+    removeAfterHand: "这手牌打完才能移除。",
+    botLeavesAfterHand: "打完这手就走。",
   },
 
   runIt: {

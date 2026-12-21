@@ -256,4 +256,63 @@ test.describe("AI players", () => {
     expect(cues).toContain("action:theirs");
     expect(cues.some((c) => c.startsWith("win"))).toBe(true);
   });
+
+  test("the host removes players from their name: AI players at once or after their hand, people between hands", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const host = await (await browser.newContext()).newPage();
+    const guest = await (await browser.newContext()).newPage();
+    const roomId = await createRoom(host, "Host");
+    await requestBuyIn(host, BUY_IN);
+    await approveLatestRequest(host, "Host");
+    await addBotFromLobby(host, "easy", "riot");
+    await addBotFromLobby(host, "hard", "ghost");
+    await joinRoom(guest, roomId, "Guest");
+    await requestBuyIn(guest, BUY_IN);
+    await approveLatestRequest(host, "Guest");
+    await expect(guest.getByTestId("your-stack")).toHaveAttribute("data-your-chips", String(BUY_IN), { timeout: 10_000 });
+
+    const name = (page: Page, who: string) => page.locator(`[data-testid="player-seat"][data-player-name="${who}"] .seat-name`);
+    const menu = host.locator('[data-testid="player-menu"][data-state="open"]');
+    // Only the host's names open a menu; the picture still throws things.
+    await expect(guest.getByTestId("seat-name-menu")).toHaveCount(0);
+    await expect(host.getByTestId("seat-name-menu")).toHaveCount(3);
+
+    // An AI player between hands: gone at once, for everyone.
+    await name(host, "Riot").click();
+    await expect(menu).toContainText("Riot");
+    await menu.getByTestId("player-menu-remove").click();
+    await expect(guest.locator('[data-testid="player-seat"][data-player-name="Riot"]')).toHaveCount(0);
+    await expect(host.locator('[data-testid="player-seat"][data-player-name="Riot"]')).toHaveCount(0);
+
+    // During a hand: a person can't be removed yet; an AI player finishes the hand first.
+    await host.getByTestId("start-hand-button").click();
+    await expect(host.getByTestId("start-hand-button")).toHaveCount(0);
+    await name(host, "Guest").click();
+    await expect(menu.getByTestId("player-menu-remove")).toBeDisabled();
+    await expect(menu).toContainText("You can remove them once this hand is over.");
+    await host.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await name(host, "Ghost").click();
+    await menu.getByTestId("player-menu-remove").click();
+    await expect(host.locator("body")).toContainText("Ghost will leave after this hand");
+    await name(host, "Ghost").click();
+    await expect(menu.getByTestId("player-menu-remove")).toBeDisabled();
+    await expect(menu).toContainText("Leaving after this hand");
+    await host.keyboard.press("Escape");
+    // The hand plays out (Ghost still plays it), then Ghost goes.
+    for (let i = 0; i < 400 && !(await visible(host, "hand-result-summary")); i++) {
+      for (const page of [host, guest]) await takeTurn(page, false);
+      await host.waitForTimeout(250);
+    }
+    await expect(host.getByTestId("hand-result-summary")).toBeVisible();
+    await expect(guest.locator('[data-testid="player-seat"][data-player-name="Ghost"]')).toHaveCount(0, { timeout: 15_000 });
+
+    // A person between hands: after an "are you sure?".
+    await name(host, "Guest").click();
+    await menu.getByTestId("player-menu-remove").click();
+    await expect(host.getByTestId("confirm-remove-player")).toBeVisible();
+    await host.getByTestId("confirm-remove-player").click();
+    await expect(host.locator('[data-testid="player-seat"][data-player-name="Guest"]')).toHaveCount(0);
+    await expect(guest.getByTestId("table-join-submit")).toBeVisible({ timeout: 10_000 });
+  });
 });

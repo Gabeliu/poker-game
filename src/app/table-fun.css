@@ -340,6 +340,18 @@
 .seat-menu > button:not(:disabled):is(:hover, :focus-visible) { outline: none; background: #1f2a2d; border-color: #c4f450; }
 .seat-menu > button:disabled { color: #7d7a70; cursor: not-allowed; }
 .seat-menu > button:disabled svg { color: inherit; }
+/* The host's menu on a player's name (HostPlayerMenu). */
+.game-client .poker-table .seat-name-menu { cursor: pointer; }
+.game-client .poker-table .seat-name-menu:is(:hover, :focus-visible, [data-state="open"]) {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.seat-menu-name { display: flex; align-items: center; gap: 5px; margin: 0 2px 1px; }
+.seat-menu-name svg { width: 13px; height: 13px; color: #c4f450; }
+.seat-menu-name small { margin-left: 2px; font: 700 10px/1 var(--font-geist-sans), sans-serif; font-style: normal; text-transform: none; color: #b8b3a2; }
+.seat-menu > .seat-menu-remove:not(:disabled) svg { color: #ff6a5c; }
 
 /* The host's AI player menu (AddBotMenu): how hard it plays, and who plays. */
 /* Never taller than the room Radix finds beside the seat: what doesn't fit

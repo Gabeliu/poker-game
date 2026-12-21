@@ -46,6 +46,9 @@ interface PlayerSeatProps {
   /** The club's layer on the avatar (things thrown, Rep) and the button to
    * throw something: drawn inside the avatar's square. */
   avatarExtras?: React.ReactNode;
+  /** The host's menu for this player, opened from their name: given the
+   * name, ready to be its trigger. */
+  nameMenu?: (name: React.ReactElement) => React.ReactNode;
 }
 
 export function PlayerSeat({
@@ -64,6 +67,7 @@ export function PlayerSeat({
   isRunItTwice,
   odds,
   avatarExtras,
+  nameMenu,
 }: PlayerSeatProps) {
   const t = useT();
   const clockOffset = useRoomStore((s) => s.clockOffset);
@@ -159,7 +163,23 @@ export function PlayerSeat({
         </div>
 
         <div className="seat-info">
-          <SeatName name={player.displayName} className="seat-name" />
+          {nameMenu ? nameMenu(
+            <SeatName
+              name={player.displayName}
+              className="seat-name seat-name-menu"
+              role="button"
+              tabIndex={0}
+              data-testid="seat-name-menu"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }
+              }}
+            />
+          ) : (
+            <SeatName name={player.displayName} className="seat-name" />
+          )}
           {odds != null ? (
             <SeatOdds share={odds} />
           ) : allIn ? (

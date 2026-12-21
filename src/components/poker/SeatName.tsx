@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from "react";
 import { cn } from "@/lib/utils";
 import { fitName, type NameFit } from "@/lib/nameFit";
 import type { VipKind } from "@/lib/vip";
@@ -24,8 +24,20 @@ function emsIn(style: CSSStyleDeclaration): (text: string) => number {
 /** A player's name on their plate, always in full: it shrinks a little or
  * takes two lines before anything is left off (see lib/nameFit). The plate's
  * CSS says how: --name-max, --name-one and --name-two, in px. */
-export function SeatName({ name, suffix, vip, className }: { name: string; suffix?: string; vip?: VipKind; className: string }) {
+export function SeatName({ name, suffix, vip, className, ref: outerRef, ...rest }: {
+  name: string;
+  suffix?: string;
+  vip?: VipKind;
+  className: string;
+  /** For a menu that opens from the name (see HostPlayerMenu). */
+  ref?: Ref<HTMLSpanElement>;
+} & Omit<HTMLAttributes<HTMLSpanElement>, "className" | "children">) {
   const ref = useRef<HTMLSpanElement>(null);
+  const setRef = useCallback((el: HTMLSpanElement | null) => {
+    ref.current = el;
+    if (typeof outerRef === "function") outerRef(el);
+    else if (outerRef) outerRef.current = el;
+  }, [outerRef]);
   const [fit, setFit] = useState<NameFit | null>(null);
 
   useLayoutEffect(() => {
@@ -58,7 +70,7 @@ export function SeatName({ name, suffix, vip, className }: { name: string; suffi
 
   const at = fit?.breakAt ?? null;
   return (
-    <span ref={ref} className={cn("fit-name", className)} data-lines={at === null ? 1 : 2} data-vip={vip} style={fit ? { fontSize: fit.size } : undefined}>
+    <span {...rest} ref={setRef} className={cn("fit-name", className)} data-lines={at === null ? 1 : 2} data-vip={vip} style={fit ? { fontSize: fit.size } : undefined}>
       {at === null ? name : <>{name.slice(0, at)}<br />{name.slice(at)}</>}
       {suffix && <> <small>{suffix}</small></>}
     </span>

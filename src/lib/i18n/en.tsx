@@ -453,6 +453,8 @@ export const en = {
     save: "Save settings",
     hostTag: "(host)",
     makeHost: "Make host",
+    removeAfterHand: "You can remove them once this hand is over.",
+    botLeavesAfterHand: "They'll finish this hand, then go.",
   },
 
   runIt: {

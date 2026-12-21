@@ -34,6 +34,7 @@ import { Bot, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AddBotMenu } from "./AddBotMenu";
+import { HostPlayerMenu } from "./HostPlayerMenu";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CharacterId } from "@/lib/characters";
 
@@ -251,6 +252,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
                 avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
+                nameMenu={isHost ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
               />
             );
           }
