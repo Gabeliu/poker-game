@@ -5,6 +5,7 @@ import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, Soc
 import { registerRoomHandlers } from "./src/server/socket/handlers";
 import { roomStore } from "./src/server/services/roomStore";
 import { forgetRoom } from "./src/server/services/playLog";
+import { forgetBots } from "./src/server/socket/botDriver";
 import { OWNER_API_PATH, handleOwnerApi } from "./src/server/ownerApi";
 
 // Rooms live only in memory; drop ones nobody has been connected to for a
@@ -63,7 +64,10 @@ app.prepare().then(() => {
     registerRoomHandlers(io, socket);
   });
 
-  setInterval(() => roomStore.reapIdleRooms(IDLE_ROOM_TTL_MS).forEach(forgetRoom), REAP_INTERVAL_MS).unref();
+  setInterval(() => roomStore.reapIdleRooms(IDLE_ROOM_TTL_MS).forEach((roomId) => {
+    forgetRoom(roomId);
+    forgetBots(roomId);
+  }), REAP_INTERVAL_MS).unref();
 
   if (KEEP_AWAKE_URL) {
     setInterval(() => {

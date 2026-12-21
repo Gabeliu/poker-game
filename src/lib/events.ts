@@ -11,6 +11,7 @@
 import type { ActionRequest, BuyInRequestType, ClientRoomView, RoomSettings, RunItChoice, SeatNumber } from "./types";
 import type { CharacterId } from "./characters";
 import type { CallKind, TableThrow, ThrowItem } from "./club";
+import type { BotDifficulty } from "./bots";
 
 // ---- Client -> Server ----
 
@@ -98,6 +99,20 @@ export interface ClientToServerEvents {
   "host:transferOwnership": (
     payload: { roomId: string; playerId: string },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** Seats an AI player (see src/server/ai): at `seat`, or the first open
+   * one; as `character`, or any Regular nobody has. Host only. */
+  "host:addBot": (
+    payload: { roomId: string; seat?: SeatNumber; difficulty: BotDifficulty; character?: CharacterId | null },
+    ack: (res: { ok: true; playerId: string } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** Takes an AI player off the table — straight away, or after the hand
+   * it's playing (`leaving`). Host only. */
+  "host:removeBot": (
+    payload: { roomId: string; playerId: string },
+    ack: (res: { ok: true; leaving: boolean } | { ok: false; error: string }) => void
   ) => void;
 
   "seat:take": (

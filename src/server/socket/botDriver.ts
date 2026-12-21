@@ -1,0 +1,239 @@
+import type { Server } from "socket.io";
+import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
+import type { ActionRequest, RoomState, RunItChoice } from "@/lib/types";
+import { buildClientView } from "@/server/services/roomService";
+import { roomStore } from "@/server/services/roomStore";
+import { postSystemMessage } from "@/server/services/chatService";
+import { chooseRunIt, submitAction } from "@/server/engine/handEngine";
+import { getLegalActions } from "@/server/engine/betting";
+import { PERSONALITIES, SKILL } from "@/server/ai/personalities";
+import { decideAction, decideRunIt } from "@/server/ai/decide";
+import { forgetTable, observeTable, tableNotes } from "@/server/ai/observer";
+import { forgetBotDepartures, nextBotDeparture } from "@/server/ai/botService";
+import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer, watchBroadcasts } from "./broadcast";
+
+type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
+
+/**
+ * Plays the AI players' turns. It sees every broadcast of a table that has
+ * AI players (via watchBroadcasts), and when it's one of theirs to act it
+ * decides — from that player's own view of the table, the same one a person
+ * in the seat would be sent — and after a person-like pause submits the
+ * action through the hand engine's own submitAction, then does exactly what
+ * the action:submit handler does after a click: broadcast, turn timer, and
+ * the all-in reveal timer. So everything a person's action sets off (their
+ * Regular's move and sound, the all-in face-off, run it twice, the
+ * showdown) an AI player's does too.
+ *
+ * One pending move per table, keyed to the exact turn it was decided for
+ * (hand, street, player and that turn's deadline): if anything moved the
+ * game on first, the move is dropped rather than played into a different
+ * spot, so an AI player can never act twice or out of turn. Should it fail
+ * to act at all, the table's ordinary turn timer still checks or folds it,
+ * as it would anyone. Tables without AI players are never touched.
+ */
+
+/** Shortest and longest pause before an AI player acts (ms). */
+const MIN_THINK_MS = 550;
+const MAX_THINK_MS = 6_000;
+/** Always this much of the turn clock left when it acts. */
+const CLOCK_MARGIN_MS = 1_500;
+/** Extra at the start of a street, while its cards are dealt on screen. */
+const NEW_HAND_PAUSE_MS = 1_000;
+const NEW_STREET_PAUSE_MS = 700;
+/** After someone's raise or all-in, room for their Regular's move. */
+const AFTER_SHOW_MS = 1_700;
+
+interface Pending {
+  key: string;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+const pending = new Map<string, Pending>();
+const departures = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
+const tablesWithBots = new Set<string>();
+
+let started = false;
+/** Hooks the driver into every table broadcast. Safe to call more than once. */
+export function startBotDriver(): void {
+  if (started) return;
+  started = true;
+  watchBroadcasts(syncBots);
+}
+
+function disarm(roomId: string): void {
+  const p = pending.get(roomId);
+  if (p) clearTimeout(p.timer);
+  pending.delete(roomId);
+}
+
+/** Everything the driver keeps for a table, dropped. */
+export function forgetBots(roomId: string): void {
+  disarm(roomId);
+  const d = departures.get(roomId);
+  if (d) clearTimeout(d.timer);
+  departures.delete(roomId);
+  tablesWithBots.delete(roomId);
+  forgetTable(roomId);
+  forgetBotDepartures(roomId);
+}
+
+/** Which AI player's turn it is right now, and a key unique to that turn. */
+function turnOf(room: RoomState): { botId: string; key: string; kind: "action" | "runit" } | null {
+  const { hand } = room;
+  const decision = hand.runItDecision;
+  if (decision) {
+    const bot = room.players.find(
+      (p) => p.bot && decision.eligiblePlayerIds.includes(p.id) && !decision.choices[p.id]
+    );
+    return bot ? { botId: bot.id, key: `runit:${hand.handNumber}:${bot.id}:${decision.deadline}`, kind: "runit" } : null;
+  }
+  if (room.status !== "in-hand" || !hand.activePlayerId || hand.turnDeadline == null) return null;
+  const bot = room.players.find((p) => p.id === hand.activePlayerId && p.bot);
+  if (!bot) return null;
+  return { botId: bot.id, key: `turn:${hand.handNumber}:${hand.phase}:${bot.id}:${hand.turnDeadline}`, kind: "action" };
+}
+
+/** Runs on every broadcast of every table (see startBotDriver). */
+export function syncBots(io: AppServer, roomId: string): void {
+  const room = roomStore.get(roomId);
+  if (!room) {
+    if (tablesWithBots.has(roomId)) forgetBots(roomId);
+    return;
+  }
+  if (!room.players.some((p) => p.bot)) {
+    if (tablesWithBots.has(roomId)) forgetBots(roomId);
+    return;
+  }
+  tablesWithBots.add(roomId);
+  // What anyone watching just saw: no hole cards but those turned over.
+  observeTable(buildClientView(room, null));
+  scheduleDeparture(io, room);
+
+  const turn = turnOf(room);
+  if (!turn) return disarm(roomId);
+  if (pending.get(roomId)?.key === turn.key) return;
+  disarm(roomId);
+
+  try {
+    if (turn.kind === "runit") {
+      const bot = room.players.find((p) => p.id === turn.botId)!;
+      const { choice, thinkMs } = decideRunIt(PERSONALITIES[bot.character ?? "ace"], Math.random);
+      const deadline = room.hand.runItDecision!.deadline;
+      const delay = clampDelay(thinkMs, deadline - Date.now());
+      arm(roomId, turn.key, delay, () => playRunIt(io, roomId, turn.key, turn.botId, choice));
+      return;
+    }
+    const decision = planMove(room, turn.botId);
+    if (!decision) return;
+    arm(roomId, turn.key, decision.delay, () => playMove(io, roomId, turn.key, turn.botId, decision.action));
+  } catch (err) {
+    // A bot that can't make up its mind is left to the turn timer.
+    console.error("[bots] could not plan a move:", err);
+  }
+}
+
+function arm(roomId: string, key: string, delay: number, run: () => void): void {
+  const timer = setTimeout(() => {
+    if (pending.get(roomId)?.key === key) pending.delete(roomId);
+    run();
+  }, delay);
+  pending.set(roomId, { key, timer });
+}
+
+function clampDelay(ms: number, timeLeftMs: number): number {
+  const latest = Math.max(MIN_THINK_MS, Math.min(MAX_THINK_MS, timeLeftMs - CLOCK_MARGIN_MS));
+  return Math.round(Math.max(MIN_THINK_MS, Math.min(latest, ms)));
+}
+
+/** Decides now, from the bot's own view, and works out when to act. */
+function planMove(room: RoomState, botId: string): { action: ActionRequest; delay: number } | null {
+  const bot = room.players.find((p) => p.id === botId);
+  if (!bot?.bot) return null;
+  const notes = tableNotes(room.id);
+  const decision = decideAction(
+    buildClientView(room, botId),
+    botId,
+    PERSONALITIES[bot.character ?? "ace"],
+    SKILL[bot.bot.difficulty],
+    notes,
+    Math.random
+  );
+  if (!decision) return null;
+
+  let delay = decision.thinkMs;
+  const inHand = room.players.filter((p) => p.handStatus === "active");
+  if (inHand.every((p) => !p.hasActedThisStreet)) {
+    delay += room.hand.phase === "preflop" ? NEW_HAND_PAUSE_MS : NEW_STREET_PAUSE_MS;
+  }
+  const last = notes?.hand.handNumber === room.hand.handNumber ? notes.hand.lastAction : null;
+  if (last && (last.label === "Raise" || last.label === "Bet" || last.label === "All in") && Date.now() - last.at < AFTER_SHOW_MS) {
+    delay = Math.max(delay, AFTER_SHOW_MS + Math.random() * 500);
+  }
+  const timeLeft = (room.hand.turnDeadline ?? Date.now()) - Date.now();
+  return { action: decision.action, delay: clampDelay(delay, timeLeft) };
+}
+
+/** After a move: what the action:submit handler does after a person's. */
+function afterMove(io: AppServer, roomId: string): void {
+  void broadcastRoomState(io, roomId);
+  scheduleTurnTimer(io, roomId);
+  scheduleHandFlowTimer(io, roomId);
+}
+
+function playMove(io: AppServer, roomId: string, key: string, botId: string, action: ActionRequest): void {
+  try {
+    const room = roomStore.get(roomId);
+    // The game moved on without it (or the table's gone): nothing to do.
+    if (!room || turnOf(room)?.key !== key) return;
+    const deck = roomStore.getOrCreateDeck(roomId);
+    let result = submitAction(room, deck, botId, action, { paced: true });
+    if (!result.ok) {
+      // Shouldn't happen (it decided from the legal actions), but a refused
+      // move must never stall the table: check, or fold.
+      const bot = room.players.find((p) => p.id === botId);
+      if (bot && room.hand.activePlayerId === botId) {
+        const legal = getLegalActions(bot, room.hand, room.settings.bigBlind).legalActions;
+        result = submitAction(room, deck, botId, { action: legal.includes("check") ? "check" : "fold" }, { paced: true });
+      }
+    }
+    if (result.ok) afterMove(io, roomId);
+  } catch (err) {
+    console.error("[bots] move failed:", err);
+  }
+}
+
+function playRunIt(io: AppServer, roomId: string, key: string, botId: string, choice: RunItChoice): void {
+  try {
+    const room = roomStore.get(roomId);
+    if (!room || turnOf(room)?.key !== key) return;
+    const result = chooseRunIt(room, botId, choice);
+    if (!result.ok) return;
+    // As the runIt:choose handler does for a person's choice.
+    if (result.resolved) {
+      postSystemMessage(room, room.hand.runout?.runs === 2 ? "Running it twice." : "Running it once.");
+    }
+    void broadcastRoomState(io, roomId);
+    scheduleHandFlowTimer(io, roomId);
+  } catch (err) {
+    console.error("[bots] run-it choice failed:", err);
+  }
+}
+
+/** AI players leaving (out of chips, or asked to) go a moment after the
+ * hand ends: a broadcast then takes them off (tidyBots, before it builds
+ * anyone's view). */
+function scheduleDeparture(io: AppServer, room: RoomState): void {
+  const at = nextBotDeparture(room);
+  const existing = departures.get(room.id);
+  if (existing && existing.at === at) return;
+  if (existing) clearTimeout(existing.timer);
+  departures.delete(room.id);
+  if (at == null) return;
+  const roomId = room.id;
+  const timer = setTimeout(() => {
+    departures.delete(roomId);
+    if (roomStore.get(roomId)) void broadcastRoomState(io, roomId);
+  }, Math.max(0, at - Date.now()) + 20);
+  departures.set(roomId, { at, timer });
+}

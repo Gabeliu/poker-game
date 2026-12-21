@@ -21,6 +21,9 @@ import type { PublicPlayer, RoomSettings } from "@/lib/types";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { BlindFields } from "./BlindFields";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { useRoomStore } from "@/hooks/useRoomStore";
+import { toast } from "sonner";
+import { Bot } from "lucide-react";
 
 interface HostSettingsDialogProps {
   settings: RoomSettings;
@@ -70,6 +73,12 @@ export function HostSettingsDialog({
   const hasErrors = hasBlindErrors(blindErrors) || Boolean(turnError || minBuyInError || maxBuyInError);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
   const pendingRemovePlayer = players.find((p) => p.id === pendingRemoveId);
+  const removeBot = useRoomStore((s) => s.removeBot);
+  // Nothing to confirm: an AI player can always be added again.
+  const takeOffBot = async (playerId: string) => {
+    const res = await removeBot(playerId);
+    if (!res.ok) toast.error(res.error);
+  };
 
   const save = async () => {
     if (hasErrors) return;
@@ -214,9 +223,23 @@ export function HostSettingsDialog({
                     <p className="text-sm font-medium">
                       {p.displayName} {p.id === hostPlayerId && <span className="text-[var(--accent-lime)]">{t.host.hostTag}</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground tabular-nums">{formatChips(p.chips)} {t.common.chips}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {p.bot && <><Bot className="mr-1 inline h-3 w-3 align-[-2px] text-[var(--accent-lime)]" aria-hidden />{t.bots.label(t.bots.levels[p.bot.difficulty])} · </>}
+                      {p.bot?.leaving ? t.bots.leaving : <>{formatChips(p.chips)} {t.common.chips}</>}
+                    </p>
                   </div>
-                  {p.id !== hostPlayerId && (
+                  {p.bot ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                      disabled={p.bot.leaving}
+                      data-testid="remove-bot"
+                      onClick={() => void takeOffBot(p.id)}
+                    >
+                      {t.bots.remove}
+                    </Button>
+                  ) : p.id !== hostPlayerId && (
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => onTransferOwnership(p.id)}>
                         {t.host.makeHost}

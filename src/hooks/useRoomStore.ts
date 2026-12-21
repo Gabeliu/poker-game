@@ -12,6 +12,7 @@ import type {
 import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, storeToken } from "@/lib/socketClient";
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
+import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
 import { getVipPass, vipOf } from "@/lib/vip";
@@ -86,6 +87,9 @@ interface RoomStoreState {
   startHand: () => Promise<Ack>;
   removePlayer: (playerId: string) => Promise<Ack>;
   transferOwnership: (playerId: string) => Promise<Ack>;
+  /** Host only: seat an AI player (at `seat`, or the first open one). */
+  addBot: (difficulty: BotDifficulty, character: CharacterId | null, seat?: SeatNumber) => Promise<Ack>;
+  removeBot: (playerId: string) => Promise<Ack>;
   sitOut: (sittingOut: boolean) => Promise<Ack>;
   takeSeat: (seat: SeatNumber) => Promise<Ack>;
   submitAction: (action: ActionRequest) => Promise<Ack>;
@@ -353,6 +357,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   startHand: () => emitWithAck("host:startHand", { roomId: get().room!.id }),
   removePlayer: (playerId) => emitWithAck("host:removePlayer", { roomId: get().room!.id, playerId }),
   transferOwnership: (playerId) => emitWithAck("host:transferOwnership", { roomId: get().room!.id, playerId }),
+  addBot: (difficulty, character, seat) => emitWithAck("host:addBot", { roomId: get().room!.id, difficulty, character, seat }),
+  removeBot: (playerId) => emitWithAck("host:removeBot", { roomId: get().room!.id, playerId }),
   sitOut: (sittingOut) => emitWithAck("player:sitOut", { roomId: get().room!.id, sittingOut }),
   takeSeat: (seat) => emitWithAck("seat:take", { roomId: get().room!.id, seat }),
   submitAction: (action) => emitWithAck("action:submit", { roomId: get().room!.id, action }),

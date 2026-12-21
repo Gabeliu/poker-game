@@ -31,6 +31,8 @@ import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/club
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
+import { addBot, removeBot } from "@/server/ai/botService";
+import { startBotDriver } from "./botDriver";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 type AppSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -42,6 +44,9 @@ function errorMessage(err: unknown): string {
 }
 
 export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
+  // AI players' turns are played from the table's broadcasts (once per server).
+  startBotDriver();
+
   // Every event our client sends is (payload object, answer callback).
   // Anything else didn't come from it, and is dropped before a handler runs:
   // each handler answers its own errors through the callback, so without
@@ -331,6 +336,30 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
+  socket.on("host:addBot", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      assertHost(room, requirePlayerId(socket));
+      const bot = addBot(room, { seat: payload.seat, difficulty: payload.difficulty, character: payload.character });
+      ack({ ok: true, playerId: bot.id });
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  socket.on("host:removeBot", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      assertHost(room, requirePlayerId(socket));
+      const how = removeBot(room, payload.playerId);
+      ack({ ok: true, leaving: how === "leaving" });
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
   socket.on("seat:take", (payload, ack) => {
     try {
       const room = getRoomOrThrow(payload.roomId);
@@ -601,7 +630,8 @@ function detachFromRoom(io: AppServer, socket: AppSocket, verb: "disconnected" |
   if (!room || !player) return;
 
   player.connectionStatus = "disconnected";
-  if (room.players.every((p) => p.connectionStatus === "disconnected")) {
+  // AI players don't count: a table they're alone at is empty.
+  if (room.players.every((p) => p.bot || p.connectionStatus === "disconnected")) {
     roomStore.markEmpty(loc.roomId);
   }
   void broadcastRoomState(io, loc.roomId);

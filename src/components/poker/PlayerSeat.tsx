@@ -13,7 +13,7 @@ import { TurnTimer } from "./TurnTimer";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
-import { Crown, WifiOff } from "lucide-react";
+import { Bot, Crown, WifiOff } from "lucide-react";
 
 type BadgeKind = "D" | "SB" | "BB" | null;
 
@@ -140,6 +140,18 @@ export function PlayerSeat({
           {avatarExtras}
           {player.isHost && (
             <Crown className="seat-crown absolute -top-2 -left-1.5 h-3.5 w-3.5 text-[var(--accent-lime)]" fill="currentColor" />
+          )}
+          {/* An AI player: the corner a dropped connection would use (they never drop). */}
+          {player.bot && (
+            <span
+              className="seat-bot-tag"
+              title={t.bots.label(t.bots.levels[player.bot.difficulty])}
+              aria-label={t.bots.label(t.bots.levels[player.bot.difficulty])}
+              data-testid="seat-bot-tag"
+              data-difficulty={player.bot.difficulty}
+            >
+              <Bot aria-hidden />
+            </span>
           )}
           {player.connectionStatus === "disconnected" && (
             <WifiOff className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-black/70 p-0.5 text-[var(--danger)]" />

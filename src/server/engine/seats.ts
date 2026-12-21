@@ -14,13 +14,19 @@ export function getEligiblePlayers<T extends Pick<Player, "hasBoughtIn" | "sitti
 }
 
 /** Shared pre-deal validation; never drops reserved seats or changes eligibility. */
-export function getStartHandError<T extends Pick<Player, "hasBoughtIn" | "sittingOut" | "chips" | "seat" | "connectionStatus">>(players: T[]): string | null {
+export function getStartHandError<T extends Pick<Player, "hasBoughtIn" | "sittingOut" | "chips" | "seat" | "connectionStatus"> & Partial<Pick<Player, "bot">>>(players: T[]): string | null {
   // Keep disconnected seats reserved. Spectators do not block the table.
   if (players.some((player) => player.seat !== null && player.connectionStatus !== "connected")) {
     return "Waiting for all seated players to reconnect.";
   }
   if (getEligiblePlayers(players).length < 2) {
     return "At least 2 players with approved chips are required to start a hand.";
+  }
+  // AI players play with people, never just for each other: unless a
+  // person would be dealt in, nothing is dealt (so a table left to them
+  // doesn't play on by itself). Everyone seated is here by now (above).
+  if (players.some((p) => p.bot) && !getEligiblePlayers(players).some((p) => !p.bot)) {
+    return "A table with AI players needs at least one person playing to deal.";
   }
   return null;
 }

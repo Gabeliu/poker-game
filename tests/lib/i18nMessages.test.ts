@@ -26,6 +26,8 @@ const NOT_MESSAGES = new Set([
   "Called it", "On a roll", "Dare done",
   // The verb in "X left the table." / "X disconnected." (whole lines are checked below).
   "left the table",
+  // An action label (lib/tableMotion.ts) the AI players read from the table, never sent.
+  "All in",
   // Hand descriptions: translateHand, tested below.
   "Jack", "Queen", "King", "Ace", "Royal Flush", "Won uncontested — all other players folded",
 ]);

@@ -290,7 +290,9 @@ function RabbitIcon() {
 export function ClubBoard({ room }: { room: ClientRoomView }) {
   const t = useT();
   const rep = room.club?.rep ?? {};
+  // Rep is for the people at the table; AI players don't earn it.
   const ranked = room.players
+    .filter((p) => !p.bot)
     .map((p) => ({ p, rep: rep[p.id] ?? 0 }))
     .sort((a, b) => b.rep - a.rep || a.p.displayName.localeCompare(b.p.displayName));
   // (Names sort the same in every language, so everyone sees one order.)

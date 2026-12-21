@@ -56,7 +56,9 @@ export function PlayerListPanel({
               <SeatName name={p.displayName} suffix={p.id === meId ? t.table.you : undefined} vip={p.vip}
                 className={cn("player-list-name text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} />
               <p className="text-[10px] tabular-nums text-[var(--text-secondary)]">
-                {p.isHost ? `${t.common.host} · ` : ""}{statusFor(p, handInProgress, t)}
+                {p.isHost ? `${t.common.host} · ` : ""}
+                {p.bot ? `${t.bots.tag} · ${t.bots.levels[p.bot.difficulty]} · ` : ""}
+                {p.bot?.leaving ? t.bots.leaving : statusFor(p, handInProgress, t)}
               </p>
             </div>
             <span className="text-xs tabular-nums text-[var(--text-primary)]" title={exactIfShort(p.chips)}>{shortChips(p.chips)}</span>

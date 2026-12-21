@@ -160,6 +160,7 @@ function dareDone(room: RoomState, dare: DareDef, player: Player): boolean {
 }
 
 function checkDare(room: RoomState, player: Player): void {
+  if (player.bot) return; // Dares and Rep are for people.
   const club = clubOf(room);
   const dare = club.dare && club.dare.handNumber === room.hand.handNumber ? dareById(club.dare.id) : undefined;
   if (!dare || club.dare!.doneBy.includes(player.id)) return;

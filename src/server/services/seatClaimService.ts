@@ -25,6 +25,7 @@ export function requestSeatClaim(room: RoomState, displayName: string): SeatClai
   const wanted = (displayName ?? "").trim().toLowerCase();
   const player = wanted ? room.players.find((p) => p.displayName.toLowerCase() === wanted) : undefined;
   if (!player) throw new RoomServiceError("No one at this table has that name.");
+  if (player.bot) throw new RoomServiceError("That name belongs to an AI player at this table. Pick another name.");
 
   const claims = (room.seatClaims ??= []);
   if (claims.some((c) => c.playerId === player.id)) {

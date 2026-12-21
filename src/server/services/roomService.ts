@@ -177,8 +177,12 @@ export function joinRoom(
   }
 
   const sanitizedName = sanitizeDisplayName(displayName);
-  const nameTaken = room.players.some((p) => p.displayName.toLowerCase() === sanitizedName.toLowerCase());
-  if (nameTaken) {
+  const holder = room.players.find((p) => p.displayName.toLowerCase() === sanitizedName.toLowerCase());
+  // Not "taken" in the usual sense: there's no person to ask for that seat back.
+  if (holder?.bot) {
+    throw new RoomServiceError("That name belongs to an AI player at this table. Pick another name.");
+  }
+  if (holder) {
     throw new RoomServiceError("That name is already taken at this table.", "name-taken");
   }
 
@@ -319,6 +323,7 @@ export function updateSettings(room: RoomState, partial: Partial<RoomSettings>):
 export function transferOwnership(room: RoomState, toPlayerId: string): void {
   const target = room.players.find((p) => p.id === toPlayerId);
   if (!target) throw new RoomServiceError("Player not found in this room.");
+  if (target.bot) throw new RoomServiceError("AI players can't be the host.");
   const currentHost = room.players.find((p) => p.id === room.hostPlayerId);
   if (currentHost) currentHost.isHost = false;
   target.isHost = true;
@@ -344,9 +349,11 @@ export function removePlayer(room: RoomState, playerId: string): void {
   room.buyInRequests = room.buyInRequests.filter((r) => r.playerId !== playerId || r.status !== "pending");
   if (room.seatClaims) room.seatClaims = room.seatClaims.filter((c) => c.playerId !== playerId);
 
-  if (room.hostPlayerId === playerId && room.players.length > 0) {
+  // Never to an AI player: only a person can run the table.
+  const people = room.players.filter((p) => !p.bot);
+  if (room.hostPlayerId === playerId && people.length > 0) {
     // Prefer handing off to a seated player (an unseated one sorts last via the fallback).
-    const next = [...room.players].sort((a, b) => (a.seat ?? MAX_SEATS) - (b.seat ?? MAX_SEATS))[0];
+    const next = [...people].sort((a, b) => (a.seat ?? MAX_SEATS) - (b.seat ?? MAX_SEATS))[0];
     transferOwnership(room, next.id);
   }
 }

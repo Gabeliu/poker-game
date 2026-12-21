@@ -366,7 +366,10 @@ export function logFinishedHand(room: RoomState): void {
   const dealt = room.players.filter((p) => p.handStatus !== "waiting" || p.totalCommittedThisHand > 0);
   const summary = summarizeHandResult(dealt, hand.result, hand.secondBoard?.result ?? null);
   const now = Date.now();
-  const lines = dealt.map((p) => ({
+  // The owner's log is about people: AI players' hands aren't counted.
+  const people = dealt.filter((p) => !p.bot);
+  if (!people.length) return;
+  const lines = people.map((p) => ({
     name: p.displayName, net: summary.find((s) => s.playerId === p.id)?.netChange ?? 0, seconds: takeSeconds(room.id, p.id, now),
   }));
   quietly(getStore().hand(lines, now));

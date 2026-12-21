@@ -30,7 +30,12 @@ import { translateMessage } from "@/lib/i18n/messages";
 import { AvatarFx, ThrowMenu, useClubSounds } from "./club/AvatarFx";
 import { TableOverlay } from "./club/TableOverlay";
 import { shownToTable } from "./club/ClubPanels";
-import { Eye } from "lucide-react";
+import { Bot, Eye } from "lucide-react";
+import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AddBotMenu } from "./AddBotMenu";
+import type { BotDifficulty } from "@/lib/bots";
+import type { CharacterId } from "@/lib/characters";
 
 interface PokerTableProps {
   room: ClientRoomView;
@@ -52,6 +57,12 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
   const dealKey = session + ":" + room.hand.handNumber;
   const odds = useShownOdds(room);
   useClubSounds(room);
+  const addBot = useRoomStore((s) => s.addBot);
+  const [lobbyBotOpen, setLobbyBotOpen] = useState(false);
+  const seatBot = async (difficulty: BotDifficulty, character: CharacterId | null, seat?: SeatNumber) => {
+    const res = await addBot(difficulty, character, seat);
+    if (!res.ok) toast.error(res.error);
+  };
   const me = room.players.find((p) => p.id === room.you.playerId);
   const mySeat = me?.seat ?? null;
   const canSit = Boolean(me) && mySeat === null;
@@ -200,6 +211,17 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 ) : (
                   <Button variant="outline" className="table-invite" onClick={() => copyInviteLink(room.id)}>{t.table.copyInvite}</Button>
                 )}
+                {/* Play now, with or without friends: AI players take open seats. */}
+                {isHost && mySeat !== null && room.players.filter((p) => p.seat !== null).length < 8 && (
+                  <Popover open={lobbyBotOpen} onOpenChange={setLobbyBotOpen}>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="table-invite table-add-bot" data-testid="lobby-add-bot"><Bot aria-hidden />{t.bots.add}</Button>
+                    </PopoverTrigger>
+                    <PopoverContent side="bottom" sideOffset={8} collisionPadding={8} className="throw-menu seat-menu seat-menu-bot w-auto p-2">
+                      <AddBotMenu room={room} onPick={(difficulty, character) => { setLobbyBotOpen(false); void seatBot(difficulty, character); }} />
+                    </PopoverContent>
+                  </Popover>
+                )}
                 <p id="start-hand-status" className="lobby-hint" role="status">{startError ? translateMessage(startError, lang) : isHost ? t.table.readyHost : t.table.waitingToDeal}</p>
               </div>
             )}
@@ -242,6 +264,9 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
               onSit={() => onSit(seat)}
               canInvite={!canSit}
               onInvite={() => copyInviteLink(room.id)}
+              botMenu={isHost && mySeat !== null ? (close) => (
+                <AddBotMenu room={room} onPick={(difficulty, character) => { close(); void seatBot(difficulty, character, seat); }} />
+              ) : undefined}
             />
           );
         })}

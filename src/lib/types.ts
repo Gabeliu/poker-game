@@ -8,6 +8,7 @@
 import type { CharacterId } from "./characters";
 import type { ClubState } from "./club";
 import type { VipKind } from "./vip";
+import type { BotInfo } from "./bots";
 
 // ---------- Primitives ----------
 
@@ -77,6 +78,10 @@ export interface Player {
   /** G-Money or Cindy, passcode checked (src/server/vipPass.ts): their own
    * look and throw. Never read by the hand engine. */
   vip?: VipKind;
+  /** Present only on a seat the server plays itself (src/server/ai): it
+   * acts through the same rules and actions as everyone else. Absent on
+   * every person, so a table without AI players is exactly as before. */
+  bot?: BotInfo;
 }
 
 /** Public-safe player view sent to clients who are not this player. */

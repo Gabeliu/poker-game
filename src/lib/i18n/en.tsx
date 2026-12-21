@@ -356,6 +356,44 @@ export const en = {
     ready: "Ready",
   },
 
+  /** AI players: seats the server plays. */
+  bots: {
+    add: "Add AI player",
+    addHere: "Add an AI player here",
+    title: "Add an AI player",
+    difficulty: "Difficulty",
+    levels: { easy: "Easy", medium: "Medium", hard: "Hard" },
+    anyRegular: "Any Regular",
+    anyRegularLine: "Whoever's free",
+    pickRegular: "Who plays",
+    tag: "AI",
+    /** On a seat and in the player list. */
+    label: (level: string) => `AI player · ${level}`,
+    leaving: "Leaving after this hand",
+    remove: "Remove",
+    styles: {
+      showman: "Showman",
+      patient: "Patient",
+      unpredictable: "Unpredictable",
+      conservative: "Careful",
+      aggressive: "Aggressive",
+      analytical: "Analytical",
+      fearless: "Fearless",
+      bluffer: "Bluffer",
+    },
+    styleLines: {
+      showman: "Plays lots of hands, bets big",
+      patient: "Waits, then strikes",
+      unpredictable: "Anything, any size",
+      conservative: "Only plays the good ones",
+      aggressive: "Raises first, asks later",
+      analytical: "Counts every chip",
+      fearless: "Hard to shake off a hand",
+      bluffer: "Bluffs far too much",
+    },
+    allTaken: "Every Regular is already at this table.",
+  },
+
   history: {
     title: "Hand History",
     empty: "No hands played yet.",

@@ -7,13 +7,26 @@ import { continueRunout, forceTimeoutAction, resolveRunItByTimeout, startHand } 
 import { getStartHandError } from "@/server/engine/seats";
 import { settleClub } from "@/server/services/clubService";
 import { logFinishedHand } from "@/server/services/playLog";
+import { tidyBots } from "@/server/ai/botService";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
+
+/** Sees every broadcast as it goes out, after its version is set: the AI
+ * players' driver (socket/botDriver.ts), which is how they notice the
+ * table change and know when it's their turn. */
+type BroadcastWatcher = (io: AppServer, roomId: string) => void;
+let watcher: BroadcastWatcher | null = null;
+export function watchBroadcasts(watch: BroadcastWatcher): void {
+  watcher = watch;
+}
 
 /** Sends every connected socket in a room its own personalized view (hole cards hidden from others). */
 export async function broadcastRoomState(io: AppServer, roomId: string): Promise<void> {
   const room = roomStore.get(roomId);
   if (!room) return;
+  // AI players that have to go (out of chips, or asked to) leave the table
+  // once nothing of theirs is in play. No AI players, nothing happens.
+  tidyBots(room);
   // Every change to a room is broadcast, so this is where a finished hand
   // (or a newly eligible table) starts its countdown to the next deal.
   syncAutoDeal(io, roomId);
@@ -26,6 +39,7 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   // Bumped once per broadcast (not per resync ack — see room:resync in
   // handlers.ts) so a client can tell a stale snapshot from the current one.
   roomStore.bumpVersion(roomId);
+  watcher?.(io, roomId);
 
   const sockets = await io.in(roomId).fetchSockets();
   for (const socket of sockets) {

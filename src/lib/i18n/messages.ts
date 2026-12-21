@@ -46,6 +46,15 @@ const ZH_EXACT: Record<string, string> = {
   "The host removed you from this table.": "你被房主请出了牌桌。",
   "Your seat was moved to another browser or device, with the host's approval.": "经房主同意，你的座位已转到另一个浏览器或设备上。",
 
+  // AI players
+  "Pick Easy, Medium or Hard.": "请选择难度：简单、普通或困难。",
+  "Every Regular is already playing at this table.": "所有常客都已经在这桌上了。",
+  "That player isn't an AI player.": "这位不是 AI 玩家。",
+  "AI players can't be the host.": "AI 玩家不能当房主。",
+  "That name belongs to an AI player at this table. Pick another name.": "本桌的 AI 玩家已经用了这个名字，换一个吧。",
+  "A table with AI players needs at least one person playing to deal.": "有 AI 玩家的牌桌，至少要有一位真人参与这手牌才能发牌。",
+  "AI player": "AI 玩家",
+
   // Blinds (shared with the create form and room settings)
   "Enter a whole number.": "请输入整数。",
   "Must be a whole number.": "必须是整数。",
@@ -136,6 +145,10 @@ const TIER_BY_TITLE = new Map(Object.entries(REP_TITLES).map(([tier, title]) => 
 const ZH_RULES: Rule[] = [
   // Toasts and the table's chat lines
   [/^(.+) joined the table\.?$/, (m) => `${m[1]} 加入了牌桌`],
+  // Before "left the table", which would otherwise take this one.
+  [/^(.+) is out of chips and left the table$/, (m) => `${m[1]} 输光了筹码，离开了牌桌`],
+  [/^(.+) sat down as an AI player$/, (m) => `${m[1]} 作为 AI 玩家入座了`],
+  [/^(.+) will leave after this hand$/, (m) => `${m[1]} 打完这手就走`],
   [/^(.+) left the table\.?$/, (m) => `${m[1]} 离开了牌桌`],
   [/^(.+) reconnected\.$/, (m) => `${m[1]} 回来了`],
   [/^(.+) disconnected\.$/, (m) => `${m[1]} 掉线了`],
