@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,16 @@ import { useVipPass } from "@/components/poker/VipPassField";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { translateMessage } from "@/lib/i18n/messages";
+import { STAGES } from "@/lib/backRoom";
+import { roomTint } from "@/components/poker/backroom/StageArt";
+import { useRunStart } from "@/components/poker/backroom/useRunStart";
+
+// What the Back Room puts over its table: nothing an ordinary one loads.
+const BackRoomLayer = dynamic(() => import("@/components/poker/backroom/BackRoomLayer").then((m) => m.BackRoomLayer), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 z-[70] bg-[#0c1113]" />,
+});
+const TellNotes = dynamic(() => import("@/components/poker/backroom/TellNotes").then((m) => m.TellNotes), { ssr: false });
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId: roomIdParam } = use(params);
@@ -189,17 +200,20 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   };
 
   const handleLeave = () => {
+    const solo = Boolean(useRoomStore.getState().room?.run);
     setLeaving(true);
     leaveRoom();
-    router.push("/");
+    router.push(solo ? "/back-room" : "/");
   };
+  // From one Back Room game to the next: another table, without going by the wall.
+  const nextRun = useRunStart(() => router.push("/back-room"));
 
-  if (leaving || (!isJoined && entry !== "form")) {
+  if (leaving || nextRun.starting || (!isJoined && entry !== "form")) {
     return (
       <main className="ambient-page-bg min-h-screen" data-testid="table-entry-loading">
         <LoadingExperience
           show
-          text={leaving ? t.entry.leaving : entry === "resuming" ? t.entry.reconnecting : t.entry.finding}
+          text={leaving ? t.entry.leaving : nextRun.starting ? t.backRoom.dealing : entry === "resuming" ? t.entry.reconnecting : t.entry.finding}
         />
       </main>
     );
@@ -305,6 +319,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   }
 
   const isHost = room.hostPlayerId === room.you.playerId;
+  const { run } = room;
   // One floating card at a time in that corner: a seat request waits on a
   // person who can't do anything else meanwhile, so it goes first (buy-in
   // requests stay reachable from the bell).
@@ -317,6 +332,16 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
 
   return (
     <main className="ambient-page-bg game-page">
+      {nextRun.picker}
+      {run && (
+        <BackRoomLayer
+          room={room}
+          run={run}
+          onDeal={startHand}
+          onLeave={handleLeave}
+          onPlay={(stage) => nextRun.begin(stage, room.players.find((p) => p.id === room.you.playerId)?.displayName ?? "Player")}
+        />
+      )}
       <div className="game-client">
         <DocumentFlag name="game" />
         <RoomControls
@@ -342,12 +367,13 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             <>
               <HandHistoryPanel entries={room.you.handHistory} />
               <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} />
-              <ClubBoard room={room} />
+              {run ? <TellNotes room={room} /> : <ClubBoard room={room} />}
             </>
           }
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
         >
-          <div className="table-stage">
+          {/* The Back Room takes on the colour of whoever's in it. */}
+          <div className="table-stage" data-rule={run ? STAGES[run.stage].rule : undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
             {/* Cut-paper blocks and giant printed suits around the table. */}
             <div className="stage-decor" aria-hidden>
               <b /><b /><b /><b /><i /><i />

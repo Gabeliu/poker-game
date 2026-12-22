@@ -8,6 +8,7 @@ import { getStartHandError } from "@/server/engine/seats";
 import { settleClub } from "@/server/services/clubService";
 import { logFinishedHand } from "@/server/services/playLog";
 import { tidyBots } from "@/server/ai/botService";
+import { syncBackRoom } from "@/server/services/backRoom";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
@@ -24,6 +25,8 @@ export function watchBroadcasts(watch: BroadcastWatcher): void {
 export async function broadcastRoomState(io: AppServer, roomId: string): Promise<void> {
   const room = roomStore.get(roomId);
   if (!room) return;
+  // A Back Room game takes note of a finished hand: blinds, won, lost.
+  syncBackRoom(room);
   // AI players that have to go (out of chips, or asked to) leave the table
   // once nothing of theirs is in play. No AI players, nothing happens.
   tidyBots(room);
@@ -79,6 +82,8 @@ function sendThrows(io: AppServer, roomId: string, throws: TableThrow[]): void {
  * winner's show to play out. */
 const AUTO_DEAL_AFTER_FOLD_MS = 4_000;
 const AUTO_DEAL_AFTER_SHOWDOWN_MS = 7_000;
+/** One against one there are more folds and nobody else to wait for. */
+const AUTO_DEAL_AFTER_FOLD_SOLO_MS = 2_800;
 
 /**
  * Starts, keeps or cancels the countdown to the next hand. It runs only
@@ -98,7 +103,7 @@ function syncAutoDeal(io: AppServer, roomId: string): void {
   if (room.hand.nextHandAt != null) return;
 
   const showdown = Object.keys(room.hand.result?.revealedHands ?? {}).length >= 2;
-  room.hand.nextHandAt = Date.now() + (showdown ? AUTO_DEAL_AFTER_SHOWDOWN_MS : AUTO_DEAL_AFTER_FOLD_MS);
+  room.hand.nextHandAt = Date.now() + (showdown ? AUTO_DEAL_AFTER_SHOWDOWN_MS : room.run ? AUTO_DEAL_AFTER_FOLD_SOLO_MS : AUTO_DEAL_AFTER_FOLD_MS);
   const handNumber = room.hand.handNumber;
   const timer = setTimeout(() => {
     const current = roomStore.get(roomId);

@@ -296,6 +296,17 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
   "mutter-monarch": mutter("monarch"),
   "mutter-zip": mutter("zip"),
   "mutter-gremlin": mutter("gremlin"),
+  // A tell slipping out in the Back Room: two soft knocks and a rising
+  // breath, small enough to miss if you weren't listening.
+  tell: {
+    bus: "game",
+    variations: 2,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: 740, endFreq: 700, duration: 0.07, type: "triangle", peak: 0.16, attack: 0.004, pan });
+      playTone(ctx, dest, { startTime: t + 0.11, freq: 988, endFreq: 1040, duration: 0.16, type: "triangle", peak: 0.15, attack: 0.006, pan });
+      playFilteredNoise(ctx, dest, { startTime: t + 0.02, duration: 0.22, filterType: "bandpass", freq: 2600, peak: 0.05, attack: 0.09, pan });
+    },
+  },
   "card-deal": {
     bus: "game",
     variations: 3,

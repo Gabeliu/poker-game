@@ -200,7 +200,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
               />
             )}
             </div>}
-            {waiting && (
+            {waiting && !room.run && (
               <div className="table-lobby">
                 <span className="room-eyebrow">{t.table.privateTable}</span>
                 <h1>{room.settings.roomName}</h1>
@@ -252,10 +252,12 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
                 avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
-                nameMenu={isHost ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
+                nameMenu={isHost && !room.run ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
               />
             );
           }
+          // In the Back Room nobody else is coming.
+          if (room.run) return null;
           return (
             <EmptySeat
               key={seat}
@@ -279,7 +281,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
         (mySeat !== null ? (
           <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", showDualBoard && "self-seat-dual-board")} data-vip={me.vip || undefined}>
             <div className="self-cards" data-shown={shownToTable(room, me.id) || undefined}>
-              <HoleCards key={dealKey} instant={!dealing} highlightCards={winningCards(me.id)} cards={me.holeCards} folded={me.handStatus === "folded"} />
+              <HoleCards key={dealKey} instant={!dealing} highlightCards={winningCards(me.id)} cards={me.holeCards} folded={me.handStatus === "folded"} dark={room.run !== undefined} />
               {/* You showed them: on your screen they looked the same either
                   way, so they tip toward the table and get stamped. */}
               {shownToTable(room, me.id) && (
@@ -302,7 +304,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 <AvatarFx room={room} playerId={me.id} />
               </div>
               <div><SeatName name={me.displayName} suffix={t.table.you} className="self-name" />{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
-              {me.isHost && <span className="host-label">{t.common.host}</span>}
+              {me.isHost && !room.run && <span className="host-label">{t.common.host}</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>
           </div>

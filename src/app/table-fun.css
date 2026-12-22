@@ -1019,3 +1019,37 @@ input[data-vip]::placeholder { color: currentColor !important; opacity: .55; }
   .game-client .player-seat[data-vip="gmoney"] .seat-name, .game-client .self-seat[data-vip="gmoney"] .self-name,
   .game-client .player-seat[data-vip="gmoney"] .seat-avatar::after, .game-client .self-seat[data-vip="gmoney"] .self-avatar::after { animation: none; }
 }
+
+/* ---------- tells (lib/backRoom.ts): what gives a Regular away ----------
+   The picture does it for a second and a half, and a small tag says what it
+   was. Only in the Back Room. */
+.chat-pop.is-tell {
+  padding: 4px 9px 5px; border-radius: 2px; color: #fff5de; background: #0b1012; border-color: var(--c);
+  font: italic 800 11.5px/1.2 var(--font-geist-mono), monospace; letter-spacing: -.01em; box-shadow: none;
+}
+.chat-pop.is-tell::before { background: var(--c); }
+.chat-pop.is-tell > span::before, .chat-pop.is-tell > span::after { content: "*"; color: var(--c); }
+@media (prefers-reduced-motion: no-preference) {
+  .seat-avatar[data-tell="zip"] .seat-character { animation: tell-tap .15s linear 9; }
+  .seat-avatar[data-tell="gremlin"] .seat-character { animation: tell-snicker .17s linear 8; }
+  .seat-avatar[data-tell="riot"] .seat-character { animation: tell-sway .7s ease-in-out 2; }
+  .seat-avatar[data-tell="ace"] .seat-character { animation: tell-cuff 1.3s ease-in-out; }
+  .seat-avatar[data-tell="jinx"] .seat-character { animation: tell-colours 1.4s steps(6); }
+  .seat-avatar[data-tell="shark"] .seat-character { animation: tell-stare 1.5s ease-out; }
+  .seat-avatar[data-tell="monarch"] .seat-character::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 38%, #fffbe8 47% 54%, transparent 63%) no-repeat 180% 0 / 230% 100%;
+    animation: tell-glint .62s ease-in-out 2;
+  }
+  .seat-avatar[data-tell="ghost"] .seat-character { animation: tell-lamp 1.3s steps(1); }
+  /* The lamp over the table: the cloth and the walls go, never the cards. */
+  .table-stage[data-lamp] :is(.stage-decor, .table-dome-rim, .felt-print) { animation: tell-lamp 1.3s steps(1); }
+}
+@keyframes tell-tap { 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes tell-snicker { 25% { transform: translateX(-1.5px) rotate(-4deg); } 75% { transform: translateX(1.5px) rotate(4deg); } }
+@keyframes tell-sway { 25% { transform: rotate(-9deg) translateY(-2px); } 75% { transform: rotate(9deg) translateY(-2px); } }
+@keyframes tell-cuff { 22%, 40% { transform: rotate(-8deg) translateX(-2px); } 58%, 78% { transform: rotate(5deg) scale(1.05); } }
+@keyframes tell-colours { from { filter: hue-rotate(0); } to { filter: hue-rotate(360deg); } }
+@keyframes tell-stare { 18%, 82% { transform: scale(1.13); filter: saturate(.45) contrast(1.15); } }
+@keyframes tell-glint { from { background-position: 180% 0; } to { background-position: -60% 0; } }
+@keyframes tell-lamp { 0%, 24%, 52%, 100% { filter: none; } 10%, 38%, 60% { filter: brightness(.28); } 72% { filter: brightness(.7); } }

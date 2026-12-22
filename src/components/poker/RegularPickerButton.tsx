@@ -127,14 +127,14 @@ interface PendingSeat {
  * Joining a table that exists, pass its `roomId`: the Regulars already
  * playing there are looked up first (one per player), and offered only to
  * look at. If every one is taken there's nothing to choose, and the player
- * goes in as themselves.
+ * goes in as themselves. (Or say who's taken outright, as `known`.)
  */
 export function useRegularGate() {
   const [pending, setPending] = useState<PendingSeat | null>(null);
-  const ensure = async (next: () => void, dialog?: (open: boolean) => void, roomId?: string) => {
+  const ensure = async (next: () => void, dialog?: (open: boolean) => void, roomId?: string, known?: CharacterId[]) => {
     const saved = getPresentationPrefs().character;
     warmPicker();
-    const ids = roomId ? await useRoomStore.getState().peekCharacters(roomId) : null;
+    const ids = roomId ? await useRoomStore.getState().peekCharacters(roomId) : known;
     const taken: Partial<Record<CharacterId, string>> = Object.fromEntries((ids ?? []).map((id) => [id, ""]));
     if (!CHARACTERS.some((c) => c.ready && taken[c.id] === undefined)) {
       next();

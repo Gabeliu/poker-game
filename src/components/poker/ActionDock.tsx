@@ -53,7 +53,11 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
     Boolean(me?.hasBoughtIn) && me!.chips <= 0 && me!.handStatus !== "active" && me!.handStatus !== "all-in";
   // Out of chips with nothing on the way: this player can't be dealt in
   // again until they buy more, so that has to be the loudest thing on screen.
-  const needsChips = isBusted && queuedChips <= 0;
+  // (Not in the Back Room: there it's the end of the game.)
+  const needsChips = isBusted && queuedChips <= 0 && !room.run;
+  // Over, or paused by the one person in it: there's no next hand to offer.
+  const runOver = room.run?.status === "won" || room.run?.status === "lost";
+  const runStopped = runOver || (Boolean(room.run) && iAmSittingOut);
   const madeHand = useMadeHand(room);
   const { showMadeHand } = usePresentationPrefs();
 
@@ -192,7 +196,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                   <ShowCardsButton room={room} />
                   <RabbitHuntButton room={room} />
                 </div>
-                {isHost && room.hand.phase !== "waiting" && needsChips && startError ? null : isHost && room.hand.phase !== "waiting" ? (
+                {runStopped || (isHost && room.hand.phase !== "waiting" && needsChips && startError) ? null : isHost && room.hand.phase !== "waiting" ? (
                   <Button
                     size="lg"
                     disabled={Boolean(startError)}
@@ -213,7 +217,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                   )
                 )}
                 {isHost && room.hand.nextHandAt != null && <NextHandCountdown at={room.hand.nextHandAt} />}
-                {startError && isHost && room.hand.phase !== "waiting" && !needsChips && (
+                {startError && isHost && room.hand.phase !== "waiting" && !needsChips && !runStopped && (
                   <p id="next-hand-status" role="status" className="text-center text-xs text-[var(--text-secondary)]">{translateMessage(startError, lang)}</p>
                 )}
               </>
@@ -223,12 +227,12 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                 a way back in. Without this, two players where one sits out
                 permanently stalls the table: the host's "Start Hand" stays
                 disabled (fewer than 2 eligible) with no way to undo it. */}
-            {iAmSittingOut ? (
+            {runOver ? null : iAmSittingOut ? (
               <>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm text-[var(--text-secondary)]">{t.dock.sittingOut}</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{!room.run ? t.dock.sittingOut : handOver ? t.backRoom.paused : t.backRoom.pausing}</p>
                   <Button size="sm" variant="outline" onClick={() => onSitOut(false)}>
-                    {t.dock.sitBackIn}
+                    {room.run ? t.backRoom.resume : t.dock.sitBackIn}
                   </Button>
                 </div>
                 {/* Sitting out is the rail: call the hand being played. */}
@@ -285,7 +289,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             {/* The everyday "top up" button. When the player is out of chips
                 the big call-out in the middle of the dock takes over instead,
                 so there's only ever one buy button on screen. */}
-            {!needsChips && (
+            {!needsChips && !room.run && (
               <BuyInDialog
                 player={me}
                 settings={room.settings}
@@ -387,7 +391,8 @@ function WaitingIndicator({
       </p>
       {isSittable && (
         <Button size="sm" variant="ghost" className="text-xs text-[var(--text-secondary)]" onClick={() => onSitOut(true)}>
-          {t.dock.sitOutNextHand}
+          {/* (Nothing's dealt in a Back Room game without its one person.) */}
+          {room.run ? t.backRoom.pause : t.dock.sitOutNextHand}
         </Button>
       )}
     </div>

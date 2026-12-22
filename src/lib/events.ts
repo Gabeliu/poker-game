@@ -13,13 +13,16 @@ import type { CharacterId } from "./characters";
 import type { CallKind, TableThrow, ThrowItem } from "./club";
 import type { BotDifficulty } from "./bots";
 import type { Banter } from "./banter";
+import type { Tell } from "./backRoom";
 
 // ---- Client -> Server ----
 
 export interface ClientToServerEvents {
   "room:create": (
     /** `vipPass`: the passcode for G-Money's or Cindy's name, needed only for those. */
-    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string },
+    /** `run`: a game in the Back Room instead (an index into STAGES); it
+     * has its own settings. */
+    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string; run?: number },
     ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" }) => void
   ) => void;
 
@@ -200,6 +203,8 @@ export interface ServerToClientEvents {
   "club:thrown": (payload: { roomId: string; throws: TableThrow[] }) => void;
   /** A line from one of the AI players' Regulars, for everyone at the table. */
   "club:banter": (payload: { roomId: string; line: Banter }) => void;
+  /** A Regular's tell slipping out, in the Back Room. */
+  "club:tell": (payload: { roomId: string; tell: Tell }) => void;
   "room:closed": (payload: { reason: string }) => void;
   /** Sent only to the specific player the host just removed, on their own
    * (still-open) connection — distinct from "room:closed", which is about

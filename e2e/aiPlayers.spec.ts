@@ -257,6 +257,65 @@ test.describe("AI players", () => {
     expect(cues.some((c) => c.startsWith("win"))).toBe(true);
   });
 
+  test("the host's switches for AI players, and taking an AI player's Regular for yourself", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const host = await (await browser.newContext()).newPage();
+    await createRoom(host, "Host");
+    await requestBuyIn(host, BUY_IN);
+    await approveLatestRequest(host, "Host");
+    await addBotFromLobby(host, "medium", "shark");
+    const bot = host.locator('[data-testid="player-seat"]:has([data-testid="seat-bot-tag"])');
+    await expect(bot).toHaveAttribute("data-character", "shark");
+
+    // Rebuys are off and table talk is on, until the host says otherwise.
+    const openSettings = () => host.getByTestId("host-settings-trigger").click();
+    const rebuy = host.getByTestId("settings-bot-rebuy");
+    const talk = host.getByTestId("settings-bot-talk");
+    await openSettings();
+    await expect(rebuy).toHaveAttribute("data-state", "unchecked");
+    await expect(talk).toHaveAttribute("data-state", "checked");
+    await rebuy.click();
+    await talk.click();
+    await host.getByTestId("settings-save").click();
+    await expect(host.getByTestId("settings-save")).toHaveCount(0);
+    await openSettings();
+    await expect(rebuy).toHaveAttribute("data-state", "checked");
+    await expect(talk).toHaveAttribute("data-state", "unchecked");
+    await host.keyboard.press("Escape");
+
+    // People come first: the AI player finds itself another Regular.
+    await host.getByTestId("regular-trigger").click();
+    await host.getByTestId("roster-shark").click();
+    await host.getByTestId("character-picker-confirm").click();
+    await expect(host.getByTestId("character-picker")).toHaveCount(0);
+    await expect(bot).toHaveCount(1);
+    await expect(bot).not.toHaveAttribute("data-character", "shark");
+    const now = (await bot.getAttribute("data-character"))!;
+    expect(now).toBeTruthy();
+    await expect(bot).toHaveAttribute("data-player-name", new RegExp(now, "i"));
+  });
+
+  test("on an upright phone the deck keeps clear of every seat at a full table", async ({ browser }) => {
+    test.setTimeout(180_000);
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const host = await context.newPage();
+    await createRoom(host, "Host");
+    for (let i = 0; i < 7; i++) await addBotFromLobby(host, "easy");
+    await requestBuyIn(host, BUY_IN);
+    await approveLatestRequest(host, "Host");
+    await host.getByTestId("start-hand-button").click();
+    await expect(host.locator(".table-deck")).toBeVisible();
+    // Cards are dealt and flying for a moment: measured once they've landed.
+    await host.waitForTimeout(2500);
+    const overlaps = await host.evaluate(() => {
+      const deck = document.querySelector(".table-deck")!.getBoundingClientRect();
+      const hit = (r: DOMRect) => Math.min(r.right, deck.right) - Math.max(r.left, deck.left) > 1 && Math.min(r.bottom, deck.bottom) - Math.max(r.top, deck.top) > 1;
+      return [...document.querySelectorAll(".player-seat .seat-panel, .opponent-cards, .seat-bet, .pot-display, .community-board, .self-cards .card-3d")]
+        .filter((el) => hit(el.getBoundingClientRect())).map((el) => el.className);
+    });
+    expect(overlaps).toEqual([]);
+  });
+
   test("the host removes players from their name: AI players at once or after their hand, people between hands", async ({ browser }) => {
     test.setTimeout(300_000);
     const host = await (await browser.newContext()).newPage();

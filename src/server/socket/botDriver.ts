@@ -1,6 +1,6 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
-import type { ActionRequest, RoomState, RunItChoice } from "@/lib/types";
+import type { ActionRequest, Card, ClientRoomView, RoomState, RunItChoice } from "@/lib/types";
 import { buildClientView } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
 import { postSystemMessage } from "@/server/services/chatService";
@@ -11,6 +11,9 @@ import { decideAction, decideRunIt } from "@/server/ai/decide";
 import { forgetTable, observeTable, tableNotes } from "@/server/ai/observer";
 import { forgetBotDepartures, nextBotDeparture } from "@/server/ai/botService";
 import { moodedPersonality } from "@/server/ai/moods";
+import { backRoomSelf, slips } from "@/server/ai/tells";
+import { Deck } from "@/server/engine/deck";
+import { generateRequestId } from "@/server/utils/ids";
 import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer, watchBroadcasts } from "./broadcast";
 import { forgetTalk, syncTalk } from "./regularsTalk";
 
@@ -47,6 +50,10 @@ const NEW_STREET_PAUSE_MS = 700;
  * answering (their Regular's move is playing). A fold of junk comes sooner. */
 const AFTER_SHOW_MS = 1_200;
 const AFTER_SHOW_QUICK_MS = 650;
+/** A Regular whose tell slips out (the Back Room) does it this long before
+ * it acts, and never acts sooner than it takes to be noticed. */
+const TELL_LEAD_MS = 1_000;
+const TELL_THINK_MS = 1_500;
 /** With no person left in the hand to play against, only AI players, the
  * rest of it goes this much quicker: whoever's at the table is waiting on
  * the next deal, not reading anyone. */
@@ -177,6 +184,7 @@ export function syncBots(io: AppServer, roomId: string): void {
     }
     const decision = planMove(room, turn.botId);
     if (!decision) return;
+    if (decision.slips) letSlip(io, roomId, turn.key, turn.botId, decision.delay - TELL_LEAD_MS);
     arm(roomId, turn.key, decision.delay, () => playMove(io, roomId, turn.key, turn.botId, decision.action));
   } catch (err) {
     // A bot that can't make up its mind is left to the turn timer.
@@ -197,15 +205,37 @@ function clampDelay(ms: number, timeLeftMs: number): number {
   return Math.round(Math.max(MIN_THINK_MS, Math.min(latest, ms)));
 }
 
+/** Shows everyone a tell, if it's still that turn by then. */
+function letSlip(io: AppServer, roomId: string, key: string, botId: string, delay: number): void {
+  setTimeout(() => {
+    const character = roomStore.get(roomId)?.players.find((p) => p.id === botId)?.character;
+    if (!character || pending.get(roomId)?.key !== key) return;
+    io.to(roomId).emit("club:tell", { roomId, tell: { id: generateRequestId(), from: botId, character } });
+  }, Math.max(0, delay));
+}
+
+/** With the lights out (Ghost's rule in the Back Room) an AI player is
+ * shown one card, like the person is, and plays as if the other could be
+ * anything: a card picked at random, never the one it really has. */
+export function guessInTheDark(view: ClientRoomView, random: () => number): ClientRoomView {
+  const [seen] = view.you.holeCards;
+  if (view.you.holeCards.length !== 1) return view;
+  const others: Card[] = new Deck().drawMany(52).filter((c) => c.rank !== seen.rank || c.suit !== seen.suit);
+  return { ...view, you: { ...view.you, holeCards: [seen, others[Math.floor(random() * others.length)]] } };
+}
+
 /** Decides now, from the bot's own view, and works out when to act. */
-function planMove(room: RoomState, botId: string): { action: ActionRequest; delay: number } | null {
+function planMove(room: RoomState, botId: string): { action: ActionRequest; delay: number; slips: boolean } | null {
   const bot = room.players.find((p) => p.id === botId);
   if (!bot?.bot) return null;
   const notes = tableNotes(room.id);
+  const view = buildClientView(room, botId);
+  const blind = view.you.holeCards.length === 1;
+  const usual = PERSONALITIES[bot.character ?? "ace"];
   const decision = decideAction(
-    buildClientView(room, botId),
+    blind ? guessInTheDark(view, Math.random) : view,
     botId,
-    moodedPersonality(room, botId, PERSONALITIES[bot.character ?? "ace"]),
+    moodedPersonality(room, botId, room.run ? backRoomSelf(bot.character ?? "ace", usual) : usual),
     SKILL[bot.bot.difficulty],
     notes,
     Math.random
@@ -230,7 +260,9 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
     },
     Math.random
   );
-  return { action: decision.action, delay };
+  // (With a card it can't see, it has nothing to give away.)
+  const slip = Boolean(room.run) && !blind && slips(bot.character ?? "ace", decision.action.action, decision.holding, Math.random);
+  return { action: decision.action, delay: slip ? clampDelay(Math.max(delay, TELL_THINK_MS), (room.hand.turnDeadline ?? Date.now()) - Date.now()) : delay, slips: slip };
 }
 
 /** After a move: what the action:submit handler does after a person's. */

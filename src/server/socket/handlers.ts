@@ -28,6 +28,7 @@ import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/
 import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
 import { onThrown } from "./regularsTalk";
+import { assertOpenTable, assertRegularFree, createBackRoom } from "@/server/services/backRoom";
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
@@ -67,10 +68,13 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("room:create", (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const { room, playerId, playerToken } = createRoom(payload.displayName, payload.settings ?? {});
+      const solo = payload.run !== undefined;
+      const { room, playerId, playerToken } = solo
+        ? createBackRoom(payload.displayName, payload.run, payload.character)
+        : createRoom(payload.displayName, payload.settings ?? {});
       const created = room.players.find((p) => p.id === playerId);
       if (created && vip) created.vip = vip;
-      applyJoinCharacter(room, playerId, payload.character);
+      if (!solo) applyJoinCharacter(room, playerId, payload.character);
       detachFromRoom(io, socket, "left the table");
       socket.join(room.id);
       socket.data.roomId = room.id;
@@ -80,6 +84,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       socket.emit("room:state", buildClientView(room, playerId));
       ack({ ok: true, roomId: room.id, playerId, playerToken });
       logVisit(room, playerId, true);
+      // Its AI players are here already: have them noticed, and say hello.
+      if (solo) void broadcastRoomState(io, room.id);
     } catch (err) {
       ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && err.code === "vip-pass" ? err.code : undefined });
     }
@@ -95,7 +101,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       );
       const joined = room.players.find((p) => p.id === playerId);
       if (joined && vip) joined.vip = vip;
-      applyJoinCharacter(room, playerId, payload.character);
+      // (Back in a Back Room game, they stay who they were in it.)
+      if (!room.run) applyJoinCharacter(room, playerId, payload.character);
       // One connection is only ever at one table. Without this, a player who
       // went back to the home page and into another room stayed subscribed
       // to the first one, and its broadcasts kept overwriting their screen.
@@ -142,6 +149,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("seatClaim:request", (payload, ack) => {
     try {
       const room = getRoomOrThrow(String(payload.roomId ?? "").toUpperCase());
+      assertOpenTable(room);
       if (roomStore.getSocketLocation(socket.id)?.roomId === room.id) {
         throw new RoomServiceError("You're already at this table.");
       }
@@ -204,6 +212,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
+      assertOpenTable(room);
       requestBuyIn(room, playerId, payload.amount, payload.type);
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
@@ -254,6 +263,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
       assertHost(room, playerId);
+      assertOpenTable(room);
       updateSettings(room, payload.settings);
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
@@ -291,6 +301,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
       assertHost(room, playerId);
+      assertOpenTable(room);
       const removedName = room.players.find((p) => p.id === payload.playerId)?.displayName;
       const claimsOnSeat = (room.seatClaims ?? []).filter((c) => c.playerId === payload.playerId);
       removePlayer(room, payload.playerId);
@@ -329,6 +340,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
       assertHost(room, playerId);
+      assertOpenTable(room);
       transferOwnership(room, payload.playerId);
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
@@ -341,6 +353,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       assertHost(room, requirePlayerId(socket));
+      assertOpenTable(room);
       const bot = addBot(room, { seat: payload.seat, difficulty: payload.difficulty, character: payload.character });
       ack({ ok: true, playerId: bot.id });
       void broadcastRoomState(io, room.id);
@@ -353,6 +366,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       assertHost(room, requirePlayerId(socket));
+      assertOpenTable(room);
       const how = removeBot(room, payload.playerId);
       ack({ ok: true, leaving: how === "leaving" });
       void broadcastRoomState(io, room.id);
@@ -365,6 +379,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
+      assertOpenTable(room);
       const how = takeSeat(room, playerId, payload.seat);
       const player = room.players.find((p) => p.id === playerId);
       if (player && how === "seated") postSystemMessage(room, `${player.displayName} took a seat`);
@@ -405,6 +420,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         throw new RoomServiceError("Slow down a little.");
       }
       lastCharacterChange.set(socket.id, now);
+      assertRegularFree(room, playerId, payload.character ?? null);
       // A Regular an AI player has is the person's: it moves over (pickRegular).
       pickRegular(room, playerId, payload.character ?? null);
       ack({ ok: true });

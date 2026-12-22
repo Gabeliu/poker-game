@@ -17,6 +17,9 @@ import { readsOf, type TableNotes } from "./observer";
  * checks it like anyone else's.
  */
 
+/** What it's holding, roughly, in its own opinion. */
+export type Holding = "strong" | "fair" | "weak";
+
 export interface BotDecision {
   action: ActionRequest;
   /** How long a person might take over this (ms), before pacing. */
@@ -26,6 +29,8 @@ export interface BotDecision {
   effort: number;
   /** The bot's sense of its share of the pot, when it worked one out. */
   equity?: number;
+  /** For its tell in the Back Room (tells.ts). Never sent to a client. */
+  holding: Holding;
   /** A word on why, for tests and debugging. Never sent to a client. */
   why: string;
 }
@@ -52,6 +57,19 @@ function moodOf(p: Personality, random: () => number): Personality {
     stickiness: drift(p.stickiness, 0.06 + p.chaos * 0.6),
     trap: drift(p.trap, p.chaos),
   };
+}
+
+/** How much wider everyone plays with few at the table, by how many were
+ * dealt in: heads up, folding all but the good hands just pays the blinds.
+ * With five or more, exactly their usual selves. */
+const SHORT_HANDED: Record<number, number> = { 2: 0.42, 3: 0.2, 4: 0.08 };
+
+function shortHanded(p: Personality, view: ClientRoomView): Personality {
+  const dealtIn = view.players.filter((o) => o.handStatus === "active" || o.handStatus === "all-in" || o.handStatus === "folded").length;
+  const wider = SHORT_HANDED[dealtIn];
+  if (!wider) return p;
+  const vpip = p.vpip + (1 - p.vpip) * wider;
+  return { ...p, vpip, pfr: vpip * (p.pfr / p.vpip) };
 }
 
 interface Spot {
@@ -259,6 +277,15 @@ function effortOf(spot: Spot, choice: Choice): number {
   return clamp(0.08 + 0.42 * close + 0.32 * Math.sqrt(stakes) + 0.18 * potShare + street, 0, 1);
 }
 
+function holdingOf(spot: Spot, choice: Choice): Holding {
+  if (spot.street === "preflop") {
+    const pct = preflopPercentile(spot.hole[0], spot.hole[1]);
+    return pct >= 0.85 ? "strong" : pct < 0.55 ? "weak" : "fair";
+  }
+  if (choice.equity === undefined) return "fair";
+  return choice.equity >= 0.7 ? "strong" : choice.equity < 0.45 ? "weak" : "fair";
+}
+
 /** How long a person would take: an obvious fold or check well under a
  * second, a close call for a lot of chips a few seconds, now and then a
  * long tank. Its Regular's tempo stretches the hard ones more than the
@@ -415,7 +442,7 @@ export function decideAction(
 ): BotDecision | null {
   const spot = spotOf(view, botId, notes);
   if (!spot) return null;
-  const p = moodOf(personality, random);
+  const p = moodOf(shortHanded(personality, view), random);
 
   const choice: Choice = random() < skill.mistakes
     ? { intent: slip(spot, random), why: "slip" }
@@ -433,6 +460,7 @@ export function decideAction(
     thinkMs: thinkTime(effort, p, random),
     effort,
     equity: choice.equity,
+    holding: holdingOf(spot, choice),
     why: choice.why,
   };
 }

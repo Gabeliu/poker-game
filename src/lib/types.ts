@@ -9,6 +9,7 @@ import type { CharacterId } from "./characters";
 import type { ClubState } from "./club";
 import type { VipKind } from "./vip";
 import type { BotInfo } from "./bots";
+import type { RunState } from "./backRoom";
 
 // ---------- Primitives ----------
 
@@ -328,6 +329,9 @@ export interface RoomState {
   chatMessages: ChatMessage[];
   /** Seat requests waiting for an answer (absent until the first one). */
   seatClaims?: SeatClaim[];
+  /** A Back Room game (lib/backRoom.ts): one person against the Regulars.
+   * Absent at every ordinary table. */
+  run?: RunState;
   /** The game around the game: Rep, calls, dares (lib/club.ts).
    * Absent until the first broadcast; never read by the hand engine. */
   club?: ClubState;
@@ -339,6 +343,8 @@ export interface ClientRoomView extends Omit<RoomState, "players"> {
   /** The requesting client's own player id, and their own private info. */
   you: {
     playerId: string | null;
+    /** Their cards — only the first, until the flop, when Ghost's lights
+     * are out (lib/backRoom.ts: the rule "dark"). */
     holeCards: Card[];
     handHistory: HandHistoryEntry[];
   };

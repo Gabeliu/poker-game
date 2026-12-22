@@ -22,7 +22,7 @@ const SOURCES = [join(ROOT, "src", "server"), join(ROOT, "src", "lib", "blinds.t
 /** Words the server uses that never reach a player as a sentence of their own. */
 const NOT_MESSAGES = new Set([
   // Names and labels the client shows its own way.
-  "Poker Night", "Player", "A player", "Someone", "That Regular",
+  "Poker Night", "The Back Room", "Player", "A player", "Someone", "That Regular",
   "Called it", "On a roll", "Dare done",
   // The verb in "X left the table." / "X disconnected." (whole lines are checked below).
   "left the table",

@@ -16,6 +16,7 @@ import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
 import { useBanterStore } from "@/hooks/useBanterStore";
+import { useTellStore } from "@/hooks/useBackRoom";
 import { getVipPass, vipOf } from "@/lib/vip";
 import { activeLang } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
@@ -61,7 +62,8 @@ interface RoomStoreState {
    * "online", and the socket reconnecting — safe to call anytime, a no-op
    * if there's no room to resync. */
   resync: () => void;
-  createRoom: (displayName: string, settings: Partial<RoomSettings>) => Promise<Ack & { roomId?: string }>;
+  /** `run`: a game in the Back Room instead (lib/backRoom.ts). */
+  createRoom: (displayName: string, settings: Partial<RoomSettings>, run?: number) => Promise<Ack & { roomId?: string }>;
   joinRoom: (roomId: string, displayName: string) => Promise<Ack>;
   /** Whether this device's passcode opens a special name (lib/vip.ts). The
    * error stays in the server's English, for the form to translate. */
@@ -164,6 +166,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     socket.on("club:banter", ({ roomId, line }) => {
       if (roomId === get().room?.id) useBanterStore.getState().add(line);
     });
+    socket.on("club:tell", ({ roomId, tell }) => {
+      if (roomId === get().room?.id) useTellStore.getState().add(tell);
+    });
 
     // The root cause of the mobile "frozen after backgrounding" bug:
     // socket.io auto-reconnects the underlying transport on its own, but
@@ -258,7 +263,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     });
   },
 
-  createRoom: (displayName, settings) =>
+  createRoom: (displayName, settings, run) =>
     new Promise((resolve) => {
       const socket = getSocket();
       expectedRoomId = null;
@@ -266,7 +271,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const character = getPresentationPrefs().character ?? undefined;
       const vip = vipOf(displayName);
       const vipPass = vip ? getVipPass(vip) : undefined;
-      socket.emit("room:create", { displayName, settings, character, vipPass }, (res) => {
+      socket.emit("room:create", { displayName, settings, character, vipPass, run }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
           storeToken(res.roomId, res.playerToken);

@@ -55,6 +55,12 @@ const ZH_EXACT: Record<string, string> = {
   "That name belongs to an AI player at this table. Pick another name.": "本桌的 AI 玩家已经用了这个名字，换一个吧。",
   "A table with AI players needs at least one person playing to deal.": "有 AI 玩家的牌桌，至少要有一位真人参与这手牌才能发牌。",
   "AI player": "AI 玩家",
+
+  // The Back Room
+  "There's no such game in the Back Room.": "没有这一场对决。",
+  "That table's in the Back Room: one person at a time.": "那桌是单挑局，一次只坐一个人。",
+  "You can't do that in the Back Room.": "单挑局里不能这么做。",
+  "That's who you're playing against. Pick another Regular.": "那是你的对手，换个常客吧。",
   "AI player rebuy": "AI 玩家重新买入",
 
   // Blinds (shared with the create form and room settings)
@@ -159,6 +165,7 @@ const ZH_RULES: Rule[] = [
   [new RegExp(`^(.+) is now (${REGULAR_NAME}), so (.+) can be (.+)$`), (m) => `${m[1]} 换成了 ${m[2]}，把 ${m[4]} 让给了 ${m[3]}`],
   [new RegExp(`^(.+) is now (${REGULAR_NAME})$`), (m) => `${m[1]} 换成了 ${m[2]}`],
   [/^(.+) left the table\.?$/, (m) => `${m[1]} 离开了牌桌`],
+  [/^Blinds are up: ([\d,]+) \/ ([\d,]+)$/, (m) => `涨盲了：${m[1]} / ${m[2]}`],
   [/^(.+) reconnected\.$/, (m) => `${m[1]} 回来了`],
   [/^(.+) disconnected\.$/, (m) => `${m[1]} 掉线了`],
   [/^(.+) took a seat$/, (m) => `${m[1]} 入座了`],

@@ -9,6 +9,8 @@ import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { banterText } from "@/lib/banter";
 import { characterById } from "@/lib/characters";
 import { useBanterStore } from "@/hooks/useBanterStore";
+import { useTellStore } from "@/hooks/useBackRoom";
+import type { Tell } from "@/lib/backRoom";
 import { COVER_COST, TAIL, coveredAt, placeBubble, worthMoving, type Blocker, type BubbleSize, type BubbleSpot } from "@/lib/bubblePlacement";
 import { usePresentationPrefs } from "@/lib/presentationPrefs";
 import { useThrowStore } from "@/hooks/useThrowStore";
@@ -42,6 +44,7 @@ export function TableOverlay({ room }: { room: ClientRoomView }) {
           <Flights room={room} stage={stage} />
           <ChatPops room={room} stage={stage} />
           <BanterPops room={room} stage={stage} />
+          {room.run && <TellPops room={room} stage={stage} />}
           <VipMoments room={room} stage={stage} />
         </div>,
         stage,
@@ -301,6 +304,7 @@ function BanterPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
     return [
       <ChatPop
         key={line.id}
+        kind="banter"
         playerId={p.id}
         text={text}
         stage={stage}
@@ -311,6 +315,53 @@ function BanterPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
       />,
     ];
   });
+}
+
+/** How long a Regular keeps at it, and how long it's spelled out over them. */
+const TELL_MS = 1_500;
+const TELL_POP_MS = 2_300;
+
+/** In the Back Room, what gives a Regular away (lib/backRoom.ts): their
+ * picture does it, a small tag says what it was, and it makes a sound. What
+ * it means is for the player to work out. */
+function TellPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) {
+  const tells = useTellStore((s) => s.tells);
+  return room.players.flatMap((p) => {
+    const tell = p.bot && p.seat !== null ? tells[p.id] : undefined;
+    return tell ? [<TellPop key={tell.id} tell={tell} stage={stage} me={room.you.playerId} />] : [];
+  });
+}
+
+function TellPop({ tell, stage, me }: { tell: Tell; stage: HTMLElement; me: string | null }) {
+  const t = useT();
+  useEffect(() => {
+    audioManager.play("tell");
+    const picture = avatarOf(stage, tell.from, me);
+    // On elements React draws but never gives these to, so it leaves them be.
+    picture?.setAttribute("data-tell", tell.character);
+    if (tell.character === "ghost") stage.setAttribute("data-lamp", "");
+    const stop = () => {
+      picture?.removeAttribute("data-tell");
+      stage.removeAttribute("data-lamp");
+    };
+    const timer = setTimeout(stop, TELL_MS);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [tell, stage, me]);
+  return (
+    <ChatPop
+      kind="tell"
+      playerId={tell.from}
+      text={t.backRoom.tells[tell.character].shows}
+      stage={stage}
+      me={me}
+      left={TELL_POP_MS}
+      color={characterById(tell.character)?.color}
+      onGone={() => useTellStore.getState().clear(tell.id)}
+    />
+  );
 }
 
 /** What a bubble keeps off, and how hard it tries to (lib/bubblePlacement). */
@@ -363,18 +414,20 @@ const HUSH_OVER = 34;
 const RECHECK_MS = 220;
 
 interface ChatPopProps {
+  /** Someone talking, a Regular's line, or something a Regular let slip. */
+  kind?: "chat" | "banter" | "tell";
   playerId: string;
   text: string;
   stage: HTMLElement;
   me: string | null;
   left: number;
   vip?: VipKind;
-  /** A Regular's own colour, for a line of banter. */
+  /** A Regular's own colour, for its line or its tell. */
   color?: string;
   onGone?: () => void;
 }
 
-function ChatPop({ playerId, text, stage, me, left, vip, color, onGone }: ChatPopProps) {
+function ChatPop({ kind = "chat", playerId, text, stage, me, left, vip, color, onGone }: ChatPopProps) {
   const el = useRef<HTMLDivElement>(null);
   // Counted from when it first showed, on this device's clock.
   const [endsAt] = useState(() => Date.now() + left);
@@ -447,10 +500,10 @@ function ChatPop({ playerId, text, stage, me, left, vip, color, onGone }: ChatPo
   return (
     <div
       ref={el}
-      className={cn("chat-pop", color && "is-banter", phase === "out" && "is-out")}
+      className={cn("chat-pop", kind !== "chat" && `is-${kind}`, phase === "out" && "is-out")}
       style={color ? ({ "--c": color } as CSSProperties) : undefined}
       data-vip={vip}
-      data-testid={color ? "banter-pop" : "chat-pop"}
+      data-testid={`${kind}-pop`}
       data-player-id={playerId}
     >
       <span>{text}</span>

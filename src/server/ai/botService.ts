@@ -261,6 +261,8 @@ function rebuy(room: RoomState, bot: Player): void {
 export function tidyBots(room: RoomState, now: number = Date.now()): void {
   const bots = room.players.filter((p) => p.bot);
   if (!bots.length) return;
+  // A Back Room game that's over: whoever lost is still there to be told so.
+  if (room.run && room.run.status !== "playing") return;
   // One that made way for a person took its new Regular at the deal: its
   // name goes with it.
   for (const bot of bots) {

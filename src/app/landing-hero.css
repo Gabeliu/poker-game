@@ -70,7 +70,7 @@
   width: min(47cqw, 75cqh);
   aspect-ratio: 5/3;
   position: absolute;
-  top: 35%;
+  top: 33%;
   left: 28.5%;
   translate: -50% -50%;
   rotate: -5deg;
@@ -81,12 +81,12 @@
 .opening-menu {
   position: absolute;
   z-index: 5;
-  top: 65%;
+  top: 60.5%;
   left: 25%;
   translate: -50% 0;
   width: min(34cqw, 52cqh, 535px);
   display: grid;
-  gap: clamp(15px, 2.4cqh, 26px);
+  gap: clamp(13px, 2.2cqh, 24px);
 }
 .opening-menu > p {
   font-size: clamp(16px, min(1.65cqw, 2.5cqh), 26px);
@@ -95,6 +95,10 @@
   text-align: center;
   margin-bottom: .23em;
 }
+/* The third way in is slimmer: a side door. */
+.opening-menu .opening-back-room { --depth: #a8241c; margin-inline: 2% 6%; background: var(--punch); color: var(--ink); font-size: clamp(15px, min(1.62cqw, 2.55cqh), 26px); min-height: 2.05em; white-space: nowrap; }
+.opening-back-room svg { flex: none; }
+.opening-back-room small { margin-left: auto; padding: .34em .62em; background: var(--ink); color: var(--paper); font: 800 .62em/1 var(--font-geist-mono), monospace; letter-spacing: .02em; text-transform: none; white-space: nowrap; }
 .opening-menu em { position: relative; font-style: normal; }
 .opening-menu em::after {
   content: "";
@@ -420,9 +424,10 @@
     z-index: 4;
     clip-path: polygon(0 11%,39% 6%,29% 12%,87% 0,79% 5%,100% 1%,100% 100%,0 100%);
   }
-  .opening-menu { top: 67%; left: 51.5%; width: min(80cqw, 50cqh); gap: 2.1cqh; }
+  .opening-menu { top: 64.5%; left: 51.5%; width: min(80cqw, 50cqh); gap: 1.75cqh; }
   .opening-menu > p { font-size: clamp(15px, 2.1cqh, 23px); margin-bottom: 0; }
   .opening-action { font-size: clamp(20px, 2.96cqh, 34px); }
+  .opening-menu .opening-back-room { font-size: clamp(15px, 2.15cqh, 25px); }
   .opening footer { left: 50%; bottom: max(3.5cqh, env(safe-area-inset-bottom)); font-size: clamp(10px, 1.4cqh, 14px); }
 }
 @media (orientation: landscape) and (min-aspect-ratio: 11/10) and (max-height: 579px) {
@@ -430,9 +435,10 @@
   .opening-bar { top: 3%; }
   .opening-bar nav > * { font-size: 12px; height: 34px; min-width: 36px; }
   .opening-title { top: 33%; width: 64cqh; }
-  .opening-menu { top: 58%; gap: 2.4cqh; width: min(37cqw, 65cqh); }
+  .opening-menu { top: 53%; gap: 2.1cqh; width: min(37cqw, 65cqh); }
   .opening-menu > p { font-size: 14px; margin-bottom: 0; }
   .opening-action { font-size: clamp(16px, 4cqh, 22px); }
+  .opening-menu .opening-back-room { font-size: clamp(13px, 3.2cqh, 17px); }
   .opening footer { font-size: 9px; bottom: 2%; }
   .opening-arm { top: 5%; }
   .opening-disc.far { top: 15%; }
@@ -441,18 +447,19 @@
 @media (max-aspect-ratio: 11/10) and (max-height: 730px) {
   .opening-title { width: min(78cqw, 36cqh); }
   .opening-arm { width: 53cqh; top: 26.5%; }
-  .opening-menu { top: 67%; gap: 12px; }
-  .opening-action { min-height: 42px; }
+  .opening-menu { top: 65%; gap: 9px; }
+  .opening-action { min-height: 40px; }
+  .opening-menu .opening-back-room { min-height: 33px; }
   .opening footer { bottom: 2.8cqh; }
 }
 @media (max-aspect-ratio: 11/10) and (max-height: 605px) {
-  .opening-menu { top: 66%; gap: 10px; }
+  .opening-menu { top: 64%; gap: 8px; }
   .opening-bar { top: 10px; }
   .opening-title { top: 22%; width: 34cqh; }
   .opening-disc.far { top: 16%; }
 }
 @media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 7/5) {
-  .opening-menu { top: 62%; }
+  .opening-menu { top: 58.5%; }
   .opening-disc:not(.far) { left: 45%; top: 77%; }
   .opening-arm { left: 70.8%; }
   .opening-impact i:first-child { left: 84%; }
@@ -466,6 +473,7 @@
   .opening-guide { padding-inline: 8px; gap: 5px; }
   .opening-menu > p { font-size: min(14px, 2.75vw); }
   .opening-action { font-size: min(17px, 3.5vw); }
+  .opening-menu .opening-back-room { font-size: min(14px, 2.7vw); }
   .opening footer { font-size: min(9px, 1.72vw); }
 }
 
@@ -510,6 +518,7 @@
   .opening-impact i:last-child { animation-duration: 6.3s; }
   .opening-menu > .opening-action { animation: deal-option .34s .12s backwards; }
   .opening-menu > .opening-join { animation-delay: .18s; }
+  .opening-menu > .opening-back-room { animation-delay: .24s; }
   .opening-menu em::after { transform-origin: 0 50%; animation: red-pencil .26s .39s backwards; }
   .opening-dialog[data-state=open] { animation: deal-slip .28s cubic-bezier(.22,.82,.24,1); }
   .opening-dialog[data-state=closed] { animation: fold-slip .14s ease-in forwards; }

@@ -9,7 +9,7 @@ import { HTML_LANG, LANG_COOKIE, LANGS, type Lang } from "./lang";
 function titleIn(lang: Lang, title: string): string | null {
   for (const other of LANGS) {
     if (other === lang) continue;
-    for (const page of ["title", "ownerTitle"] as const) {
+    for (const page of ["title", "ownerTitle", "backRoomTitle"] as const) {
       if (title === DICTS[other].meta[page]) return DICTS[lang].meta[page];
     }
   }

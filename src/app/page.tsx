@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ArrowRight, BookOpen, Club, Diamond, Heart, Plus, Spade, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Club, Diamond, DoorOpen, Heart, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
 import { getVipPass, vipOf } from "@/lib/vip";
@@ -29,6 +29,8 @@ import { LoadingExperience } from "@/components/poker/LoadingExperience";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
 import { useMusicMood } from "@/hooks/useAudioSettings";
+import { useProgress } from "@/hooks/useBackRoom";
+import { STAGES, gamesWon } from "@/lib/backRoom";
 
 // The sound toggle reflects a device preference read from local storage.
 const SoundControl = dynamic(() => import("@/components/poker/SoundControl").then((m) => m.SoundControl), {
@@ -85,6 +87,7 @@ export default function Home() {
     router.push(`/table/${roomId}`);
   }
 
+  const gamesTaken = gamesWon(useProgress());
   const gate = useRegularGate();
   const handleCreate = async () => {
     if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
@@ -255,6 +258,17 @@ export default function Home() {
             </form>
           </DialogContent>
         </Dialog>
+
+        {/* Nobody around? The Regulars are, one at a time. */}
+        <button
+          className="opening-action opening-back-room"
+          data-testid="back-room-trigger"
+          onPointerEnter={() => router.prefetch("/back-room")}
+          onClick={() => { menuSound(); router.push("/back-room"); }}
+        >
+          <DoorOpen strokeWidth={2.8} /> {t.backRoom.title}
+          <small>{gamesTaken > 0 ? t.backRoom.progress(gamesTaken, STAGES.length) : t.backRoom.solo}</small>
+        </button>
       </section>
 
       <HeroStage />

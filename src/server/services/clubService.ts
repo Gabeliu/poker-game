@@ -183,7 +183,8 @@ export function settleClub(room: RoomState): void {
   const club = clubOf(room);
   const { hand } = room;
 
-  if (room.status === "in-hand" && hand.handNumber > 0 && club.dare?.handNumber !== hand.handNumber) {
+  // (No dares in the Back Room: there's nobody there to earn Rep from.)
+  if (!room.run && room.status === "in-hand" && hand.handNumber > 0 && club.dare?.handNumber !== hand.handNumber) {
     club.dare = { id: pickDare(club.dare?.id).id, handNumber: hand.handNumber, doneBy: [] };
   }
 

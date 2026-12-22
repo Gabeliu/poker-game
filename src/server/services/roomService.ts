@@ -3,6 +3,7 @@ import { MAX_SEATS } from "@/lib/types";
 import { characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
 import { MAX_BIG_BLIND, MAX_SMALL_BLIND, validateBlinds } from "@/lib/blinds";
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
+import { STAGES } from "@/lib/backRoom";
 import { roomStore } from "./roomStore";
 import { generatePlayerId, generatePlayerToken, generateRoomId } from "@/server/utils/ids";
 
@@ -170,6 +171,8 @@ export function joinRoom(
     }
   }
 
+  if (room.run) throw new RoomServiceError("That table's in the Back Room: one person at a time.");
+
   if (room.status === "in-hand" && !room.settings.allowJoinDuringHand) {
     throw new RoomServiceError("This room isn't accepting new players while a hand is in progress.");
   }
@@ -295,20 +298,30 @@ export function toPublicPlayer(player: Player, revealTo: "self" | "everyone" | "
   };
 }
 
+/** Ghost's rule in the Back Room: until the flop (or an all-in, when the
+ * cards go over), a player's second card is face down to them too. */
+function inTheDark(room: RoomState, player: Player): boolean {
+  return (
+    !!room.run && STAGES[room.run.stage].rule === "dark" &&
+    room.status === "in-hand" && room.hand.phase === "preflop" && !player.holeCardsRevealed
+  );
+}
+
 export function buildClientView(room: RoomState, viewerPlayerId: string | null): ClientRoomView {
   const { players, ...rest } = room;
   const viewer = viewerPlayerId ? players.find((p) => p.id === viewerPlayerId) : undefined;
+  const seen = !viewer ? [] : inTheDark(room, viewer) ? viewer.holeCards.slice(0, 1) : viewer.holeCards;
   return {
     ...rest,
     // Only their own: the ledger gains a line per player every hand, and
     // the whole table's would make every update bigger as the night goes on.
     ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
     players: players.map((p) =>
-      toPublicPlayer(p, p.id === viewerPlayerId ? "self" : "none")
+      p.id === viewerPlayerId ? { ...toPublicPlayer(p, "self"), holeCards: seen } : toPublicPlayer(p, "none")
     ),
     you: {
       playerId: viewerPlayerId,
-      holeCards: viewer?.holeCards ?? [],
+      holeCards: seen,
       handHistory: viewer?.handHistory ?? [],
     },
     stateVersion: roomStore.getVersion(room.id),

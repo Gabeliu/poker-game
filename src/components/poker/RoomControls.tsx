@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Copy, Link2, LogOut, Settings, Spade } from "lucide-react";
+import { STAGES } from "@/lib/backRoom";
+import { characterById } from "@/lib/characters";
 import type { ClientRoomView } from "@/lib/types";
 import { copyInviteLink, copyRoomCode } from "@/lib/invite";
 import { shortChips } from "@/lib/format";
@@ -44,6 +46,9 @@ export function RoomControls({
 }: RoomControlsProps) {
   const t = useT();
   const me = room.players.find((p) => p.id === room.you.playerId);
+  // A Back Room game (lib/backRoom.ts): nobody to invite, nothing to set.
+  const run = room.run;
+  const stage = run && STAGES[run.stage];
 
   return (
     <header className="room-header relative flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
@@ -53,15 +58,17 @@ export function RoomControls({
       </div>
 
       <div className="room-title">
-        <p className="room-title-name wrap-anywhere text-sm font-medium text-[var(--text-primary)]">{room.settings.roomName}</p>
+        <p className="room-title-name wrap-anywhere text-sm font-medium text-[var(--text-primary)]">{stage ? `${t.backRoom.game(run.stage + 1)} · ${stage.id === "house" ? t.backRoom.everyone : characterById(stage.id)?.name}` : room.settings.roomName}</p>
         <p className="room-title-meta text-[10px] text-[var(--text-secondary)]">
           <span>
-            {shortChips(room.settings.smallBlind)} / {shortChips(room.settings.bigBlind)}
+            {/* Jinx's blinds aren't known until the cards are out. */}
+            {stage?.rule === "wild" && room.status !== "in-hand" ? "? / ?" : <>{shortChips(room.settings.smallBlind)} / {shortChips(room.settings.bigBlind)}</>}
             <span className="room-title-game">{t.room.game}</span>
           </span>
+          {stage && <span className="run-blinds" data-testid="run-blinds">{t.backRoom.blindsUp(run.handsLeft)}</span>}
           {/* The code friends type on the home page to join — always on
               screen at the table, and one tap copies it. */}
-          <button
+          {!run && <button
             type="button"
             className="room-code"
             data-testid="room-code"
@@ -73,7 +80,7 @@ export function RoomControls({
             <span className="room-code-label" aria-hidden="true">{t.room.code}</span>
             <span className="room-code-value" aria-hidden="true">{room.id}</span>
             <Copy aria-hidden="true" />
-          </button>
+          </button>}
         </p>
       </div>
 
@@ -82,7 +89,7 @@ export function RoomControls({
       <div className="ability-banner" data-testid="ability-banner" aria-hidden="true" />
 
       <div className="flex flex-1 shrink-0 items-center justify-end gap-1 sm:gap-1.5">
-        <Button
+        {!run && <Button
           variant="ghost"
           size="sm"
           className="gap-1.5 px-2 text-[var(--text-secondary)] hover:bg-white/8 hover:text-[var(--text-primary)] sm:px-3"
@@ -91,15 +98,15 @@ export function RoomControls({
         >
           <Link2 className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">{t.room.invite}</span>
-        </Button>
+        </Button>}
 
         {me && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} />}
 
-        {isHost && <HostRequestsPanel requests={room.buyInRequests} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
+        {isHost && !run && <HostRequestsPanel requests={room.buyInRequests} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
 
         <SoundControl />
 
-        {isHost && (
+        {isHost && !run && (
           <HostSettingsDialog
             settings={room.settings}
             players={room.players}
@@ -126,8 +133,9 @@ export function RoomControls({
             name={me.displayName}
             current={me.character ?? null}
             pending={me.pendingCharacter ?? null}
-            // An AI player's Regular isn't taken: picking it moves the AI player to another.
-            taken={Object.fromEntries(room.players.flatMap((p) => (p.id !== me.id && p.character && !p.bot ? [[p.character, p.displayName]] : [])))}
+            // An AI player's Regular isn't taken: picking it moves the AI player
+            // to another. (In the Back Room it's who you're playing.)
+            taken={Object.fromEntries(room.players.flatMap((p) => (p.id !== me.id && p.character && (run || !p.bot) ? [[p.character, p.displayName]] : [])))}
             yourTurn={room.hand.activePlayerId === me.id}
             onChoose={async (id) => {
               const res = await useRoomStore.getState().setCharacter(id);

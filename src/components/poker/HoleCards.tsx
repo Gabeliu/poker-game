@@ -8,8 +8,11 @@ import { PlayingCard } from "./PlayingCard";
 const DEAL_FROM = { x: "17cqw", y: "-46cqh" };
 
 /** The viewer's own two hole cards — large, overlapping, tilted, closer to the viewer than the table. */
-export function HoleCards({ cards, folded, instant, highlightCards }: {
+export function HoleCards({ cards, folded, instant, highlightCards, dark }: {
   cards: Card[];
+  /** One of them is face down, even to the player holding it (Ghost's house
+   * rule, lib/backRoom.ts), and turns over on the flop. */
+  dark?: boolean;
   folded?: boolean;
   instant: boolean;
   highlightCards: Card[];
@@ -18,7 +21,7 @@ export function HoleCards({ cards, folded, instant, highlightCards }: {
 
   return (
     <div className="held-cards flex items-end justify-center" data-folded={folded}>
-      {cards.map((card, index) => (
+      {(dark && cards.length === 1 ? [cards[0], null] : cards).map((card, index) => (
         <PlayingCard
           key={index}
           card={card}
@@ -27,7 +30,7 @@ export function HoleCards({ cards, folded, instant, highlightCards }: {
           instant={instant}
           dealFrom={DEAL_FROM}
           dealDelayMs={index * 195}
-          className={highlightCards.some(c => c.rank === card.rank && c.suit === card.suit) ? "card-winning" : undefined}
+          className={card && highlightCards.some(c => c.rank === card.rank && c.suit === card.suit) ? "card-winning" : undefined}
         />
       ))}
     </div>

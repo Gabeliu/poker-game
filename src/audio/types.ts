@@ -38,6 +38,7 @@ export type SoundEventName =
   // The club (lib/club.ts): a call locked in, Rep earned, a dare done, and
   // things landing on avatars.
   | "club-call"
+  | "tell"
   | "club-rep"
   | "club-dare"
   | "throw-splat"
