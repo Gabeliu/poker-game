@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+/** Another server to test instead (e2e/fixtures.ts reads it too). */
+const server = process.env.E2E_URL ?? "http://localhost:3000";
+
 export default defineConfig({
   testDir: "./e2e",
   // Underscore-prefixed specs are throwaway debugging scripts, not part of
@@ -10,7 +13,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: server,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -19,7 +22,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npx tsx server.ts",
-    url: "http://localhost:3000",
+    url: server,
     reuseExistingServer: true,
     timeout: 60_000,
   },

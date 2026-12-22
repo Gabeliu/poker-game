@@ -1,5 +1,5 @@
 import type { BrowserContextOptions } from "@playwright/test";
-import { expect, test, type Browser, type Page } from "./fixtures";
+import { SERVER, expect, test, type Browser, type Page } from "./fixtures";
 import { createRoom, joinRoom } from "./helpers";
 
 /** The owner's "Who's played" page (/owner). With no OWNER_KEY set, a
@@ -67,7 +67,7 @@ test("the owner's page fits a phone in both languages", async ({ browser }) => {
   await createRoom(a, `Wide ${Date.now().toString(36).slice(-5)}`);
   for (const lang of ["en", "zh"]) {
     const context = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
-    await context.addCookies([{ name: "felt-lang", value: lang, url: "http://localhost:3000" }]);
+    await context.addCookies([{ name: "felt-lang", value: lang, url: SERVER }]);
     const page = await context.newPage();
     await page.goto("/owner");
     await expect(page.locator(".owner-table tbody tr").first()).toBeVisible();

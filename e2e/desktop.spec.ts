@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "./fixtures";
+import { SERVER, test, expect, type Browser, type Page } from "./fixtures";
 import { approveLatestRequest, createRoom, joinRoom, playHandToCompletion, requestBuyIn, confirmRegularIfAsked } from "./helpers";
 
 /** A laptop screen once the browser's own toolbars are taken off it. */
@@ -284,7 +284,7 @@ test.describe("desktop table", () => {
     await expect(field).toHaveValue("ABCDX1");
 
     await field.fill("");
-    await guest.evaluate((text) => navigator.clipboard.writeText(text), `http://localhost:3000/table/${roomId.toLowerCase()}`);
+    await guest.evaluate((text) => navigator.clipboard.writeText(text), `${SERVER}/table/${roomId.toLowerCase()}`);
     await field.focus();
     await guest.keyboard.press("Control+v");
     await expect(field).toHaveValue(roomId);

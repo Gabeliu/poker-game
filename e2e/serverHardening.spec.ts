@@ -1,8 +1,8 @@
-import { test, expect } from "./fixtures";
+import { SERVER, test, expect } from "./fixtures";
 import { io, type Socket } from "socket.io-client";
 
 type Answer = { ok: boolean; error?: string };
-const URL = "http://localhost:3000";
+const URL = SERVER;
 
 function connect(): Promise<Socket> {
   const socket = io(URL, { transports: ["websocket"], forceNew: true });

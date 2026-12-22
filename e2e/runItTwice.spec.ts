@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { SERVER, test, expect } from "./fixtures";
 import { io, type Socket } from "socket.io-client";
 import type { ClientToServerEvents, ServerToClientEvents } from "../src/lib/events";
 import { approveLatestRequest, cardCoverReport, createRoom, goAllIn, joinRoom, requestBuyIn, watchCardCover } from "./helpers";
@@ -246,7 +246,7 @@ test.describe("run it once / run it twice", () => {
     // Straight to the socket, bypassing the UI (which hides the Start button
     // mid-hand) — the server itself must refuse, without side effects.
     const token = await host.evaluate((id) => localStorage.getItem(`poker:token:${id}`), roomId);
-    const client: Socket<ServerToClientEvents, ClientToServerEvents> = io("http://localhost:3000", { autoConnect: false });
+    const client: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { autoConnect: false });
     try {
       client.connect();
       const joined = await client

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { SERVER, test, expect } from "./fixtures";
 import { io, type Socket } from "socket.io-client";
 import { createRoom, joinRoom, requestBuyIn, approveLatestRequest, playHandToCompletion } from "./helpers";
 import type { ClientToServerEvents, ServerToClientEvents } from "../src/lib/events";
@@ -21,7 +21,7 @@ test("disconnected seats block both start buttons and a direct socket request un
   await expect(host.getByText("Waiting for all seated players to reconnect.", { exact: true })).toBeVisible();
   await expect(host.getByTestId("player-seat")).toHaveCount(2);
   const playerToken = await host.evaluate((id) => localStorage.getItem(`poker:token:${id}`), roomId);
-  const client: Socket<ServerToClientEvents, ClientToServerEvents> = io("http://localhost:3000", { autoConnect: false });
+  const client: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER, { autoConnect: false });
   try {
     client.connect();
     const joined = await client.timeout(5000).emitWithAck("room:join", { roomId, displayName: "Host", playerToken: playerToken ?? undefined });

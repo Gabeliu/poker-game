@@ -1,6 +1,8 @@
 import { test as base } from "@playwright/test";
 
 export { expect, devices } from "@playwright/test";
+/** The server under test: `npm run dev`'s, unless E2E_URL says otherwise. */
+export const SERVER = process.env.E2E_URL ?? "http://localhost:3000";
 export type { Browser, BrowserContext, Page } from "@playwright/test";
 
 /**
