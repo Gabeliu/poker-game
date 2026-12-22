@@ -12,6 +12,7 @@ import type { ActionRequest, BuyInRequestType, ClientRoomView, RoomSettings, Run
 import type { CharacterId } from "./characters";
 import type { CallKind, TableThrow, ThrowItem } from "./club";
 import type { BotDifficulty } from "./bots";
+import type { Banter } from "./banter";
 
 // ---- Client -> Server ----
 
@@ -197,6 +198,8 @@ export interface ServerToClientEvents {
   "room:error": (payload: { message: string }) => void;
   /** Things thrown since the last one of these, for everyone at the table. */
   "club:thrown": (payload: { roomId: string; throws: TableThrow[] }) => void;
+  /** A line from one of the AI players' Regulars, for everyone at the table. */
+  "club:banter": (payload: { roomId: string; line: Banter }) => void;
   "room:closed": (payload: { reason: string }) => void;
   /** Sent only to the specific player the host just removed, on their own
    * (still-open) connection — distinct from "room:closed", which is about

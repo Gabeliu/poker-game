@@ -27,6 +27,7 @@ import { postChatMessage, postSystemMessage } from "@/server/services/chatServic
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
 import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
+import { onThrown } from "./regularsTalk";
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
@@ -547,7 +548,9 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoomOrThrow(payload.roomId);
       const thrown = throwAt(room, requirePlayerId(socket), payload.targetId, payload.item);
       ack({ ok: true });
-      if (thrown) broadcastThrow(io, room.id, thrown);
+      if (!thrown) return;
+      broadcastThrow(io, room.id, thrown);
+      onThrown(io, room, thrown);
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
     }

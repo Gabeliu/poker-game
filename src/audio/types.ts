@@ -1,3 +1,5 @@
+import type { CharacterId } from "@/lib/characters";
+
 export type SoundEventName =
   | "card-deal"
   | "card-flip"
@@ -48,7 +50,10 @@ export type SoundEventName =
   | "vip-fanfare"
   // Cindy (lib/vip.ts): her entrance, and blossoms falling.
   | "fairy-descend"
-  | "fairy-petals";
+  | "fairy-petals"
+  // An AI player's Regular saying something (lib/banter.ts): a few notes in
+  // each one's register, never words.
+  | `mutter-${CharacterId}`;
 
 export type SoundBus = "game" | "notify";
 

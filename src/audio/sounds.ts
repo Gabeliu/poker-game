@@ -1,4 +1,5 @@
 import type { SoundBus, SoundEventName } from "./types";
+import type { CharacterId } from "@/lib/characters";
 import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 /**
@@ -241,7 +242,60 @@ interface SoundDefinition {
   recipe: SoundRecipe;
 }
 
+/** How each Regular mutters (lib/banter.ts): a register, a wave, how fast
+ * the syllables come and how far they wander, and which way they end. */
+interface Voice {
+  low: number;
+  high: number;
+  type: OscillatorType;
+  gap: number;
+  length: number;
+  syllables: readonly [min: number, max: number];
+  /** Pitch at the end of the last syllable, times where it started. */
+  end: number;
+  peak: number;
+}
+
+const VOICES: Record<CharacterId, Voice> = {
+  ace: { low: 300, high: 460, type: "triangle", gap: 0.085, length: 0.08, syllables: [4, 6], end: 1.35, peak: 0.13 },
+  shark: { low: 105, high: 135, type: "triangle", gap: 0.15, length: 0.14, syllables: [2, 3], end: 0.8, peak: 0.2 },
+  jinx: { low: 320, high: 820, type: "triangle", gap: 0.07, length: 0.06, syllables: [4, 7], end: 1.6, peak: 0.1 },
+  ghost: { low: 420, high: 500, type: "sine", gap: 0.17, length: 0.2, syllables: [2, 3], end: 0.85, peak: 0.08 },
+  riot: { low: 170, high: 290, type: "triangle", gap: 0.075, length: 0.075, syllables: [4, 6], end: 1.2, peak: 0.19 },
+  monarch: { low: 215, high: 290, type: "triangle", gap: 0.115, length: 0.1, syllables: [3, 5], end: 0.75, peak: 0.13 },
+  zip: { low: 480, high: 760, type: "triangle", gap: 0.052, length: 0.05, syllables: [5, 8], end: 1.45, peak: 0.1 },
+  gremlin: { low: 620, high: 1050, type: "triangle", gap: 0.062, length: 0.052, syllables: [4, 7], end: 0.6, peak: 0.085 },
+};
+
+/** A Regular saying something: short sung syllables, no words. */
+function mutter(id: CharacterId): SoundDefinition {
+  const v = VOICES[id];
+  return {
+    bus: "game",
+    variations: 3,
+    recipe: (ctx, dest, _v, pan, t) => {
+      const count = Math.round(rand(v.syllables[0], v.syllables[1]));
+      for (let i = 0; i < count; i++) {
+        const last = i === count - 1;
+        const freq = rand(v.low, v.high);
+        playTone(ctx, dest, {
+          startTime: t + i * v.gap * rand(0.9, 1.15), freq, endFreq: freq * (last ? v.end : rand(0.88, 1.12)),
+          duration: v.length * (last ? 1.6 : 1), type: v.type, peak: v.peak * (last ? 1 : rand(0.7, 0.95)), attack: 0.012, pan,
+        });
+      }
+    },
+  };
+}
+
 export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
+  "mutter-ace": mutter("ace"),
+  "mutter-shark": mutter("shark"),
+  "mutter-jinx": mutter("jinx"),
+  "mutter-ghost": mutter("ghost"),
+  "mutter-riot": mutter("riot"),
+  "mutter-monarch": mutter("monarch"),
+  "mutter-zip": mutter("zip"),
+  "mutter-gremlin": mutter("gremlin"),
   "card-deal": {
     bus: "game",
     variations: 3,

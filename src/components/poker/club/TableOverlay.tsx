@@ -5,7 +5,11 @@ import { createPortal } from "react-dom";
 import { THROW_FLIGHT_MS, VIP_THROWS, chatBubbleLife, vipThrower, type ThrowItem } from "@/lib/club";
 import type { ChatMessage, ClientRoomView } from "@/lib/types";
 import type { VipKind } from "@/lib/vip";
-import { useT } from "@/lib/i18n/LanguageProvider";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { banterText } from "@/lib/banter";
+import { characterById } from "@/lib/characters";
+import { useBanterStore } from "@/hooks/useBanterStore";
+import { COVER_COST, TAIL, coveredAt, placeBubble, worthMoving, type Blocker, type BubbleSize, type BubbleSpot } from "@/lib/bubblePlacement";
 import { usePresentationPrefs } from "@/lib/presentationPrefs";
 import { useThrowStore } from "@/hooks/useThrowStore";
 import { audioManager } from "@/audio/AudioManager";
@@ -37,6 +41,7 @@ export function TableOverlay({ room }: { room: ClientRoomView }) {
         <div className="table-overlay" aria-hidden="true">
           <Flights room={room} stage={stage} />
           <ChatPops room={room} stage={stage} />
+          <BanterPops room={room} stage={stage} />
           <VipMoments room={room} stage={stage} />
         </div>,
         stage,
@@ -264,7 +269,8 @@ function ChatPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement })
   return shown.map((m) => (
     <ChatPop
       key={m.id}
-      msg={m}
+      playerId={m.playerId!}
+      text={m.text}
       stage={stage}
       me={room.you.playerId}
       left={chatBubbleLife(m.text) - Math.max(0, room.serverNow - m.createdAt)}
@@ -273,7 +279,102 @@ function ChatPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement })
   ));
 }
 
-function ChatPop({ msg, stage, me, left, vip }: { msg: ChatMessage; stage: HTMLElement; me: string | null; left: number; vip?: VipKind }) {
+/** What the AI players' Regulars say (lib/banter.ts), in the same place, in
+ * their own colour and their own voice: a few notes in their register. */
+function BanterPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) {
+  const { lang } = useLang();
+  const lines = useBanterStore((s) => s.lines);
+  const newest = Object.values(lines).reduce<string | null>((at, l) => (at === null || l.heardAt >= (lines[at]?.heardAt ?? 0) ? l.from : at), null);
+  const newestId = newest ? lines[newest].id : null;
+  const spoken = useRef<string | null>(null);
+  useEffect(() => {
+    if (!newest || !newestId || spoken.current === newestId) return;
+    spoken.current = newestId;
+    const line = useBanterStore.getState().lines[newest];
+    if (line && Date.now() - line.heardAt < 1_000) audioManager.play(`mutter-${line.character}`);
+  }, [newest, newestId]);
+  return room.players.flatMap((p) => {
+    const line = p.bot && p.seat !== null ? lines[p.id] : undefined;
+    if (!line) return [];
+    const text = banterText(line, lang);
+    if (!text) return [];
+    return [
+      <ChatPop
+        key={line.id}
+        playerId={p.id}
+        text={text}
+        stage={stage}
+        me={room.you.playerId}
+        left={chatBubbleLife(text) + (lang === "zh" ? 600 : 0)}
+        color={characterById(line.character)?.color}
+        onGone={() => useBanterStore.getState().clear(line.id)}
+      />,
+    ];
+  });
+}
+
+/** What a bubble keeps off, and how hard it tries to (lib/bubblePlacement). */
+const COVERS: [keyof typeof COVER_COST, string][] = [
+  ["card", ".community-board .card-3d, .opponent-cards-revealed"],
+  ["slot", ".community-board .card-placeholder"],
+  ["pot", ".pot-display"],
+  ["bet", ".seat-bet, .self-bet"],
+  ["name", ".player-seat .seat-info"],
+  ["self", ".self-cards .card-3d, .self-name, .self-identity .chip-stack, .self-identity .dealer-puck"],
+  ["back", ".opponent-cards:not(.opponent-cards-revealed)"],
+  ["deck", ".table-deck"],
+  ["control", ".table-lobby button"],
+  ["bubble", ".dare-ticket"],
+];
+/** Over the table, but not part of it. */
+const CONTROLS = "[data-keep-clear]";
+
+function blockersFor(stage: HTMLElement, bubble: HTMLElement): Blocker[] {
+  const s = stage.getBoundingClientRect();
+  const found: Blocker[] = [];
+  const add = (el: Element, cost: number) => {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) found.push({ left: r.left - s.left, top: r.top - s.top, right: r.right - s.left, bottom: r.bottom - s.top, cost });
+  };
+  for (const [what, selector] of COVERS) stage.querySelectorAll(selector).forEach((el) => add(el, COVER_COST[what]));
+  document.querySelectorAll(CONTROLS).forEach((el) => add(el, COVER_COST.control));
+  stage.querySelectorAll(".chat-pop:not(.is-out):not([data-hushed])").forEach((el) => {
+    // One already up keeps its spot; a newer one goes around it.
+    if (bubble.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) add(el, COVER_COST.bubble);
+  });
+  return found;
+}
+
+/** The bubble's natural size, and its narrower, taller one. */
+function bubbleSizes(b: HTMLElement): BubbleSize[] {
+  const measure = (narrow: boolean) => {
+    b.toggleAttribute("data-narrow", narrow);
+    return { width: b.offsetWidth, height: b.offsetHeight };
+  };
+  const narrow = measure(true);
+  const wide = measure(false);
+  return narrow.width < wide.width ? [wide, narrow] : [wide];
+}
+
+/** A Regular's line isn't worth covering this much for: it's kept back until
+ * there's room, or missed. What a person says always shows. */
+const HUSH_OVER = 34;
+/** How often a bubble looks again at what it's covering. */
+const RECHECK_MS = 220;
+
+interface ChatPopProps {
+  playerId: string;
+  text: string;
+  stage: HTMLElement;
+  me: string | null;
+  left: number;
+  vip?: VipKind;
+  /** A Regular's own colour, for a line of banter. */
+  color?: string;
+  onGone?: () => void;
+}
+
+function ChatPop({ playerId, text, stage, me, left, vip, color, onGone }: ChatPopProps) {
   const el = useRef<HTMLDivElement>(null);
   // Counted from when it first showed, on this device's clock.
   const [endsAt] = useState(() => Date.now() + left);
@@ -281,33 +382,55 @@ function ChatPop({ msg, stage, me, left, vip }: { msg: ChatMessage; stage: HTMLE
   useEffect(() => {
     const remaining = endsAt - Date.now();
     const out = setTimeout(() => setPhase("out"), Math.max(0, remaining - 260));
-    const gone = setTimeout(() => setPhase("gone"), Math.max(0, remaining));
+    const gone = setTimeout(() => {
+      setPhase("gone");
+      onGone?.();
+    }, Math.max(0, remaining));
     return () => {
       clearTimeout(out);
       clearTimeout(gone);
     };
+    // Counted once, from when it first showed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endsAt]);
 
-  // Follows the picture every frame (the table re-fits, a phone turns), above
-  // it, or below it when there's no room above. Kept inside the stage.
+  // Follows the picture every frame (the table re-fits, a phone turns), in
+  // the spot by it that covers least (lib/bubblePlacement), looked at again
+  // now and then: a bet goes in, a card comes out.
   const live = phase !== "gone";
   useLayoutEffect(() => {
     if (!live) return;
     let frame = 0;
     let target: HTMLElement | null = null;
-    const place = () => {
+    let sizes: BubbleSize[] | null = null;
+    // Where it is, from the picture's centre: it stays put as that moves.
+    let spot: (BubbleSpot & { dx: number }) | null = null;
+    let checkedAt = 0;
+    const place = (now = performance.now()) => {
       const b = el.current;
       if (b) {
-        if (!target?.isConnected) target = avatarOf(stage, msg.playerId!, me);
+        if (!target?.isConnected) target = avatarOf(stage, playerId, me);
         const a = boxIn(stage, target);
         if (!a) {
           b.style.visibility = "hidden";
         } else {
-          const w = b.offsetWidth;
-          const h = b.offsetHeight;
-          const below = a.top - h - 10 < 2;
-          const x = clamp(a.x - w / 2, 4, stage.clientWidth - w - 4);
-          const y = below ? a.bottom + 10 : a.top - h - 10;
+          sizes ??= bubbleSizes(b);
+          const from = { left: a.x - a.size / 2, right: a.x + a.size / 2, top: a.top, bottom: a.bottom };
+          const topOf = (s: BubbleSpot) => (s.below ? a.bottom + TAIL : a.top - TAIL - sizes![s.size].height);
+          if (!spot || now - checkedAt > RECHECK_MS) {
+            checkedAt = now;
+            const blockers = blockersFor(stage, b);
+            const banter = b.classList.contains("is-banter");
+            const best = placeBubble(from, sizes, { width: stage.clientWidth, height: stage.clientHeight }, blockers);
+            if (!spot || worthMoving(coveredAt(a.x + spot.dx, topOf(spot), sizes[spot.size], blockers), best.covers)) {
+              spot = { ...best, dx: best.x - a.x };
+              b.toggleAttribute("data-narrow", best.size === 1);
+            }
+            b.toggleAttribute("data-hushed", banter && coveredAt(a.x + spot.dx, topOf(spot), sizes[spot.size], blockers) > HUSH_OVER);
+          }
+          const { below } = spot;
+          const x = clamp(a.x + spot.dx, 4, stage.clientWidth - sizes[spot.size].width - 4);
+          const y = topOf(spot);
           b.style.visibility = "";
           b.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
           b.style.setProperty("--tail", `${Math.round(a.x - x)}px`);
@@ -318,12 +441,19 @@ function ChatPop({ msg, stage, me, left, vip }: { msg: ChatMessage; stage: HTMLE
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [live, stage, msg.playerId, me]);
+  }, [live, stage, playerId, me]);
 
   if (!live) return null;
   return (
-    <div ref={el} className={cn("chat-pop", phase === "out" && "is-out")} data-vip={vip} data-testid="chat-pop" data-player-id={msg.playerId}>
-      <span>{msg.text}</span>
+    <div
+      ref={el}
+      className={cn("chat-pop", color && "is-banter", phase === "out" && "is-out")}
+      style={color ? ({ "--c": color } as CSSProperties) : undefined}
+      data-vip={vip}
+      data-testid={color ? "banter-pop" : "chat-pop"}
+      data-player-id={playerId}
+    >
+      <span>{text}</span>
     </div>
   );
 }

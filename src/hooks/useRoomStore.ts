@@ -15,6 +15,7 @@ import type { CharacterId } from "@/lib/characters";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
+import { useBanterStore } from "@/hooks/useBanterStore";
 import { getVipPass, vipOf } from "@/lib/vip";
 import { activeLang } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
@@ -159,6 +160,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     socket.on("room:state", (view) => applyView(set, get, view));
     socket.on("club:thrown", ({ roomId, throws }) => {
       if (roomId === get().room?.id) useThrowStore.getState().add(throws);
+    });
+    socket.on("club:banter", ({ roomId, line }) => {
+      if (roomId === get().room?.id) useBanterStore.getState().add(line);
     });
 
     // The root cause of the mobile "frozen after backgrounding" bug:

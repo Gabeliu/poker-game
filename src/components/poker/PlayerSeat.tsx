@@ -14,6 +14,7 @@ import { useRoomStore } from "@/hooks/useRoomStore";
 import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
 import { Bot, Crown, WifiOff } from "lucide-react";
+import { MoodMark } from "./club/MoodMark";
 
 type BadgeKind = "D" | "SB" | "BB" | null;
 
@@ -159,6 +160,7 @@ export function PlayerSeat({
               <Bot aria-hidden />
             </span>
           )}
+          {player.bot?.mood && <MoodMark mood={player.bot.mood} />}
           {player.connectionStatus === "disconnected" && (
             <WifiOff className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-black/70 p-0.5 text-[var(--danger)]" />
           )}

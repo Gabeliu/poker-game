@@ -214,6 +214,20 @@ export function HostSettingsDialog({
                 />
               </div>
             )}
+            {(players.some((p) => p.bot) || settings.botTalk === false) && (
+              <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+                <Label htmlFor="bot-talk" className="flex flex-col items-start gap-0.5 text-sm font-normal">
+                  {t.host.botTalk}
+                  <span className="text-xs text-[var(--text-secondary)]">{t.host.botTalkHint}</span>
+                </Label>
+                <Switch
+                  id="bot-talk"
+                  data-testid="settings-bot-talk"
+                  checked={form.botTalk !== false}
+                  onCheckedChange={(v) => setForm({ ...form, botTalk: v })}
+                />
+              </div>
+            )}
             <DialogFooter className="pt-2">
               {saveError && (
                 <p role="alert" className="mb-2 text-xs text-destructive" data-testid="settings-save-error">

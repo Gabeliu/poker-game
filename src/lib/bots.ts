@@ -1,3 +1,4 @@
+import type { AiMood } from "./banter";
 import type { CharacterId } from "./characters";
 import type { RoomSettings } from "./types";
 
@@ -16,6 +17,8 @@ export interface BotInfo {
   /** The host asked it to go while it was in a hand: it plays that hand
    * out and leaves once it's over. */
   leaving?: boolean;
+  /** How it's taking the evening, when it shows (src/server/ai/moods.ts). */
+  mood?: AiMood;
 }
 
 /** What an AI player buys in for (and buys back in for): 100 big blinds,

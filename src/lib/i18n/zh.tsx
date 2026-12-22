@@ -346,6 +346,11 @@ export const zh: Dict = {
     tag: "AI",
     label: (level: string) => `AI 玩家 · ${level}`,
     leaving: "打完这手就走",
+    moods: {
+      needled: "有点上火：打得更松",
+      steaming: "气炸了：乱加注，乱诈唬",
+      merry: "喝高了：什么都跟",
+    },
     remove: "移除",
     styles: {
       showman: "爱表演",
@@ -428,6 +433,8 @@ export const zh: Dict = {
     autoDealHint: "每手结束几秒后自动发牌，和线上牌室一样",
     botRebuy: "AI 玩家自动补码",
     botRebuyHint: (amount: string) => `输光了就重新买入 ${amount}，不离桌`,
+    botTalk: "AI 玩家会回嘴",
+    botTalkHint: "会说话，也会把东西扔回来",
     save: "保存设置",
     hostTag: "（房主）",
     makeHost: "设为房主",

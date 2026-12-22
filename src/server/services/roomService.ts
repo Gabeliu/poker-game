@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   runItTwiceEnabled: true,
   autoDeal: false,
   botRebuy: false,
+  botTalk: true,
 };
 
 function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
@@ -67,6 +68,7 @@ function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
     runItTwiceEnabled: Boolean(merged.runItTwiceEnabled),
     autoDeal: Boolean(merged.autoDeal),
     botRebuy: Boolean(merged.botRebuy),
+    botTalk: merged.botTalk !== false,
   };
 }
 

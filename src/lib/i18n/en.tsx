@@ -371,6 +371,12 @@ export const en = {
     label: (level: string) => `AI player · ${level}`,
     leaving: "Leaving after this hand",
     remove: "Remove",
+    /** How an AI player is taking the evening (on its picture). */
+    moods: {
+      needled: "Needled: plays looser",
+      steaming: "Steaming: raises and bluffs far too much",
+      merry: "Merry: calls far too much",
+    },
     styles: {
       showman: "Showman",
       patient: "Patient",
@@ -452,6 +458,8 @@ export const en = {
     autoDealHint: "A few seconds after each hand, like an online room",
     botRebuy: "AI players buy back in",
     botRebuyHint: (amount: string) => `Out of chips, one buys back in for ${amount} instead of leaving`,
+    botTalk: "AI players talk back",
+    botTalkHint: "They say things, and throw things back",
     save: "Save settings",
     hostTag: "(host)",
     makeHost: "Make host",

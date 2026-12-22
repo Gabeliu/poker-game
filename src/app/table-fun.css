@@ -458,6 +458,32 @@
   pointer-events: none;
 }
 .seat-bot-tag svg { width: 10px; height: 10px; }
+
+/* How an AI player is taking the evening (club/MoodMark.tsx): the corner a
+ * host's crown would use, which an AI player never has. */
+.mood-mark {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 0.5px #0b1012) drop-shadow(-1px 1px 0 #0b1012);
+  animation: mood-in .3s cubic-bezier(.2, 1.7, .4, 1) both;
+}
+.mood-mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: #ff493b; stroke-width: 4.4; stroke-linecap: round; animation: mood-throb 1.1s ease-in-out infinite; }
+.mood-mark[data-mood="needled"] { opacity: .92; }
+.mood-mark[data-mood="needled"] svg { animation-duration: 2.2s; }
+.mood-mark[data-mood="merry"] svg { fill: #ffb347; stroke: #0b1012; stroke-width: 2; animation: mood-bubble 2.4s ease-in-out infinite; }
+/* Steam off a boiling head: two puffs, up and away. */
+.mood-mark i { position: absolute; top: -4px; left: 8px; width: 8px; height: 8px; border-radius: 50%; background: #fff5de; opacity: 0; animation: mood-steam 1.5s ease-out infinite; }
+.mood-mark i + i { left: 15px; animation-delay: .75s; }
+@keyframes mood-in { from { opacity: 0; scale: .2; } }
+@keyframes mood-throb { 50% { scale: 1.16; } }
+@keyframes mood-bubble { 50% { translate: 0 -2px; rotate: 10deg; } }
+@keyframes mood-steam { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: .85; } 100% { opacity: 0; transform: translateY(-13px) scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .mood-mark, .mood-mark * { animation: none; } }
 .throw-menu-items button {
   display: grid;
   justify-items: center;
@@ -805,6 +831,10 @@
   animation: chat-in .24s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .chat-pop[data-below] { transform-origin: var(--tail, 50%) -10px; }
+.chat-pop[data-hushed] { visibility: hidden; }
+/* Narrower and taller, where that keeps it off the pot (lib/bubblePlacement). */
+.chat-pop[data-narrow] { max-width: 112px; }
+.chat-pop[data-narrow] > span { -webkit-line-clamp: 5; line-clamp: 5; }
 .chat-pop > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .chat-pop::before,
 .chat-pop::after { content: ""; position: absolute; left: clamp(12px, var(--tail, 50%), calc(100% - 12px)); translate: -50% 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -813,10 +843,13 @@
 .chat-pop[data-below]::before { top: auto; bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .chat-pop[data-below]::after { top: auto; bottom: calc(100% - 2px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .chat-pop.is-out { animation: chat-out .26s ease-in forwards; }
+/* A Regular the server plays, saying something: paper edged in its colour. */
+.chat-pop.is-banter { border-color: #0b1012; box-shadow: -3px 3px 0 var(--c); font-style: italic; font-weight: 800; }
 @keyframes chat-in { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
 @keyframes chat-out { to { opacity: 0; scale: .7; } }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .chat-pop { max-width: min(160px, 46cqw); padding: 4px 7px 5px; font-size: 11px; }
+  .chat-pop[data-narrow] { max-width: 92px; }
 }
 
 /* ---------- G-Money (lib/vip.ts): everything they touch turns gold ----------

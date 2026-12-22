@@ -195,6 +195,9 @@ export interface RoomSettings {
    * blinds, within the buy-in limits) instead of leaving. Off unless the
    * host turns it on. */
   botRebuy?: boolean;
+  /** AI players say things and throw things back. On unless the host turns
+   * it off. */
+  botTalk?: boolean;
 }
 
 // ---------- Hand / betting state machine ----------

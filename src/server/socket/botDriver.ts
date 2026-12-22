@@ -10,7 +10,9 @@ import { PERSONALITIES, SKILL } from "@/server/ai/personalities";
 import { decideAction, decideRunIt } from "@/server/ai/decide";
 import { forgetTable, observeTable, tableNotes } from "@/server/ai/observer";
 import { forgetBotDepartures, nextBotDeparture } from "@/server/ai/botService";
+import { moodedPersonality } from "@/server/ai/moods";
 import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer, watchBroadcasts } from "./broadcast";
+import { forgetTalk, syncTalk } from "./regularsTalk";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
@@ -122,6 +124,7 @@ export function forgetBots(roomId: string): void {
   departures.delete(roomId);
   tablesWithBots.delete(roomId);
   forgetTable(roomId);
+  forgetTalk(roomId);
   forgetBotDepartures(roomId);
 }
 
@@ -155,6 +158,7 @@ export function syncBots(io: AppServer, roomId: string): void {
   tablesWithBots.add(roomId);
   // What anyone watching just saw: no hole cards but those turned over.
   observeTable(buildClientView(room, null));
+  syncTalk(io, room);
   scheduleDeparture(io, room);
 
   const turn = turnOf(room);
@@ -201,7 +205,7 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
   const decision = decideAction(
     buildClientView(room, botId),
     botId,
-    PERSONALITIES[bot.character ?? "ace"],
+    moodedPersonality(room, botId, PERSONALITIES[bot.character ?? "ace"]),
     SKILL[bot.bot.difficulty],
     notes,
     Math.random
