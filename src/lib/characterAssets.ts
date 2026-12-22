@@ -1,4 +1,4 @@
-import type { CharacterId } from "./characters";
+import { characterById, type CharacterId } from "./characters";
 
 const ART = ["head", "head-win", "head-lose", "skill", "allin", "eyes", "win"] as const;
 /** Kept referenced so the decoded images stay in the memory cache. */
@@ -13,7 +13,8 @@ const warmed = new Map<string, HTMLImageElement>();
 export function warmCharacterArt(ids: readonly CharacterId[]): void {
   if (typeof window === "undefined") return;
   for (const id of ids) {
-    for (const name of ART) {
+    const right = (characterById(id)?.written ?? []).map((name) => `${name}-right`);
+    for (const name of [...ART, ...right]) {
       const src = `/characters/${id}/${name}.svg`;
       if (warmed.has(src)) continue;
       const img = new Image();

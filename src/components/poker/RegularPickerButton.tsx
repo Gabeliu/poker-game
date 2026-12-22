@@ -2,10 +2,11 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import { CHARACTERS, characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
+import { CHARACTERS, characterById, type CharacterId } from "@/lib/characters";
+import { canPlay, type Entitlement } from "@/lib/entitlements";
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import { audioManager } from "@/audio/AudioManager";
-import { useRoomStore } from "@/hooks/useRoomStore";
+import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { SafeImg } from "./SafeImg";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -20,7 +21,7 @@ const CharacterPicker = dynamic(() => import("./CharacterPicker").then((m) => m.
  * between a player and their turn: when the action comes to them the picker
  * closes itself.
  */
-export function RegularPickerButton({ variant, name, current, pending, taken, yourTurn = false, onChoose }: {
+export function RegularPickerButton({ variant, name, current, pending, taken, yourTurn = false, before, onChoose }: {
   variant: "home" | "table";
   /** The player's display name, for the fallback avatar at the table. */
   name?: string;
@@ -30,15 +31,18 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
   taken?: Partial<Record<CharacterId, string>>;
   /** True while the action is on this player. */
   yourTurn?: boolean;
+  /** Asked first; the picker only opens on a yes. */
+  before?: () => Promise<boolean>;
   onChoose: (id: CharacterId) => void | Promise<unknown>;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const unlocks = useRoomStore(myUnlocks);
 
   // Sat down without a Regular (the one they'd picked went to someone else
   // a moment before they joined): the picker asks, once, if any are free.
   const unpicked = variant === "table" && !current && !pending &&
-    CHARACTERS.some((c) => c.ready && taken?.[c.id] === undefined);
+    CHARACTERS.some((c) => canPlay(c.id, unlocks) && taken?.[c.id] === undefined);
   const [asked, setAsked] = useState(false);
   if (unpicked && !asked && !yourTurn) {
     setAsked(true);
@@ -65,13 +69,14 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
         data-testid="regular-trigger"
         aria-label={label}
         title={label}
-        style={shown ? ({ "--c": shown.color, "--d": shown.deep } as CSSProperties) : undefined}
+        style={shown ? ({ "--c": shown.color, "--d": shown.deep, "--ground": (shown.ground ?? shown).color } as CSSProperties) : undefined}
         // Fetch the picker's code on intent, so the first open is instant.
         onPointerEnter={warmPicker}
         onFocus={warmPicker}
         onClick={() => {
           audioManager.play("ui-click", { gain: 0.7 });
-          setOpen(true);
+          if (before) void before().then((ok) => ok && setOpen(true));
+          else setOpen(true);
         }}
       >
         {variant === "home" ? (
@@ -91,6 +96,7 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
           current={current}
           pending={pending}
           taken={taken}
+          unlocks={unlocks}
           onClose={() => setOpen(false)}
           onChoose={(id) => {
             void Promise.resolve(onChoose(id)).catch(() => {});
@@ -113,6 +119,7 @@ interface PendingSeat {
   dialog?: (open: boolean) => void;
   last: CharacterId | null;
   taken: Partial<Record<CharacterId, string>>;
+  unlocks: Entitlement[];
 }
 
 /**
@@ -136,12 +143,13 @@ export function useRegularGate() {
     warmPicker();
     const ids = roomId ? await useRoomStore.getState().peekCharacters(roomId) : known;
     const taken: Partial<Record<CharacterId, string>> = Object.fromEntries((ids ?? []).map((id) => [id, ""]));
-    if (!CHARACTERS.some((c) => c.ready && taken[c.id] === undefined)) {
+    const unlocks = myUnlocks(useRoomStore.getState());
+    if (!CHARACTERS.some((c) => canPlay(c.id, unlocks) && taken[c.id] === undefined)) {
       next();
       return;
     }
     dialog?.(false);
-    setPending({ next, dialog, taken, last: isPlayableCharacter(saved) ? saved : null });
+    setPending({ next, dialog, taken, unlocks, last: canPlay(saved, unlocks) ? saved : null });
   };
   const picker = pending ? (
     <CharacterPicker
@@ -149,6 +157,7 @@ export function useRegularGate() {
       current={null}
       last={pending.last}
       taken={pending.taken}
+      unlocks={pending.unlocks}
       onClose={() => { setPending(null); pending.dialog?.(true); }}
       onChoose={(id) => {
         storeCharacter(id);

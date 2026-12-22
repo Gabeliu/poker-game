@@ -78,7 +78,8 @@ const mineIn = (room: ClientRoomView) => room.players.find((p) => p.id === room.
 
 function sideColours(id: CharacterId | null | undefined): CSSProperties {
   const c = characterById(id);
-  return { "--mine": c?.color ?? "#c4f450", "--mine-d": c?.deep ?? "#2e3a12" } as CSSProperties;
+  const ground = c?.ground ?? c;
+  return { "--mine": ground?.color ?? "#c4f450", "--mine-d": ground?.deep ?? "#2e3a12" } as CSSProperties;
 }
 
 // ---------------------------------------------------------------- before

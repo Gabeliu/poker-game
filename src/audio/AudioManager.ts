@@ -23,6 +23,9 @@ const CROSSFADE_S = 2.2;
 /** A stinger that isn't decoded within this long of its move is skipped
  * rather than played late. */
 const STINGER_LATE_MS = 160;
+/** An entrance is long, and it's often the first thing a room plays: loaded
+ * late, it joins in at the point it should have reached. */
+const ENTRANCE_LATE_MS = 1800;
 /** How far the music dips under an ultimate's (or a full win's) stinger,
  * and for how long: the length of the move, less the exit it comes back up
  * under. */
@@ -306,8 +309,7 @@ class AudioManager {
   private loadWantedStingers(): void {
     if (this.wantedStingers.size) void this.loadBuffer(CONFIRM_STINGER);
     for (const id of this.wantedStingers) {
-      const set = STINGERS[id];
-      if (set) for (const url of Object.values(set)) void this.loadBuffer(url);
+      for (const url of Object.values(STINGERS[id])) void this.loadBuffer(url);
     }
   }
 
@@ -330,13 +332,22 @@ class AudioManager {
    * dips the music; nothing ever stops or restarts it. Returns a ticket for
    * stopStinger. */
   playStinger(id: CharacterId, kind: AbilityKind | "select", variant: AbilityVariant = "full"): number {
-    const url = STINGERS[id]?.[kind];
-    if (!url) return 0;
+    const url = STINGERS[id][kind];
     const ticket = ++this.stingerTicket;
     if (kind === "win") this.winStingerAt = performance.now();
     const cut = kind === "select" ? null : { at: ABILITY_MS[kind][variant] / 1000, fade: STINGER_FADE_S[variant] };
     const duck = (kind === "ultimate" || kind === "win") && variant === "full" ? duckHold(kind) : null;
     this.playOneShot(url, duck, cut, ticket);
+    return ticket;
+  }
+
+  /** A premium character's entrance, with the music held down under it.
+   * Returns a ticket for stopStinger. */
+  playEntrance(id: CharacterId): number {
+    const url = STINGERS[id].entrance;
+    if (!url) return 0;
+    const ticket = ++this.stingerTicket;
+    this.playOneShot(url, 3.9, null, ticket, ENTRANCE_LATE_MS);
     return ticket;
   }
 
@@ -362,7 +373,7 @@ class AudioManager {
     this.playOneShot(CONFIRM_STINGER, null, null, 0);
   }
 
-  private playOneShot(url: string, duck: number | null, cut: { at: number; fade: number } | null, ticket: number): void {
+  private playOneShot(url: string, duck: number | null, cut: { at: number; fade: number } | null, ticket: number, lateMs = STINGER_LATE_MS): void {
     try {
       const s = this.settings;
       if (!s.enabled || s.characterVolume <= 0) return;
@@ -370,7 +381,8 @@ class AudioManager {
       if (!ctx || !this.characterGain || ctx.state !== "running") return;
       const askedAt = performance.now();
       void this.loadBuffer(url).then((buffer) => {
-        if (!buffer || !this.characterGain || performance.now() - askedAt > STINGER_LATE_MS) return;
+        const late = performance.now() - askedAt;
+        if (!buffer || !this.characterGain || late > lateMs) return;
         if (ticket && ticket !== this.stingerTicket) return;
         const now = ctx.currentTime;
         if (this.currentStinger) {
@@ -382,7 +394,7 @@ class AudioManager {
         source.buffer = buffer;
         const gain = ctx.createGain();
         source.connect(gain).connect(this.characterGain);
-        source.start(now);
+        source.start(now, late > STINGER_LATE_MS ? late / 1000 : 0);
         if (cut && cut.at < buffer.duration) {
           gain.gain.setValueAtTime(1, now + cut.at - cut.fade);
           gain.gain.linearRampToValueAtTime(0, now + cut.at);

@@ -10,10 +10,12 @@
 
 import type { ActionRequest, BuyInRequestType, ClientRoomView, RoomSettings, RunItChoice, SeatNumber } from "./types";
 import type { CharacterId } from "./characters";
+import type { Entitlement } from "./entitlements";
 import type { CallKind, TableThrow, ThrowItem } from "./club";
 import type { BotDifficulty } from "./bots";
 import type { Banter } from "./banter";
-import type { Tell } from "./backRoom";
+import type { Progress, Tell } from "./backRoom";
+import type { TicketError } from "./backRoomTicket";
 
 // ---- Client -> Server ----
 
@@ -41,17 +43,33 @@ export interface ClientToServerEvents {
   ) => void;
 
   /** Is this name's passcode right? (Any name but G-Money's and Cindy's is
-   * fine without one.) Asked before the player picks a Regular; opening or
-   * joining a table checks again. */
+   * fine without one.) And which premium characters does this player have,
+   * for a picker that opens before there's a table. Asked before they pick;
+   * opening or joining a table checks both again. */
   "vip:check": (
     payload: { displayName: string; vipPass?: string },
-    ack: (res: { ok: true } | { ok: false; error: string }) => void
+    ack: (res: { ok: true; unlocks: Entitlement[] } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The Back Room's coat check (server/services/backRoomSaves.ts): keep
+   * this progress, and get a ticket for it. */
+  "backRoom:keep": (
+    payload: { progress: Progress },
+    ack: (res: { ok: true; ticket: string } | { ok: false; error: TicketError }) => void
+  ) => void;
+
+  /** Hand a ticket in: what's kept under it and what this device has, put
+   * together, for both. `mine`: this device already goes by that ticket. */
+  "backRoom:ticket": (
+    payload: { ticket: string; progress: Progress; mine?: boolean },
+    ack: (res: { ok: true; ticket: string; progress: Progress } | { ok: false; error: TicketError }) => void
   ) => void;
 
   /** "That taken name is me — give me my seat back." Opens a request that
-   * the host answers; the asker hears back via seatClaim:approved/rejected. */
+   * the host answers; the asker hears back via seatClaim:approved/rejected.
+   * For G-Money's or Cindy's seat it takes the passcode as well. */
   "seatClaim:request": (
-    payload: { roomId: string; displayName: string },
+    payload: { roomId: string; displayName: string; vipPass?: string },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 

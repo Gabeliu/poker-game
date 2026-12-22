@@ -1,5 +1,5 @@
 import type { SoundBus, SoundEventName } from "./types";
-import type { CharacterId } from "@/lib/characters";
+import type { RegularId } from "@/lib/characters";
 import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 /**
@@ -256,7 +256,7 @@ interface Voice {
   peak: number;
 }
 
-const VOICES: Record<CharacterId, Voice> = {
+const VOICES: Record<RegularId, Voice> = {
   ace: { low: 300, high: 460, type: "triangle", gap: 0.085, length: 0.08, syllables: [4, 6], end: 1.35, peak: 0.13 },
   shark: { low: 105, high: 135, type: "triangle", gap: 0.15, length: 0.14, syllables: [2, 3], end: 0.8, peak: 0.2 },
   jinx: { low: 320, high: 820, type: "triangle", gap: 0.07, length: 0.06, syllables: [4, 7], end: 1.6, peak: 0.1 },
@@ -268,7 +268,7 @@ const VOICES: Record<CharacterId, Voice> = {
 };
 
 /** A Regular saying something: short sung syllables, no words. */
-function mutter(id: CharacterId): SoundDefinition {
+function mutter(id: RegularId): SoundDefinition {
   const v = VOICES[id];
   return {
     bus: "game",

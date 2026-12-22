@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BLIND_LEVELS, NO_PROGRESS, STAGES, TELLS, WILD_BLINDS, gamesWon, knowsTell, openStage, opponentsAt, parseProgress, withResult } from "@/lib/backRoom";
-import { CHARACTER_IDS } from "@/lib/characters";
+import { REGULAR_IDS } from "@/lib/characters";
 import type { Card, RoomState } from "@/lib/types";
 import { Deck } from "@/server/engine/deck";
 import { startHand, submitAction, continueRunout } from "@/server/engine/handEngine";
@@ -47,7 +47,7 @@ afterEach(() => {
 
 describe("the Back Room", () => {
   it("has a game for every Regular, then everyone at once", () => {
-    expect(STAGES.map((s) => s.id).sort()).toEqual([...CHARACTER_IDS, "house"].sort());
+    expect(STAGES.map((s) => s.id).sort()).toEqual([...REGULAR_IDS, "house"].sort());
     expect(STAGES.at(-1)!.id).toBe("house");
     expect(new Set(STAGES.map((s) => s.rule)).size).toBe(STAGES.length);
   });
@@ -69,7 +69,9 @@ describe("the Back Room", () => {
     expect(room.players).toHaveLength(8);
     expect(new Set(room.players.map((p) => p.seat)).size).toBe(8);
     expect(room.players.filter((p) => p.character === "shark")).toHaveLength(1);
-    expect(opponentsAt(STAGES[at("house")], null)).toHaveLength(8);
+    // Playing as none of them (a premium character): one more than there are
+    // chairs for, so the last sits it out.
+    for (const none of [null, "tycoon"] as const) expect(opponentsAt(STAGES[at("house")], none)).toEqual(REGULAR_IDS.slice(0, 7));
   });
 
   it("won't let the player be the Regular they're up against", () => {
@@ -216,13 +218,13 @@ describe("Ghost's lights out", () => {
 });
 
 describe("tells", () => {
-  const rate = (who: (typeof CHARACTER_IDS)[number], action: "bet" | "check" | "fold", holding: "strong" | "fair" | "weak") => {
+  const rate = (who: (typeof REGULAR_IDS)[number], action: "bet" | "check" | "fold", holding: "strong" | "fair" | "weak") => {
     let n = 0;
     for (let i = 0; i < 1000; i++) if (slips(who, action, holding, () => (i + 0.5) / 1000)) n++;
     return n / 1000;
   };
   it("mean what they mean most of the time, and never everything", () => {
-    for (const who of CHARACTER_IDS) {
+    for (const who of REGULAR_IDS) {
       const means = TELLS[who] === "bluffing" ? "weak" : "strong";
       const not = means === "weak" ? "strong" : "weak";
       expect(rate(who, "bet", means)).toBeGreaterThan(0.6);

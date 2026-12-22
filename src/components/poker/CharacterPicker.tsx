@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Lock, Play, X } from "lucide-react";
-import { CHARACTERS, type Character, type CharacterId } from "@/lib/characters";
+import { Lock, Play, Sparkles, X } from "lucide-react";
+import { CHARACTERS, REGULARS, type Character, type CharacterId } from "@/lib/characters";
+import { canPlay, isLocked, type Entitlement } from "@/lib/entitlements";
 import { planAbility, planWin, type AbilityKind } from "@/lib/abilityDirector";
 import { usePrefersReducedMotion, usePresentationPrefs } from "@/lib/presentationPrefs";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
@@ -11,18 +12,34 @@ import { warmCharacterArt } from "@/lib/characterAssets";
 import { audioManager } from "@/audio/AudioManager";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { AbilityBoundary, AbilityShow, type AbilityCue } from "./abilities/AbilityShow";
+import { PREMIUM_ENTRANCES } from "./club/premiumEntrances";
 import { PlayingCard } from "./PlayingCard";
 import { SafeImg } from "./SafeImg";
 import type { Card } from "@/lib/types";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import "./character-picker.css";
 
+/** What a character can be seen doing here: the three moves, and for a
+ * premium one, the entrance as well. */
+type PreviewKind = AbilityKind | "entrance";
+
 const BOARD: Card[] = [{ rank: "A", suit: "hearts" }, { rank: "A", suit: "spades" }, { rank: "K", suit: "hearts" }];
+
+const NONE: readonly Entitlement[] = [];
 
 function Portrait({ c }: { c: Character }) {
   const t = useT();
   const species = t.picker.chars[c.id]?.species ?? c.species;
-  if (c.ready) return <SafeImg src={`/characters/${c.id}/portrait.svg`} alt={t.picker.portraitAlt(c.name, species)} />;
+  if (c.ready) {
+    const src = `/characters/${c.id}/portrait.svg`;
+    return (
+      <>
+        <SafeImg src={src} alt={t.picker.portraitAlt(c.name, species)} />
+        {/* Foil: light that passes over the character and nothing else. */}
+        {c.premium && <i className="pick-sheen" style={{ "--art": `url(${src})` } as CSSProperties} />}
+      </>
+    );
+  }
   return (
     <div className="pick-unmade">
       <Lock size={28} />
@@ -84,13 +101,38 @@ function Monitor({ c, take, mode }: { c: Character; take: { kind: AbilityKind; n
   );
 }
 
+/** A premium character's entrance, over the whole screen as it would be over
+ * a table. A tap anywhere (or Escape) ends it early. */
+function EntrancePreview({ c, onDone }: { c: Character & { premium: NonNullable<Character["premium"]> }; onDone: () => void }) {
+  const t = useT();
+  const { Entrance, ms } = PREMIUM_ENTRANCES[c.premium.id];
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => {
+    const ticket = audioManager.playEntrance(c.id);
+    const timer = setTimeout(() => done.current(), ms);
+    return () => {
+      clearTimeout(timer);
+      audioManager.stopStinger(ticket);
+    };
+  }, [c.id, ms]);
+  return (
+    <div className="pick-entrance" data-testid="entrance-preview" onClick={onDone}>
+      <Entrance seed={c.id} line={t.picker.chars[c.id].entrance?.name ?? c.premium.entrance.name} />
+    </div>
+  );
+}
+
 /**
  * Choose your Regular. Purely cosmetic: a character changes how your moves
  * look and sound to everyone at the table, and nothing else. Opens over the
  * home page or the table; at the table a pick made mid-hand takes over at
  * the next deal.
+ *
+ * Premium characters are here for everyone to look at and preview; only a
+ * player who has one unlocked can pick it (and the server checks again).
  */
-export function CharacterPicker({ open, current, last = null, pending, taken = {}, onChoose, onClose }: {
+export function CharacterPicker({ open, current, last = null, pending, taken = {}, unlocks = NONE, onChoose, onClose }: {
   open: boolean;
   /** What this player currently plays as. */
   current: CharacterId | null;
@@ -103,19 +145,23 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
    * "" when the picker isn't told). One Regular per player: these can be
    * looked at and previewed, not picked. */
   taken?: Partial<Record<CharacterId, string>>;
+  /** The premium characters this player has, as the server said. */
+  unlocks?: readonly Entitlement[];
   onChoose: (id: CharacterId) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const isTaken = (id: CharacterId) => taken[id] !== undefined && id !== current && id !== pending;
-  // Opens on their own Regular, else their last pick, else the first free one.
+  // Opens on their own Regular, else their last pick, else the first free
+  // one, and never on one they can't play.
   const [opening] = useState<CharacterId>(
     () => [current, pending, last, ...CHARACTERS.filter((x) => x.ready).map((x) => x.id)].find(
-      (id): id is CharacterId => !!id && CHARACTERS.some((x) => x.id === id && x.ready) && !isTaken(id)
+      (id): id is CharacterId => !!id && canPlay(id, unlocks) && !isTaken(id)
     ) ?? current ?? last ?? "ace"
   );
   const [focus, setFocus] = useState<CharacterId>(opening);
-  const [take, setTake] = useState<{ kind: AbilityKind; n: number } | null>(null);
+  const [take, setTake] = useState<{ kind: PreviewKind; n: number } | null>(null);
+  const roster = useRef<HTMLElement>(null);
   const prefs = usePresentationPrefs();
   const reducedMotion = usePrefersReducedMotion();
   const index = CHARACTERS.findIndex((x) => x.id === focus);
@@ -140,13 +186,22 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
     else audioManager.play("ui-click", { gain: 0.6 });
   }, []);
 
+  // On a phone the roster is a strip: keep whoever's in focus in sight.
+  useEffect(() => {
+    const strip = roster.current;
+    const tile = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !tile || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollTo({ left: tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2, behavior: reducedMotion ? "auto" : "smooth" });
+  }, [focus, reducedMotion]);
+
   // Arrow keys walk the roster like a pad on a select screen; Escape closes.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        if (take?.kind === "entrance") setTake(null);
+        else onClose();
         return;
       }
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -156,11 +211,13 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, index, choose, onClose]);
+  }, [open, index, choose, onClose, take]);
 
   if (!open) return null;
   const confirmed = (pending ?? current) === c.id;
   const takenHere = isTaken(c.id);
+  const locked = isLocked(c.id, unlocks);
+  const onMonitor = take?.kind === "entrance" ? null : (take as { kind: AbilityKind; n: number } | null);
   const holder = taken[c.id];
   const nameOf = (id: CharacterId) => CHARACTERS.find((x) => x.id === id)?.name ?? "";
   const status = pending
@@ -171,6 +228,33 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
         ? t.picker.lastTime(nameOf(last))
         : t.picker.looksOnly;
   const words = t.picker.chars[c.id];
+  const card = (kind: PreviewKind) => {
+    const move = words[kind];
+    return move && (
+      <article key={kind} data-kind={kind} aria-current={take?.kind === kind || undefined}>
+        <small>{t.picker.moveKind[kind]}</small>
+        <h3>{move.name}</h3>
+        {move.line && <p>{move.line}</p>}
+        <button
+          type="button"
+          disabled={!c.ready}
+          data-testid={`preview-${kind}`}
+          onClick={() => {
+            setTake((was) => ({ kind, n: (was?.n ?? 0) + 1 }));
+            if (kind === "entrance") return;
+            audioManager.playStinger(c.id, kind);
+            // On a phone the monitor is below the fold: bring it up.
+            document.querySelector(".pick-monitor")?.scrollIntoView({
+              block: "nearest",
+              behavior: reducedMotion ? "auto" : "smooth",
+            });
+          }}
+        >
+          <Play size={14} fill="currentColor" />{t.picker.preview}
+        </button>
+      </article>
+    );
+  };
 
   return createPortal(
     <div
@@ -203,58 +287,40 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
           <Portrait c={c} />
         </div>
 
-        <div className="pick-info" key={"i" + c.id}>
-          <p className="pick-no">{String(index + 1).padStart(2, "0")} <span>/ 08</span></p>
+        <div className="pick-info" key={"i" + c.id} data-premium={c.premium ? "" : undefined}>
+          {c.premium
+            ? <p className="pick-no pick-edition" data-testid="character-edition"><Sparkles size={13} aria-hidden />{t.picker.edition(c.premium.copies)}</p>
+            : <p className="pick-no">{String(index + 1).padStart(2, "0")} <span>/ {String(REGULARS.length).padStart(2, "0")}</span></p>}
           <h2>{c.name}</h2>
           <p className="pick-kind">{words.species} <i /> {words.role}</p>
-          <p className="pick-blurb">{words.blurb}</p>
+          <p className="pick-blurb">
+            {words.blurb}
+            {c.premium && <em>{locked ? <><Lock size={12} strokeWidth={3} aria-hidden /> {t.picker.lockedTo(c.premium.copies)}</> : t.picker.unlockedTo}</em>}
+          </p>
           <p className="pick-band"><small>{t.picker.houseBand}</small>{words.instrument}</p>
 
-          <div className="pick-moves">
-            {(["skill", "ultimate", "win"] as const).map((kind) => {
-              const move = words[kind];
-              return (
-                <article key={kind} data-kind={kind} aria-current={take?.kind === kind || undefined}>
-                  <small>{t.picker.moveKind[kind]}</small>
-                  <h3>{move.name}</h3>
-                  {move.line && <p>{move.line}</p>}
-                  <button
-                    type="button"
-                    disabled={!c.ready}
-                    data-testid={`preview-${kind}`}
-                    onClick={() => {
-                      setTake((was) => ({ kind, n: (was?.n ?? 0) + 1 }));
-                      audioManager.playStinger(c.id, kind);
-                      // On a phone the monitor is below the fold: bring it up.
-                      document.querySelector(".pick-monitor")?.scrollIntoView({
-                        block: "nearest",
-                        behavior: reducedMotion ? "auto" : "smooth",
-                      });
-                    }}
-                  >
-                    <Play size={14} fill="currentColor" />{t.picker.preview}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+          <div className="pick-moves">{(["skill", "ultimate", "win"] as const).map(card)}</div>
+          {c.premium && <div className="pick-moves pick-extra">{card("entrance")}</div>}
 
-          <Monitor c={c} take={c.ready && !reducedMotion ? take : null} mode={prefs.abilityMode === "lite" ? "lite" : "full"} />
+          <Monitor c={c} take={c.ready && !reducedMotion ? onMonitor : null} mode={prefs.abilityMode === "lite" ? "lite" : "full"} />
 
           <button
             type="button"
             className="pick-go"
             data-testid="character-picker-confirm"
-            disabled={!c.ready || takenHere}
+            data-locked={locked || undefined}
+            disabled={!c.ready || takenHere || locked}
             aria-pressed={confirmed}
             onClick={() => {
-              if (!c.ready || takenHere) return;
+              if (!c.ready || takenHere || locked) return;
               audioManager.playConfirm();
               onChoose(c.id);
             }}
           >
             {!c.ready
               ? t.picker.notPlayable
+              : locked
+                ? <><Lock size={18} strokeWidth={3} aria-hidden /> {t.picker.locked(c.name)}</>
               : takenHere
                 ? holder ? t.picker.plays(holder, c.name) : t.picker.taken(c.name)
                 : confirmed ? t.picker.selected : t.picker.playAs(c.name)}
@@ -262,7 +328,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
         </div>
       </section>
 
-      <nav className="pick-roster" aria-label={t.picker.roster}>
+      <nav className="pick-roster" aria-label={t.picker.roster} ref={roster}>
         {CHARACTERS.map((r, i) => (
           <button
             type="button"
@@ -270,6 +336,9 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             aria-pressed={r.id === focus}
             data-ready={r.ready}
             data-taken={isTaken(r.id) || undefined}
+            data-premium={r.premium ? "" : undefined}
+            data-locked={isLocked(r.id, unlocks) || undefined}
+            data-char={r.id}
             data-testid={`roster-${r.id}`}
             style={{ "--c": r.color, "--d": r.deep } as CSSProperties}
             onClick={() => choose(r.id)}
@@ -284,9 +353,18 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
               : isTaken(r.id)
                 ? <em className="tile-taken" title={taken[r.id] ? t.picker.plays(taken[r.id]!, r.name) : t.picker.taken(r.name)}>{taken[r.id] || t.picker.takenShort}</em>
                 : !current && !pending && last === r.id && <em>{t.picker.last}</em>}
+            {r.premium && (
+              <span className="tile-premium" title={isLocked(r.id, unlocks) ? t.picker.locked(r.name) : undefined}>
+                {isLocked(r.id, unlocks) ? <Lock size={10} strokeWidth={3} aria-label={t.picker.lockedShort} /> : <Sparkles size={10} aria-hidden />}
+                {t.picker.premium}
+              </span>
+            )}
           </button>
         ))}
       </nav>
+      {take?.kind === "entrance" && c.premium && (
+        <EntrancePreview key={take.n} c={{ ...c, premium: c.premium }} onDone={() => setTake(null)} />
+      )}
     </div>,
     document.body
   );

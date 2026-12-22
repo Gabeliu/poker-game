@@ -1,6 +1,7 @@
 import type { ClientRoomView, Player, PublicPlayer, RoomSettings, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
 import { characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
+import { isLocked } from "@/lib/entitlements";
 import { MAX_BIG_BLIND, MAX_SMALL_BLIND, validateBlinds } from "@/lib/blinds";
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
 import { STAGES } from "@/lib/backRoom";
@@ -9,7 +10,7 @@ import { generatePlayerId, generatePlayerToken, generateRoomId } from "@/server/
 
 export class RoomServiceError extends Error {
   /** Machine-readable kind, for the few errors a client reacts to specifically. */
-  constructor(message: string, readonly code?: "name-taken" | "character-taken" | "vip-pass") {
+  constructor(message: string, readonly code?: "name-taken" | "character-taken" | "character-locked" | "vip-pass") {
     super(message);
   }
 }
@@ -253,12 +254,17 @@ export function takenCharacters(room: RoomState): CharacterId[] {
  * engine reads it. A player who is dealt into the hand that's running keeps
  * their current look until the next deal (startHand applies the pending
  * pick); anyone else changes straight away. Passing null clears it. Each
- * Regular plays for one player at a table: one someone else has is refused. */
+ * Regular plays for one player at a table: one someone else has is refused.
+ * So is a premium character this player hasn't unlocked: every way of
+ * picking one comes through here, whatever the client sent. */
 export function setPlayerCharacter(room: RoomState, playerId: string, character: unknown): void {
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("You're not in this room.");
   if (character !== null && !isPlayableCharacter(character)) {
     throw new RoomServiceError("That character isn't available.");
+  }
+  if (character !== null && isLocked(character, player.unlocks)) {
+    throw new RoomServiceError(`${characterById(character)?.name} is a limited edition, and it isn't yours to play.`, "character-locked");
   }
   if (character !== null && characterHolder(room, character, playerId)) {
     throw new RoomServiceError(`${characterById(character)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");
@@ -288,7 +294,7 @@ export function assertHost(room: RoomState, playerId: string): void {
 
 export function toPublicPlayer(player: Player, revealTo: "self" | "everyone" | "none"): PublicPlayer {
   const shouldRevealCards = revealTo === "everyone" || revealTo === "self" || player.holeCardsRevealed;
-  const { holeCards, handHistory: _handHistory, pendingCharacter, ...rest } = player;
+  const { holeCards, handHistory: _handHistory, pendingCharacter, unlocks: _unlocks, ...rest } = player;
   return {
     ...rest,
     // A pick waiting for the next deal is the picker's own business.
@@ -323,6 +329,7 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
       playerId: viewerPlayerId,
       holeCards: seen,
       handHistory: viewer?.handHistory ?? [],
+      unlocks: viewer?.unlocks ?? [],
     },
     stateVersion: roomStore.getVersion(room.id),
     serverNow: Date.now(),

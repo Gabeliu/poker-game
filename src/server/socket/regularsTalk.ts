@@ -1,7 +1,7 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
 import { banterCount, type BanterKind } from "@/lib/banter";
-import type { CharacterId } from "@/lib/characters";
+import { regularOf, type RegularId } from "@/lib/characters";
 import type { TableThrow, ThrowItem } from "@/lib/club";
 import type { Player, RoomState } from "@/lib/types";
 import { feelResult, feelShown, feelThrow, forgetMoods, moodOf, newHandMoods } from "@/server/ai/moods";
@@ -38,7 +38,7 @@ interface Manners {
   volley: boolean;
 }
 
-const MANNERS: Record<CharacterId, Manners> = {
+const MANNERS: Record<RegularId, Manners> = {
   ace: { talk: 0.7, back: 0.5, arsenal: ["rose", "tomato"], quick: 1.1, volley: false },
   shark: { talk: 0.35, back: 0.4, arsenal: ["fish"], quick: 1.7, volley: false },
   jinx: { talk: 0.7, back: 0.75, arsenal: ["fish", "ice", "tomato", "rose", "drink"], quick: 0.9, volley: false },
@@ -78,7 +78,7 @@ const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * ite
 
 const seatedBots = (room: RoomState) => room.players.filter((p) => p.bot && p.seat !== null);
 const talking = (room: RoomState) => room.settings.botTalk !== false;
-const mannersOf = (p: Player) => MANNERS[p.character ?? "ace"];
+const mannersOf = (p: Player) => MANNERS[regularOf(p)];
 
 function later(roomId: string, ms: number, run: (room: RoomState) => void): void {
   const table = tables.get(roomId);
@@ -102,7 +102,7 @@ function say(io: AppServer, roomId: string, botId: string, kind: BanterKind, del
     if (!answer && now - table.spokeAt < TABLE_GAP_MS) return;
     table.spokeAt = now;
     table.spoke.set(botId, now);
-    const character = bot.character ?? "ace";
+    const character = regularOf(bot);
     io.to(roomId).emit("club:banter", {
       roomId,
       line: { id: generateRequestId(), from: botId, character, kind, n: Math.floor(Math.random() * banterCount(character, kind)), at: now },

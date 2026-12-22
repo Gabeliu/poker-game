@@ -33,7 +33,7 @@ export function preview(scene: Scene, rank: number, actor: number): [ClientRoomV
   const board = cards(boards[rank]);
   const before: ClientRoomView = {
     id: "PREVIEW", createdAt: 0, serverNow: 0, stateVersion: 1, status: "in-hand",
-    players, hostPlayerId: "Pip", you: { playerId: "Pip", holeCards: players[0].holeCards, handHistory: [] },
+    players, hostPlayerId: "Pip", you: { playerId: "Pip", holeCards: players[0].holeCards, handHistory: [], unlocks: [] },
     buyInRequests: [], ledger: [], chatMessages: [],
     settings: {
       roomName: "Motion Studio", smallBlind: 25, bigBlind: 50, minBuyIn: null, maxBuyIn: null,

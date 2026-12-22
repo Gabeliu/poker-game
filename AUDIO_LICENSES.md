@@ -48,7 +48,7 @@ Ovani Sound's paid packs are an optional upgrade, pending the owner's approval. 
 
 ## Character stingers: `public/audio/stingers/`
 
-`ace-*.mp3`, `shark-*.mp3`, `riot-*.mp3`, `zip-*.mp3`, `jinx-*.mp3`, `ghost-*.mp3`, `monarch-*.mp3`, `gremlin-*.mp3` and `confirm.mp3` are **original** short phrases written for this game. Most are played on recordings of real instruments:
+`ace-*.mp3`, `shark-*.mp3`, `riot-*.mp3`, `zip-*.mp3`, `jinx-*.mp3`, `ghost-*.mp3`, `monarch-*.mp3`, `gremlin-*.mp3`, `tycoon-*.mp3` and `confirm.mp3` are **original** short phrases written for this game. Most are played on recordings of real instruments:
 
 - Ace on electric bass;
 - Shark on tenor saxophone;
@@ -63,9 +63,11 @@ Jinx's, Ghost's, Monarch's and Gremlin's are synthesised from scratch in the sam
 - Monarch: a felt-damped upright piano (a few slightly stretched partials under a closing low-pass, with a soft hammer thump), plucked-saw pizzicato strings, a wooden chess-piece knock and a chess clock's tick and plunger, with one kick under the checkmate;
 - Gremlin: the same FM electric piano through a stair-step waveshaper ("bit-crushed"), swept-noise claw scratches, pitched stitch pops and a wobbling marker squeak, over the CC0 kick, snare (and its ghost notes) and crash.
 
+Tycoon's (the premium character's four phrases and the longer entrance) are synthesised from scratch too, sample by sample in plain JavaScript, with no samples and no presets: a guzheng as a plucked-string model (Karplus-Strong, with a body and left-hand bends), war drums and a wooden rim, a gong of detuned partials, detuned-saw horns, small gold bells, a formant "roar", and filtered-noise cracks, splinters and doors.
+
 The notes were sequenced and mixed offline in Chrome's `OfflineAudioContext`, with a light compressor and a small generated room reverb, then encoded to 128 kbps MP3. Each skill, all-in and win phrase runs as long as its move is on screen (1.7, 2.8 and 4.0 seconds): the opening hits land with the move, a quieter groove or held note carries the hold, and a closing hit lands as the panel leaves (for a win, half a second before, and it rings out).
 
-They don't quote or imitate any existing melody or drum part. The pitched phrases are short minor-pentatonic figures in E; Riot's are short tom fills into a crash; Jinx's are stumbling D minor seventh and ninth stabs; Ghost's are slow E major ninth chords under a falling celesta line; Monarch's are plain G minor chords after a knight-shaped pizzicato figure; Gremlin's are F seventh (sharp nine) stabs. The win phrases use the same instruments and keys: a walking bass line that slides down for Ace's bow and walks back up into E; a sax note for each chip on Shark's stack, rising through the scale; a straight party beat for Riot; a galloping ninth-chord vamp for Zip; a rising stab on each of Jinx's jokers; three filtered-noise hushes for Ghost; rising ticks and a G minor chord turning to G major for Monarch; and marker squeaks, stitch-pop chips and a bit-crushed cackle for Gremlin.
+They don't quote or imitate any existing melody or drum part. The pitched phrases are short minor-pentatonic figures in E; Riot's are short tom fills into a crash; Jinx's are stumbling D minor seventh and ninth stabs; Ghost's are slow E major ninth chords under a falling celesta line; Monarch's are plain G minor chords after a knight-shaped pizzicato figure; Gremlin's are F seventh (sharp nine) stabs; Tycoon's are D major pentatonic runs and open chords, written for these moves. The win phrases use the same instruments and keys: a walking bass line that slides down for Ace's bow and walks back up into E; a sax note for each chip on Shark's stack, rising through the scale; a straight party beat for Riot; a galloping ninth-chord vamp for Zip; a rising stab on each of Jinx's jokers; three filtered-noise hushes for Ghost; rising ticks and a G minor chord turning to G major for Monarch; and marker squeaks, stitch-pop chips and a bit-crushed cackle for Gremlin.
 
 | Instrument | Library | Licence | Source |
 |---|---|---|---|

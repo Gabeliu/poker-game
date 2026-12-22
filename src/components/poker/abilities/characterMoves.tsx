@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { CharacterId } from "@/lib/characters";
 import type { AbilityKind, AbilityVariant } from "@/lib/abilityDirector";
 import { SafeImg } from "../SafeImg";
+import { TycoonFx, TycoonLetters } from "./tycoonMoves";
 import { useT } from "@/lib/i18n/LanguageProvider";
 
 /**
@@ -21,6 +22,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
  *  - Monarch sets a carved serif like a crest: two rules drawn out, the
  *    name slid in along them, dead straight.
  *  - Gremlin scribbles, on twitchy jumps, and leaves it crooked.
+ *  - Tycoon has it struck in gold foil (tycoonMoves.tsx).
  * Anyone without their own lettering yet uses the plain stamp face.
  */
 const TILT = [-6, 4, -2, 7, -4, 2, 5, -7];
@@ -28,6 +30,7 @@ const TILT = [-6, 4, -2, 7, -4, 2, 5, -7];
 const SCRAMBLE = [2, -1, 3, -2, 1, -3, 2, -1, 1, -2];
 
 export function Lettering({ character, text, small }: { character: CharacterId; text: string; small?: boolean }) {
+  if (character === "tycoon" && !small) return <TycoonLetters text={text} />;
   if (character === "ace" && !small) {
     let n = 0;
     return (
@@ -314,12 +317,15 @@ function WinFx({ character, variant }: { character: CharacterId; variant: Abilit
           {full && <svg className="doodle star" viewBox="0 0 40 40"><path d={STAR} /></svg>}
         </div>
       );
+    case "tycoon":
+      return <TycoonFx kind="win" variant={variant} />;
   }
 }
 
 export function CharacterFx({ character, kind, variant }: { character: CharacterId; kind: AbilityKind; variant: AbilityVariant }) {
   const TAPE = useT().motion.tape;
   if (kind === "win") return <WinFx character={character} variant={variant} />;
+  if (character === "tycoon") return <TycoonFx kind={kind} variant={variant} />;
   if (character === "ace") {
     if (kind === "skill") {
       return (

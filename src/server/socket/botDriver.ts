@@ -1,5 +1,6 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
+import { isRegular, regularOf } from "@/lib/characters";
 import type { ActionRequest, Card, ClientRoomView, RoomState, RunItChoice } from "@/lib/types";
 import { buildClientView } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
@@ -176,7 +177,7 @@ export function syncBots(io: AppServer, roomId: string): void {
   try {
     if (turn.kind === "runit") {
       const bot = room.players.find((p) => p.id === turn.botId)!;
-      const { choice, thinkMs } = decideRunIt(PERSONALITIES[bot.character ?? "ace"], Math.random);
+      const { choice, thinkMs } = decideRunIt(PERSONALITIES[regularOf(bot)], Math.random);
       const deadline = room.hand.runItDecision!.deadline;
       const delay = clampDelay(thinkMs, deadline - Date.now());
       arm(roomId, turn.key, delay, () => playRunIt(io, roomId, turn.key, turn.botId, choice));
@@ -209,7 +210,7 @@ function clampDelay(ms: number, timeLeftMs: number): number {
 function letSlip(io: AppServer, roomId: string, key: string, botId: string, delay: number): void {
   setTimeout(() => {
     const character = roomStore.get(roomId)?.players.find((p) => p.id === botId)?.character;
-    if (!character || pending.get(roomId)?.key !== key) return;
+    if (!isRegular(character) || pending.get(roomId)?.key !== key) return;
     io.to(roomId).emit("club:tell", { roomId, tell: { id: generateRequestId(), from: botId, character } });
   }, Math.max(0, delay));
 }
@@ -231,11 +232,11 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
   const notes = tableNotes(room.id);
   const view = buildClientView(room, botId);
   const blind = view.you.holeCards.length === 1;
-  const usual = PERSONALITIES[bot.character ?? "ace"];
+  const usual = PERSONALITIES[regularOf(bot)];
   const decision = decideAction(
     blind ? guessInTheDark(view, Math.random) : view,
     botId,
-    moodedPersonality(room, botId, room.run ? backRoomSelf(bot.character ?? "ace", usual) : usual),
+    moodedPersonality(room, botId, room.run ? backRoomSelf(regularOf(bot), usual) : usual),
     SKILL[bot.bot.difficulty],
     notes,
     Math.random
@@ -261,7 +262,7 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
     Math.random
   );
   // (With a card it can't see, it has nothing to give away.)
-  const slip = Boolean(room.run) && !blind && slips(bot.character ?? "ace", decision.action.action, decision.holding, Math.random);
+  const slip = Boolean(room.run) && !blind && slips(regularOf(bot), decision.action.action, decision.holding, Math.random);
   return { action: decision.action, delay: slip ? clampDelay(Math.max(delay, TELL_THINK_MS), (room.hand.turnDeadline ?? Date.now()) - Date.now()) : delay, slips: slip };
 }
 

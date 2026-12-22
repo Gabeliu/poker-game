@@ -3,7 +3,7 @@ import { resetGuessesForTests } from "@/server/guessLimit";
 import { roomStore } from "@/server/services/roomStore";
 import { registerRoomHandlers } from "@/server/socket/handlers";
 
-type Answer = { ok: boolean; error?: string };
+type Answer = { ok: boolean; error?: string; unlocks?: string[] };
 
 /** The handlers, as one connection sees them. */
 function connect() {
@@ -13,11 +13,7 @@ function connect() {
     on: (event: string, handler: (payload: unknown, ack: (res: Answer) => void) => void) => on.set(event, handler),
   };
   registerRoomHandlers({} as Parameters<typeof registerRoomHandlers>[0], socket as unknown as Parameters<typeof registerRoomHandlers>[1]);
-  return (payload: unknown) => {
-    let answer: Answer | undefined;
-    on.get("vip:check")!(payload, (res) => (answer = res));
-    return answer;
-  };
+  return (payload: unknown) => new Promise<Answer>((resolve) => on.get("vip:check")!(payload, resolve));
 }
 
 describe("vip:check", () => {
@@ -31,22 +27,23 @@ describe("vip:check", () => {
     resetGuessesForTests();
   });
 
-  it("answers for a name and passcode without opening anything", () => {
+  it("answers for a name and passcode without opening anything", async () => {
     const check = connect();
     const tables = roomStore.size();
-    expect(check({ displayName: "Bea" })).toEqual({ ok: true });
-    expect(check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true });
-    expect(check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true });
-    expect(check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
-    expect(check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
-    expect(check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });
-    expect(check({})).toEqual({ ok: true });
+    expect(await check({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
+    expect(await check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true, unlocks: [] });
+    // Tycoon is G-Money's, and only on the strength of the passcode.
+    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon"] });
+    expect(await check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
+    expect(await check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
+    expect(await check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });
+    expect(await check({})).toEqual({ ok: true, unlocks: [] });
     expect(roomStore.size()).toBe(tables);
   });
 
-  it("is no way around the limit on guesses", () => {
+  it("is no way around the limit on guesses", async () => {
     const check = connect();
-    for (let i = 0; i < 10; i++) check({ displayName: "Cindy", vipPass: `guess ${i}` });
-    expect(check({ displayName: "Cindy", vipPass: "moonlight" })?.error).toMatch(/Too many wrong tries/);
+    for (let i = 0; i < 10; i++) await check({ displayName: "Cindy", vipPass: `guess ${i}` });
+    expect((await check({ displayName: "Cindy", vipPass: "moonlight" })).error).toMatch(/Too many wrong tries/);
   });
 });

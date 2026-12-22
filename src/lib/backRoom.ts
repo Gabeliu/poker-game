@@ -1,4 +1,4 @@
-import { CHARACTER_IDS, type CharacterId } from "./characters";
+import { REGULAR_IDS, type CharacterId, type RegularId } from "./characters";
 import type { BotDifficulty } from "./bots";
 
 /**
@@ -34,7 +34,7 @@ export type HouseRule =
 
 export interface Stage {
   /** The Regular across the table, or everyone. */
-  id: CharacterId | "house";
+  id: RegularId | "house";
   rule: HouseRule;
   difficulty: BotDifficulty;
   /** Starting stacks: yours, and each of theirs. */
@@ -92,9 +92,10 @@ export function isStage(n: unknown): n is number {
 }
 
 /** Who sits across from someone playing as `mine`: the stage's Regular, or
- * in the last game all of them but the player's own. */
-export function opponentsAt(stage: Stage, mine: CharacterId | null | undefined): CharacterId[] {
-  return stage.id === "house" ? CHARACTER_IDS.filter((id) => id !== mine) : [stage.id];
+ * in the last game all of them but the player's own. Someone who isn't
+ * playing one of them faces the first seven, as many as there are chairs. */
+export function opponentsAt(stage: Stage, mine: CharacterId | null | undefined): RegularId[] {
+  return stage.id === "house" ? REGULAR_IDS.filter((id) => id !== mine).slice(0, 7) : [stage.id];
 }
 
 // ---------------------------------------------------------------- tells
@@ -104,7 +105,7 @@ export function opponentsAt(stage: Stage, mine: CharacterId | null | undefined):
  * `backRoom.tells`, and back-room.css.) */
 export type TellMeaning = "bluffing" | "strong";
 
-export const TELLS: Record<CharacterId, TellMeaning> = {
+export const TELLS: Record<RegularId, TellMeaning> = {
   ace: "strong",
   shark: "strong",
   jinx: "strong",
@@ -119,7 +120,7 @@ export const TELLS: Record<CharacterId, TellMeaning> = {
 export interface Tell {
   id: string;
   from: string;
-  character: CharacterId;
+  character: RegularId;
 }
 
 // ---------------------------------------------------------------- progress
@@ -146,7 +147,7 @@ export function gamesWon(progress: Progress): number {
 
 /** Whether the player has worked out (or been shown) a Regular's tell: by
  * beating them, or, since nobody should be stuck, by losing twice. */
-export function knowsTell(progress: Progress, id: CharacterId): boolean {
+export function knowsTell(progress: Progress, id: RegularId): boolean {
   return progress.best[id] !== undefined || (progress.losses[id] ?? 0) >= 2;
 }
 
@@ -155,19 +156,38 @@ export function withResult(progress: Progress, id: Stage["id"], won: boolean, ha
   return { ...progress, losses: { ...progress.losses, [id]: (progress.losses[id] ?? 0) + 1 } };
 }
 
-/** Reads what was saved, dropping anything that isn't ours. */
+/** The same person's progress from two places, put together: every win on
+ * either (the quicker one), and the most losses. In any order and as often
+ * as you like, the answer's the same. */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const each = (key: keyof Progress, pick: (x: number, y: number) => number) =>
+    Object.fromEntries(
+      STAGES.flatMap(({ id }) => {
+        const x = a[key][id], y = b[key][id];
+        return x === undefined && y === undefined ? [] : [[id, x === undefined ? y : y === undefined ? x : pick(x, y)]];
+      })
+    );
+  return { best: each("best", Math.min), losses: each("losses", Math.max) };
+}
+
+/** Whatever came in, as progress: anything that isn't ours dropped. */
+export function cleanProgress(value: unknown): Progress {
+  const saved = value && typeof value === "object" ? (value as { best?: unknown; losses?: unknown }) : {};
+  const clean = (counts: unknown) =>
+    Object.fromEntries(
+      STAGES.flatMap(({ id }) => {
+        const n = counts && typeof counts === "object" ? (counts as Record<string, unknown>)[id] : undefined;
+        return typeof n === "number" && Number.isFinite(n) && n >= 1 ? [[id, Math.min(Math.floor(n), 99_999)]] : [];
+      })
+    );
+  return { best: clean(saved.best), losses: clean(saved.losses) };
+}
+
+/** Reads what was saved. */
 export function parseProgress(raw: string | null): Progress {
   if (!raw) return NO_PROGRESS;
   try {
-    const saved = JSON.parse(raw) as { best?: unknown; losses?: unknown };
-    const clean = (value: unknown) =>
-      Object.fromEntries(
-        STAGES.flatMap(({ id }) => {
-          const n = value && typeof value === "object" ? (value as Record<string, unknown>)[id] : undefined;
-          return typeof n === "number" && Number.isFinite(n) && n >= 1 ? [[id, Math.floor(n)]] : [];
-        })
-      );
-    return { best: clean(saved.best), losses: clean(saved.losses) };
+    return cleanProgress(JSON.parse(raw));
   } catch {
     return NO_PROGRESS;
   }

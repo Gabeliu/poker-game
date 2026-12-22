@@ -1,5 +1,5 @@
 import type { BotDifficulty } from "@/lib/bots";
-import type { CharacterId } from "@/lib/characters";
+import type { RegularId } from "@/lib/characters";
 
 /**
  * How each Regular plays when the server plays them. Every number is a
@@ -34,7 +34,7 @@ export interface Personality {
   runTwice: number;
 }
 
-export const PERSONALITIES: Record<CharacterId, Personality> = {
+export const PERSONALITIES: Record<RegularId, Personality> = {
   // The showman: plays plenty of hands, bets big and theatrically.
   ace: { vpip: 0.34, pfr: 0.22, aggression: 0.66, bluff: 0.3, stickiness: 0.32, trap: 0.15, sizing: 0.85, sizingSpread: 0.25, shove: 0.25, chaos: 0.12, tempo: 1.05, runTwice: 0.8 },
   // The patient one: few hands, punishing raises, and the odd trap.

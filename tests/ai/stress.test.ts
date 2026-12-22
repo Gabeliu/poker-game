@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Server } from "socket.io";
 import type { ActionRequest, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
-import { CHARACTERS } from "@/lib/characters";
+import { REGULARS } from "@/lib/characters";
 import { characterHolder, createRoom, joinRoom, removePlayer, takeSeat, updateSettings } from "@/server/services/roomService";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import { roomStore } from "@/server/services/roomStore";
@@ -257,7 +257,7 @@ describe("complete games with several AI players", () => {
             away.delete(id);
             removedPeople++;
             update(t);
-          } else if ((r < 0.6 || bots.length < 2) && freeSeat(room) !== null && CHARACTERS.some((c) => c.ready && !characterHolder(room, c.id))) {
+          } else if ((r < 0.6 || bots.length < 2) && freeSeat(room) !== null && REGULARS.some((c) => c.ready && !characterHolder(room, c.id))) {
             addBot(room, { difficulty: levels[Math.floor(random() * 3)] });
             botChanges++;
             update(t);

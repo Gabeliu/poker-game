@@ -11,13 +11,14 @@ import { LoadingExperience } from "@/components/poker/LoadingExperience";
 import { RegularPickerButton } from "@/components/poker/RegularPickerButton";
 import { SafeImg } from "@/components/poker/SafeImg";
 import { useVipPass } from "@/components/poker/VipPassField";
+import { CoatCheck } from "@/components/poker/backroom/CoatCheck";
 import { StageFigure, stageColours, stageName, stageRole } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 import "@/components/poker/backroom/back-room.css";
 import { useMusicMood } from "@/hooks/useAudioSettings";
-import { openTable, useProgress } from "@/hooks/useBackRoom";
+import { openTable, syncTicket, useProgress } from "@/hooks/useBackRoom";
 import { useRoomStore } from "@/hooks/useRoomStore";
-import { STAGES, gamesWon, knowsTell, openStage, type Stage } from "@/lib/backRoom";
+import { STAGES, knowsTell, openStage, type Stage } from "@/lib/backRoom";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
 import { formatChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -41,7 +42,6 @@ export function BackRoomBoard() {
   const words = t.backRoom;
   const router = useRouter();
   const progress = useProgress();
-  const won = gamesWon(progress);
   const open = openStage(progress);
   const [picked, setPicked] = useState<number | null>(null);
   const at = picked ?? open;
@@ -62,6 +62,8 @@ export function BackRoomBoard() {
     warmCharacterFonts();
     // The next screen's code, ahead of the button that needs it.
     void import("@/components/poker/backroom/BackRoomLayer").catch(() => {});
+    // Won something on another device since?
+    void syncTicket();
     const stored = getStoredDisplayName();
     if (stored) setTimeout(() => setName(stored), 0);
     // A game left half way is still on for a while: offered, if it's there.
@@ -96,7 +98,7 @@ export function BackRoomBoard() {
           <ArrowLeft />
         </button>
         <h1>{words.title}</h1>
-        <p className="br-count" data-testid="back-room-progress" aria-label={words.progressLong(won, STAGES.length)}>{words.progress(won, STAGES.length)}</p>
+        <CoatCheck />
         <nav>
           <LanguageToggle />
           <SoundControl />
@@ -155,6 +157,7 @@ export function BackRoomBoard() {
       <form className="br-bar" onSubmit={(e) => { e.preventDefault(); void play(); }}>
         <div className="br-you">
           <RegularPickerButton
+            before={vipPass.check}
             variant="home"
             current={mine}
             // Whoever's across the table isn't yours to play as.

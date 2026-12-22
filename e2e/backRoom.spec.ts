@@ -137,6 +137,43 @@ test.describe("The Back Room", () => {
     expect(await page.evaluate(() => (window as unknown as { __joinForm?: boolean }).__joinForm)).toBe(false);
   });
 
+  test("a ticket from the coat check brings what's been won to another device, and back", async ({ page, browser }) => {
+    await open(page, { won: 2 });
+    await page.getByTestId("coat-check").click();
+    await page.getByTestId("coat-take").click();
+    const code = page.getByTestId("coat-code");
+    await expect(code).toHaveText(/^[A-Z]{3,6}-\d{4}$/);
+    const ticket = (await code.textContent())!;
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("coat-dialog")).toHaveCount(0);
+
+    // A phone that has only ever won the first game, in more hands.
+    const phone = await (await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })).newPage();
+    await phone.addInitScript(() => { if (!localStorage.getItem("felt:back-room")) localStorage.setItem("felt:back-room", JSON.stringify({ best: { zip: 30 }, losses: { gremlin: 1 } })); });
+    await phone.goto("/back-room");
+    await expect(phone.getByTestId("back-room-progress")).toHaveText("1/9");
+    await phone.getByTestId("coat-check").tap();
+    await phone.getByTestId("coat-input").fill("nope 1234");
+    await phone.getByTestId("coat-hand-in").tap();
+    await expect(phone.getByTestId("coat-said")).toHaveText("No ticket like that. Check the letters and numbers.");
+    await phone.getByTestId("coat-input").fill(ticket.toLowerCase());
+    await phone.getByTestId("coat-hand-in").tap();
+    await expect(phone.getByTestId("coat-said")).toHaveText("Here you go. 2 of 9 games won.");
+    await expect(phone.getByTestId("coat-code")).toHaveText(ticket);
+    expect(await phone.evaluate(() => JSON.parse(localStorage.getItem("felt:back-room")!))).toEqual({ best: { zip: 12, gremlin: 12 }, losses: { gremlin: 1 } });
+    await phone.getByRole("button", { name: "Close" }).tap();
+    await expect(phone.getByTestId("stage-riot")).toHaveAttribute("data-state", "open");
+
+    // Won on the phone since: there on the first device the next time it looks.
+    await phone.evaluate(() => localStorage.setItem("felt:back-room", JSON.stringify({ best: { zip: 12, gremlin: 12, riot: 8 }, losses: {} })));
+    await phone.reload();
+    await expect(phone.getByTestId("back-room-progress")).toHaveText("3/9");
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByTestId("back-room-progress")).toHaveText("3/9", { timeout: 1500 });
+    }).toPass({ timeout: 12_000 });
+  });
+
   test("a game can be paused after a hand, and carried on", async ({ page }, info) => {
     test.setTimeout(120_000);
     await open(page, { won: 1 });

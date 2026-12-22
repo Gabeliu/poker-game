@@ -1,5 +1,5 @@
 import { TELLS } from "@/lib/backRoom";
-import type { CharacterId } from "@/lib/characters";
+import type { RegularId } from "@/lib/characters";
 import type { PokerAction } from "@/lib/types";
 import type { Holding } from "./decide";
 import type { Personality } from "./personalities";
@@ -22,14 +22,14 @@ const QUIET_SLIP = 0.45;
 
 /** One against one, the liars lie more than at a full table: it's what
  * they're there for, and there'd be nothing to catch them at otherwise. */
-export function backRoomSelf(character: CharacterId, p: Personality): Personality {
+export function backRoomSelf(character: RegularId, p: Personality): Personality {
   if (TELLS[character] !== "bluffing") return p;
   return { ...p, bluff: Math.min(0.9, p.bluff + 0.35), aggression: Math.min(1, p.aggression + 0.08) };
 }
 
 const BETTING: ReadonlySet<PokerAction> = new Set(["bet", "raise", "all-in"]);
 
-export function slips(character: CharacterId, action: PokerAction, holding: Holding, random: () => number): boolean {
+export function slips(character: RegularId, action: PokerAction, holding: Holding, random: () => number): boolean {
   if (action === "fold") return false;
   const betting = BETTING.has(action);
   if (TELLS[character] === "bluffing") {

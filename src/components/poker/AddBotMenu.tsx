@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Bot, Shuffle } from "lucide-react";
-import { CHARACTERS, type CharacterId } from "@/lib/characters";
+import { REGULARS, type CharacterId, type RegularId } from "@/lib/characters";
 import { BOT_DIFFICULTIES, BOT_STYLE, isBotDifficulty, type BotDifficulty } from "@/lib/bots";
 import type { ClientRoomView } from "@/lib/types";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -20,9 +20,9 @@ function savedDifficulty(): BotDifficulty {
 }
 
 /** The Regulars nobody at this table has yet: one per player, bots included. */
-export function freeRegulars(room: ClientRoomView): CharacterId[] {
+export function freeRegulars(room: ClientRoomView): RegularId[] {
   const taken = new Set(room.players.flatMap((p) => [p.character, p.pendingCharacter]).filter(Boolean));
-  return CHARACTERS.filter((c) => c.ready && !taken.has(c.id)).map((c) => c.id);
+  return REGULARS.filter((c) => c.ready && !taken.has(c.id)).map((c) => c.id);
 }
 
 /**
@@ -73,7 +73,7 @@ export function AddBotMenu({ room, onPick }: { room: ClientRoomView; onPick: (di
               <small>{t.bots.anyRegularLine}</small>
             </button>
             {free.map((id) => {
-              const regular = CHARACTERS.find((c) => c.id === id)!;
+              const regular = REGULARS.find((c) => c.id === id)!;
               const style = BOT_STYLE[id];
               return (
                 <button

@@ -385,7 +385,7 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
             </div>
           )}
           <Smears />
-          <ArtImage className="ab-art" src={`/characters/${c.id}/${ART[cue.kind]}.svg`} />
+          <ArtImage className="ab-art" src={`/characters/${c.id}/${ART[cue.kind]}${art === "right" && c.written?.includes(ART[cue.kind]) ? "-right" : ""}.svg`} />
           <CharacterFx character={c.id} kind={cue.kind} variant={variant} />
           <div className="ab-title">
             <Lettering character={c.id} text={move.name} />

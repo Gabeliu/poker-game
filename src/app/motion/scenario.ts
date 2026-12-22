@@ -87,7 +87,7 @@ export function buildScenario(input: ScenarioInput, startAt: number): ScenarioFr
   const actorIndex = Math.max(0, Math.min(n - 1, input.actor));
   const start: ClientRoomView = {
     id: `STUDIO${input.run}`, createdAt: startAt, serverNow: startAt, stateVersion: 1, status: "in-hand",
-    players, hostPlayerId: NAMES[0], you: { playerId: NAMES[0], holeCards: players[0].holeCards, handHistory: [] },
+    players, hostPlayerId: NAMES[0], you: { playerId: NAMES[0], holeCards: players[0].holeCards, handHistory: [], unlocks: [] },
     buyInRequests: [], ledger: [], chatMessages: [],
     settings: {
       roomName: "Motion Studio", smallBlind: 25, bigBlind: 50, minBuyIn: null, maxBuyIn: null,

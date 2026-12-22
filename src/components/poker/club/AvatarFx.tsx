@@ -71,7 +71,7 @@ function Landed({ playerId, character }: { playerId: string; character: PublicPl
   // A Regular reacts to what hits them: a scowl, or a grin. One face for the
   // whole run, not one per tomato.
   const regular = characterById(character);
-  const face = regular?.ready ? ({ "--c": regular.color, "--d": regular.deep } as CSSProperties) : null;
+  const face = regular?.ready ? ({ "--c": (regular.ground ?? regular).color, "--d": (regular.ground ?? regular).deep } as CSSProperties) : null;
   const faceOn = throws.findLast((t) => t.n === 1 || faceHeld(t))?.id;
   const pile = throws.at(-1);
   return (

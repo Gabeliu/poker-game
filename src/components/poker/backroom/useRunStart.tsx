@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import { audioManager } from "@/audio/AudioManager";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { rememberTable } from "@/hooks/useBackRoom";
-import { useRoomStore } from "@/hooks/useRoomStore";
+import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { STAGES } from "@/lib/backRoom";
-import { isPlayableCharacter } from "@/lib/characters";
+import { canPlay } from "@/lib/entitlements";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { getPresentationPrefs } from "@/lib/presentationPrefs";
 
@@ -37,7 +37,7 @@ export function useRunStart(onFail?: () => void) {
       router.push(`/table/${res.roomId}`);
     };
     const mine = getPresentationPrefs().character;
-    if (isPlayableCharacter(mine) && mine !== id) void go();
+    if (canPlay(mine, myUnlocks(useRoomStore.getState())) && mine !== id) void go();
     else void gate.ensure(() => void go(), undefined, undefined, id === "house" ? [] : [id]);
   };
 

@@ -85,6 +85,25 @@
     linear-gradient(-8deg, transparent 0 30%, #fff5de0b 30% 52%, transparent 52%) 0 0 / 340px 260px,
     linear-gradient(6deg, transparent 0 56%, #ff493b14 56% 74%, transparent 74%) 120px 60px / 300px 280px;
 }
+/* Tycoon isn't printed on card like the rest: red lacquer, gold rim, cracks
+   mended with gold, and leaf hanging in the air. */
+.pick[data-char="tycoon"] { background: radial-gradient(120% 90% at 70% 10%, #2a0a0b, #100506 60%, #0a0304); }
+.pick[data-char="tycoon"] .pick-slab {
+  background:
+    radial-gradient(circle at 50% 100%, transparent 0 34%, rgb(255 206 100 / .16) 35% 38%, transparent 39% 52%, rgb(255 206 100 / .12) 53% 55.500%, transparent 57%) 0 0 / 44px 24px,
+    radial-gradient(90% 70% at 60% 30%, #b1301f, #6d1012 55%, #34060a);
+}
+.pick[data-char="tycoon"] .pick-slab::after {
+  background: linear-gradient(180deg, #b3731c, #f6c445 20%, #fff3c4 38%, #f0b232 52%, #ffdf86 68%, #c0761a 86%, #f6c445);
+}
+.pick[data-char="tycoon"] .pick-motif {
+  background:
+    radial-gradient(circle, #ffd76638 1.200px, transparent 1.700px) 0 0 / 34px 46px,
+    radial-gradient(circle, #ffd76624 2px, transparent 2.500px) 12px 20px / 88px 110px,
+    radial-gradient(60% 60% at 76% 26%, #f6c44526, transparent 70%);
+  animation: leaf-fall 26s linear infinite;
+}
+@keyframes leaf-fall { to { background-position: 34px 460px, -76px 680px, 0 0; } }
 .pick-names {
   position: absolute; left: -10%; right: -10%; top: 12%; display: grid; gap: 1vh;
   transform: rotate(-8deg); opacity: .16;
@@ -102,6 +121,7 @@
 .pick[data-char="monarch"] .pick-names span { font-family: var(--font-monarch), Georgia, serif; font-style: normal; letter-spacing: .04em; }
 .pick[data-char="gremlin"] .pick-names span { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; }
 .pick[data-char="ghost"] .pick-names span { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; }
+.pick[data-char="tycoon"] .pick-names span { font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; -webkit-text-stroke-color: #f6c445; }
 .pick-names span:nth-child(2) { animation-direction: reverse; animation-duration: 26s; -webkit-text-stroke-color: var(--c); }
 @keyframes names { from { transform: translateX(0); } to { transform: translateX(-33.33%); } }
 
@@ -133,6 +153,16 @@
   animation: portrait-in .42s cubic-bezier(.15, .9, .2, 1.05) both, idle 3.2s ease-in-out .5s infinite;
   transform-origin: 50% 100%;
 }
+/* Premium: a band of light crossing the character, every few seconds. */
+.pick-sheen {
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0; pointer-events: none;
+  height: min(100%, 72vh); aspect-ratio: 4 / 5; max-width: 100%;
+  -webkit-mask: var(--art) 50% 100% / contain no-repeat; mask: var(--art) 50% 100% / contain no-repeat;
+  background: linear-gradient(112deg, transparent 40%, rgb(255 240 190 / .5) 48%, rgb(255 255 255 / .75) 50%, rgb(255 240 190 / .4) 52%, transparent 60%) 130% 0 / 300% 100% no-repeat;
+  mix-blend-mode: soft-light;
+  animation: sheen 5.200s ease-in-out .7s infinite both;
+}
+@keyframes sheen { 0% { background-position: 130% 0; } 42%, 100% { background-position: -30% 0; } }
 @keyframes portrait-in {
   from { opacity: 0; transform: translateX(-14%) skewX(-8deg); filter: drop-shadow(10px 10px 0 var(--ink)) brightness(3); }
   60% { opacity: 1; }
@@ -155,6 +185,11 @@
 .pick-info > * { grid-column: 1 / -1; }
 .pick-no { justify-self: start; margin: 0; padding: 4px 7px; background: var(--ink); font: 800 14px/1 var(--font-geist-mono), monospace; color: var(--c); letter-spacing: .1em; }
 .pick-no span { color: #8d8a7e; }
+.pick-edition {
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; color: #1a0406; letter-spacing: .08em; font-size: 12px; text-transform: uppercase;
+  background: linear-gradient(104deg, #d08a22, #f6c445 22%, #fff3c4 42%, #f0b232 58%, #ffdf86 78%, #c0761a);
+  box-shadow: 0 0 0 2px #1a0406, 0 0 0 3px #a4600f;
+}
 .pick-info h2 {
   margin: 6px 0 0; font: italic 900 clamp(56px, min(8.6vw, 14vh), 150px)/.8 var(--font-geist-sans), sans-serif; text-transform: uppercase;
   letter-spacing: -.035em; color: var(--paper); -webkit-text-stroke: .045em var(--ink); paint-order: stroke fill;
@@ -168,9 +203,21 @@
 .pick[data-char="monarch"] .pick-info h2 { font-family: var(--font-monarch), Georgia, serif; font-style: normal; letter-spacing: .02em; font-size: clamp(46px, min(7vw, 11.5vh), 124px); }
 .pick[data-char="gremlin"] .pick-info h2 { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: 1.05; margin-bottom: .5em; font-size: clamp(40px, min(5.8vw, 9.4vh), 104px); }
 .pick[data-char="riot"] .pick-info h2 { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: .95; margin-bottom: .14em; }
+.pick[data-char="tycoon"] .pick-info h2 {
+  font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: -.005em; line-height: .92; margin-top: 0; padding-bottom: .02em;
+  font-size: clamp(50px, min(7.800vw, 12.500vh), 136px);
+  justify-self: start; padding-right: .08em;
+  background: linear-gradient(100deg, #e2a12c, #fff3c4 16%, #f6c445 32%, #ffdf86 46%, #d08a22 58%, #fff8dc 68%, #f0b232 82%, #ffe9a8) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none;
+  filter: drop-shadow(0 2px 0 #1a0406) drop-shadow(3px 4px 0 #7a0f10);
+  animation: foil-run 7s ease-in-out infinite alternate;
+}
+@keyframes foil-run { to { background-position: 100% 0; } }
 .pick-kind { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; font: 800 13px/1 var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .14em; }
 .pick-kind i { width: 18px; height: 3px; background: var(--c); transform: skewX(-30deg); }
 .pick-blurb { margin: 0; max-width: 56ch; font-size: 15px; line-height: 1.45; color: #e6dfcb; }
+.pick-blurb em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: var(--c); }
+.pick-blurb em svg { display: inline; vertical-align: -1px; }
 .pick-band { margin: 0; display: flex; align-items: center; gap: 10px; font: italic 900 16px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
 .pick-band small { padding: 4px 7px; background: var(--c); color: var(--ink); font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; font-style: normal; }
 
@@ -194,6 +241,9 @@
 .pick[data-char="ghost"] .pick-moves h3 { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; font-size: 22px; }
 .pick[data-char="monarch"] .pick-moves h3 { font-family: var(--font-monarch), Georgia, serif; font-style: normal; font-size: 19px; letter-spacing: .03em; }
 .pick[data-char="gremlin"] .pick-moves h3 { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; font-size: 16px; line-height: 1.3; }
+.pick[data-char="tycoon"] .pick-moves h3 { font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; font-size: 21px; color: #ffdf86; }
+.pick[data-char="tycoon"] .pick-moves article { background: linear-gradient(120deg, #2c080a, #14060750 90%), #120607; border-color: #7d5316; }
+.pick[data-char="tycoon"] .pick-moves article[aria-current] { border-color: #ffdf86; }
 .pick-moves p { margin: 0; font-size: 12.5px; line-height: 1.35; color: #c9c2ad; text-wrap: pretty; }
 .pick-moves button {
   justify-self: start; margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
@@ -254,10 +304,12 @@
 .pick-go:active:not(:disabled) { transform: skewX(-9deg) translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
 .pick-go[aria-pressed="true"] { background: var(--paper); }
 .pick-go:disabled { background: #2a302d; color: #8d8a7e; cursor: not-allowed; }
+.pick-go[data-locked] { background: #1a0a0b; color: #f6c445; box-shadow: 6px 6px 0 var(--ink), 6px 6px 0 3px #a4600f; }
+.pick-go svg { display: inline; vertical-align: -1px; margin-right: 2px; }
 
 /* ---------- roster ---------- */
 .pick-roster {
-  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.300fr); gap: 8px;
   padding: 12px clamp(16px, 3vw, 40px) 18px; background: linear-gradient(transparent, #000a 40%);
 }
 .pick-roster button {
@@ -286,6 +338,27 @@
   position: absolute; right: 6px; top: 5px; padding: 2px 5px; background: var(--paper); color: var(--ink);
   font: 900 9px/1 var(--font-geist-mono), monospace; font-style: normal; text-transform: uppercase; transform: skewX(9deg);
 }
+/* A premium tile: its own ground (a gold mane would vanish on gold), a
+   foil edge, and the badge, with a lock on it for whoever can't play it. */
+.pick-roster button[data-premium] { border-color: #c0861f; box-shadow: 4px 4px 0 #000, inset 0 0 0 1px #ffdf86; }
+.pick-roster button[data-char="tycoon"] { background: radial-gradient(80% 110% at 74% 20%, #b1301f, #6d1012 55%, #2c0508); }
+.pick-roster button[data-premium][aria-pressed="true"] { border-color: #ffdf86; }
+.pick-roster button[data-premium]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg, transparent 40%, rgb(255 246 214 / .55) 50%, transparent 60%) 130% 0 / 300% 100% no-repeat;
+  animation: sheen 5.200s ease-in-out infinite;
+}
+.pick-roster .tile-premium {
+  position: absolute; left: 6px; top: 5px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px;
+  font: 900 9px/1.100 var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .04em; color: #1a0406; transform: skewX(9deg);
+  background: linear-gradient(104deg, #d08a22, #f6c445 25%, #fff3c4 48%, #f0b232 65%, #ffdf86);
+}
+.pick-roster button[data-premium] .tile-no { display: none; }
+.pick-roster button[data-premium] em { top: auto; bottom: 6px; }
+
+/* The entrance, over everything: this box stands in for the table. */
+.pick-entrance { position: fixed; inset: 0; z-index: 90; overflow: hidden; container-type: size; cursor: pointer; }
+
 /* Someone else at the table plays this one: still there to look at, but
    greyed back, with whose it is on the tag. */
 .pick-roster button[data-taken] .tile-face { opacity: .38; filter: grayscale(1); }
@@ -303,10 +376,15 @@
   .pick-moves :is(small, h3) { grid-column: 1; }
   .pick-moves p { grid-column: 1 / -1; }
   .pick-moves button { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+  /* A premium character's entrance goes in the free corner beside the name,
+     so the rest sits where every other character's does. */
+  .pick-info[data-premium] > :is(.pick-no, h2, .pick-kind) { grid-column: 1; }
+  .pick-info[data-premium] > .pick-extra { grid-column: 2; grid-row: 1 / span 3; align-self: end; justify-self: end; width: min(100%, 340px); }
 }
 
 @media (min-width: 900px) and (max-width: 1199px) and (min-height: 561px) {
   .pick-hero { grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
+  .pick[data-char="tycoon"] .pick-info h2 { font-size: 7vw; }
 }
 
 /* ---------- short desktop windows ----------
@@ -338,6 +416,7 @@
   .pick[data-char="ghost"] .pick-moves h3 { font-size: 19px; }
   .pick[data-char="monarch"] .pick-moves h3 { font-size: 16px; }
   .pick[data-char="gremlin"] .pick-moves h3 { font-size: 14px; }
+  .pick[data-char="tycoon"] .pick-moves h3 { font-size: 17px; }
   .pick-moves button { padding: 6px 11px; }
   .pick-info > .pick-monitor { max-height: 36vh; }
   .pick-go { padding: 10px 24px; font-size: 19px; }
@@ -364,9 +443,9 @@
   .pick-moves { grid-template-columns: 1fr 1fr; }
   .pick-moves article { padding: 10px; }
   /* Two to a row: the win gets a row of its own, its button beside the words. */
-  .pick-moves article[data-kind="win"] { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 12px; }
-  .pick-moves article[data-kind="win"] > :not(button) { grid-column: 1; }
-  .pick-moves article[data-kind="win"] > button { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .pick-moves article:is([data-kind="win"], [data-kind="entrance"]) { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 12px; }
+  .pick-moves article:is([data-kind="win"], [data-kind="entrance"]) > :not(button) { grid-column: 1; }
+  .pick-moves article:is([data-kind="win"], [data-kind="entrance"]) > button { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .pick-moves h3 { font-size: 17px; }
   .pick-go { justify-self: stretch; position: sticky; bottom: 10px; z-index: 5; text-align: center; }
   /* The roster is a strip under the header you swipe along. */
@@ -375,9 +454,10 @@
     padding: 6px 14px 12px; background: none; flex: none;
   }
   .pick-roster button { flex: 0 0 84px; height: 62px; scroll-snap-align: start; }
+  .pick-roster button[data-premium] { flex-basis: 104px; }
   .pick-roster strong { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pick, .pick-names span, .pick-portrait img, .pick-slab, .pick-info, .pick-motif { animation: none; }
+  .pick, .pick-names span, .pick-portrait img, .pick-slab, .pick-info, .pick-motif, .pick-sheen, .pick-info h2, .pick-roster button::after { animation: none !important; }
 }

@@ -1,6 +1,7 @@
 import type { Player, RoomState, SeatNumber } from "@/lib/types";
 import { BLIND_LEVELS, STAGES, WILD_BLINDS, isStage, opponentsAt, type Stage } from "@/lib/backRoom";
 import type { CharacterId } from "@/lib/characters";
+import type { Entitlement } from "@/lib/entitlements";
 import { RoomServiceError, createRoom, setPlayerCharacter } from "./roomService";
 import { postSystemMessage } from "./chatService";
 import { addBot } from "@/server/ai/botService";
@@ -17,7 +18,7 @@ import { generateRequestId } from "@/server/utils/ids";
 /** Where the others sit, from the person's seat 0: straight across first. */
 const ACROSS: readonly SeatNumber[] = [4, 2, 6, 1, 7, 3, 5];
 
-export function createBackRoom(displayName: string, stageIndex: unknown, character: unknown): ReturnType<typeof createRoom> {
+export function createBackRoom(displayName: string, stageIndex: unknown, character: unknown, unlocks: Entitlement[] = []): ReturnType<typeof createRoom> {
   if (!isStage(stageIndex)) throw new RoomServiceError("There's no such game in the Back Room.");
   const stage = STAGES[stageIndex];
   const [smallBlind, bigBlind] = BLIND_LEVELS[0];
@@ -35,12 +36,13 @@ export function createBackRoom(displayName: string, stageIndex: unknown, charact
   });
   const { room } = made;
   const me = room.players[0];
+  if (unlocks.length) me.unlocks = unlocks;
   seatWith(room, me, stage.yours);
   try {
     // Never the look of whoever's across the table: one Regular each.
     if (stage.id === "house" || character !== stage.id) setPlayerCharacter(room, me.id, character ?? null);
   } catch {
-    // An unknown Regular: the table asks for another.
+    // An unknown Regular, or one they haven't unlocked: the table asks for another.
   }
   opponentsAt(stage, me.character).forEach((id, i) => {
     const bot = addBot(room, { seat: ACROSS[i], difficulty: stage.difficulty, character: id });

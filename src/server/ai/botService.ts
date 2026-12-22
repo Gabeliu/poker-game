@@ -1,6 +1,6 @@
 import type { Player, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
-import { CHARACTERS, characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
+import { REGULARS, characterById, isPlayableCharacter, isRegular, type CharacterId, type RegularId } from "@/lib/characters";
 import { botBuyInFor, isBotDifficulty } from "@/lib/bots";
 import { RoomServiceError, characterHolder, setPlayerCharacter } from "@/server/services/roomService";
 import { postSystemMessage } from "@/server/services/chatService";
@@ -71,13 +71,14 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
   }
   if (seat === null) throw new RoomServiceError("This table is full.");
 
-  let character: CharacterId;
+  let character: RegularId;
   if (options.character === undefined || options.character === null) {
-    const free = CHARACTERS.filter((c) => c.ready && !characterHolder(room, c.id));
+    const free = REGULARS.filter((c) => c.ready && !characterHolder(room, c.id));
     if (!free.length) throw new RoomServiceError("Every Regular is already playing at this table.");
     character = randomPick(free).id;
   } else {
-    if (!isPlayableCharacter(options.character)) throw new RoomServiceError("That character isn't available.");
+    // The Regulars only: a premium character is for the player who has it.
+    if (!isRegular(options.character) || !isPlayableCharacter(options.character)) throw new RoomServiceError("That character isn't available.");
     if (characterHolder(room, options.character)) {
       throw new RoomServiceError(`${characterById(options.character)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");
     }
@@ -158,9 +159,10 @@ function makeWay(room: RoomState, bot: Player, person: Player, wanted: Character
   // Already moving off it at the next deal.
   if (bot.character === wanted && bot.pendingCharacter && bot.pendingCharacter !== wanted) return;
   const heldByAnyone = (c: CharacterId) => room.players.some((p) => p.id !== bot.id && holdsRegular(p, c));
-  const free = CHARACTERS.filter((c) => c.ready && c.id !== wanted && !heldByAnyone(c.id)).map((c) => c.id);
-  // Nothing free: it takes the person's old Regular (they swap).
-  const swap = !free.length && person.character && person.character !== wanted && !person.pendingCharacter ? person.character : null;
+  const free = REGULARS.filter((c) => c.ready && c.id !== wanted && !heldByAnyone(c.id)).map((c) => c.id);
+  // Nothing free: it takes the person's old Regular (they swap), unless
+  // that's a premium character, which no AI player plays.
+  const swap = !free.length && isRegular(person.character) && person.character !== wanted && !person.pendingCharacter ? person.character : null;
   const next = free.length ? randomPick(free) : swap;
   if (!next) {
     throw new RoomServiceError(`${characterById(wanted)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");

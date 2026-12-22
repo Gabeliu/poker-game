@@ -3,7 +3,7 @@
  * and the Regular picker (ink, paper, halftone, hard shadows), recoloured by
  * whoever's across the table: --c signature, --d deep. */
 
-.back-room, .br-versus, .br-outcome {
+.back-room, .br-versus, .br-outcome, .coat-check {
   --ink: #0c1113; --paper: #fff5de; --acid: #c4f450; --punch: #ff493b;
   color: var(--paper);
   font-family: var(--font-geist-sans), sans-serif;
@@ -81,6 +81,14 @@
   font: italic 950 clamp(18px, 2vw, 27px)/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: -.035em; white-space: nowrap;
 }
 .br-count { margin: 0; padding: 8px 10px; background: var(--acid); color: var(--ink); font: 800 14px/1 var(--font-geist-mono), monospace; transform: skewX(-9deg); }
+/* How far you've got, and the way to take it with you (CoatCheck.tsx). */
+.br-coat { display: flex; align-items: center; height: 36px; padding: 0 12px 0 0; gap: 8px; background: var(--ink); color: var(--paper); border: 2px solid var(--acid); transform: skewX(-9deg); cursor: pointer; }
+.br-coat .br-count { align-self: stretch; display: grid; place-items: center; transform: none; }
+.br-coat .coat-hanger { flex: none; width: 21px; height: 21px; transform-origin: 50% 12%; }
+.br-coat-label { font: italic 850 14px/1 var(--font-geist-sans), sans-serif; white-space: nowrap; }
+@media (hover: hover) { .br-coat:hover { background: #22301a; } }
+/* Something won, and nothing kept yet. */
+.br-coat[data-nudge] .coat-hanger { color: var(--acid); }
 .br-top nav { margin-left: auto; display: flex; gap: 10px; }
 .br-top nav > button, .br-sound-slot { display: grid; place-items: center; width: 44px; height: 42px; border-radius: 1px; background: var(--ink); color: var(--paper); transform: skewX(-9deg); }
 .br-top nav > button svg { transform: skewX(9deg); width: 19px; height: 19px; }
@@ -128,7 +136,7 @@
 
 .br-bar { grid-area: bar; position: relative; z-index: 1; display: grid; justify-items: start; gap: 12px; padding-bottom: 14px; }
 .br-you { display: flex; align-items: stretch; height: 46px; border: 2px solid var(--paper); background: var(--ink); }
-.br-you .regular-trigger { position: relative; flex: none; display: grid; place-items: center; width: 56px; padding: 0; border: 0; background: var(--c, #2a3336); font-size: 0; cursor: pointer; overflow: visible; }
+.br-you .regular-trigger { position: relative; flex: none; display: grid; place-items: center; width: 56px; padding: 0; border: 0; background: var(--ground, var(--c, #2a3336)); font-size: 0; cursor: pointer; overflow: visible; }
 .br-you .regular-trigger img { position: absolute; bottom: 0; height: 52px; max-width: none; }
 .br-you .regular-trigger-blank { width: 26px; height: 26px; border: 2px dashed var(--paper); }
 .br-you input { width: 190px; padding: 0 12px; background: transparent; color: var(--paper); border: 0; font-size: 16px; font-weight: 750; outline: none; }
@@ -145,6 +153,43 @@
 .br-waiting button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; background: var(--ink); color: var(--paper); font-weight: 850; cursor: pointer; }
 .br-waiting svg { width: 16px; }
 .br-departure { position: fixed; inset: 0; z-index: 60; background: var(--ink); }
+
+/* ---------- the coat check ---------- */
+.coat-shade { position: fixed; inset: 0; z-index: 80; background: #060a0bd9; }
+.coat-check {
+  position: fixed; z-index: 81; left: 50%; top: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 20px); overflow-y: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 22px 18px; overflow-x: clip; border: 3px solid var(--paper); outline: none;
+  background: radial-gradient(#fff5de12 1.3px, transparent 1.7px) 0 0 / 8px 8px, var(--ink);
+}
+.coat-check header { display: flex; align-items: center; gap: 10px; }
+.coat-check header .coat-hanger { width: 30px; height: 30px; color: var(--acid); }
+.coat-check h2 { margin: 0; font: italic 950 27px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: -.035em; }
+.coat-close { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; border: 0; background: none; color: var(--paper); cursor: pointer; }
+.coat-check > p { margin: 0; font-size: 15px; line-height: 1.45; color: #e6dfcb; text-wrap: pretty; }
+.coat-take, .coat-check form button { border: 0; background: var(--acid); color: var(--ink); font: italic 900 17px/1 var(--font-geist-sans), sans-serif; cursor: pointer; }
+.coat-take { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; transform: skewX(-9deg); box-shadow: -5px 5px 0 #6c8f1c; }
+.coat-take svg { width: 20px; }
+.coat-check button:disabled { opacity: .5; cursor: default; }
+.coat-check :is(button, input):focus-visible { outline: 3px solid var(--acid); outline-offset: 3px; }
+/* Paper, with a bite out of each side where it tears. */
+.coat-ticket {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 24px 14px; color: var(--ink); rotate: -1.2deg;
+  background: radial-gradient(circle at 0 50%, transparent 11px, var(--paper) 11.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 11px, var(--paper) 11.5px) 100% 0 / 51% 100% no-repeat;
+}
+.coat-ticket > span { display: grid; gap: 5px; }
+.coat-ticket small { font: 800 11px/1 var(--font-geist-mono), monospace; letter-spacing: .1em; text-transform: uppercase; color: #6b6350; }
+.coat-ticket strong { font: 900 clamp(27px, 8.4vw, 36px)/1 var(--font-geist-mono), monospace; letter-spacing: -.02em; white-space: nowrap; user-select: all; }
+.coat-ticket button { flex: none; display: grid; justify-items: center; gap: 4px; min-width: 62px; padding: 8px 4px; border: 0; border-left: 2px dashed #0c111355; background: none; color: var(--ink); font: 800 12px/1 var(--font-geist-sans), sans-serif; cursor: pointer; }
+.coat-ticket button svg { width: 20px; height: 20px; }
+.coat-check form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.coat-check label { font-size: 14px; font-weight: 750; }
+.coat-check form div { display: flex; gap: 10px; min-width: 0; }
+.coat-check input { flex: 1; width: 0; min-width: 0; height: 46px; padding: 0 12px; border: 2px solid var(--paper); border-radius: 0; background: #060a0b; color: var(--paper); font: 800 18px/1 var(--font-geist-mono), monospace; text-transform: uppercase; }
+.coat-check input::placeholder { color: #8d8878; }
+.coat-check input[aria-invalid] { border-color: var(--punch); }
+.coat-check form button { padding: 0 16px; background: var(--paper); white-space: nowrap; }
+.coat-check > .coat-said { min-height: 1.4em; font-size: 13px; color: #b9b3a1; }
+.coat-check > .coat-said[data-error] { color: #ff8b7f; font-weight: 700; }
 
 /* ---------- versus ---------- */
 .br-versus, .br-outcome { position: fixed; inset: 0; z-index: 70; overflow: hidden; }
@@ -236,7 +281,9 @@
   .br-bg b { background: radial-gradient(ellipse 90% 50% at 50% 52%, #ffe6a824, transparent 75%), url("/hero/ink.svg"); }
   .br-top { gap: 9px; padding-bottom: 4px; }
   .br-top h1 { padding: 6px 9px 7px; font-size: clamp(13px, 4.1vw, 24px); }
-  .br-count { padding: 7px 8px; font-size: 12px; }
+  /* No room in the row: on the wall, over whoever's standing there. */
+  .br-coat { position: absolute; z-index: 2; left: 18px; top: calc(max(16px, env(safe-area-inset-top)) + 50px); height: 36px; gap: 6px; padding-right: 8px; }
+  .br-coat-label { display: none; }
   .br-top nav { gap: 6px; }
   .br-top nav .lang-tile { height: 38px; font-size: 12px; }
   .br-top nav .lang-tile button { padding: 0 6px; white-space: nowrap; }
@@ -311,6 +358,12 @@
   .br-key, .br-top nav > button, .br-sound-slot { width: 36px; height: 34px; }
   .br-top nav .lang-tile { height: 34px; font-size: 12px; }
   .br-top h1 { font-size: 17px; padding: 5px 10px 6px; }
+  .br-coat { height: 34px; }
+  .coat-check { width: min(560px, calc(100vw - 32px)); gap: 9px; padding: 12px 18px 10px; }
+  .coat-check h2 { font-size: 21px; }
+  .coat-check header .coat-hanger { width: 24px; height: 24px; }
+  .coat-close { height: 30px; }
+  .coat-ticket { padding-block: 8px 9px; }
   .br-bg i { clip-path: polygon(0 0, 30% 0, 24% 100%, 0 100%); }
   .br-stand { margin-bottom: -8px; }
   .br-info { align-self: start; gap: 5px; padding: 0 0 8px; }
@@ -364,6 +417,9 @@
   .br-stand { animation: br-step-up .4s cubic-bezier(.15, .9, .2, 1.05); }
   .br-tile[data-state="open"]:not([aria-pressed="true"]) .br-frame { animation: br-next 1.5s ease-in-out infinite; }
   .br-waiting { animation: br-drop .35s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+  .br-coat:hover .coat-hanger { animation: coat-swing .9s ease-out; }
+  .br-coat[data-nudge] .coat-hanger { animation: coat-swing 1.1s 1.2s ease-out 2; }
+  .coat-check { animation: coat-in .2s cubic-bezier(.2, 1.3, .4, 1); }
 
   .vs-mine { animation: vs-left .5s cubic-bezier(.15, .9, .2, 1) backwards; }
   .vs-theirs { animation: vs-right .5s .06s cubic-bezier(.15, .9, .2, 1) backwards; }
@@ -383,6 +439,8 @@
 .is-parting { background: transparent !important; pointer-events: none; }
 .is-parting :is(.vs-mark, .vs-says, .vs-foot, .vs-back) { opacity: 0; transition: opacity .14s; animation: none; }
 @media (prefers-reduced-motion: reduce) { .is-parting { opacity: 0; transition: opacity .3s; } }
+@keyframes coat-swing { 0%, 100% { rotate: 0deg; } 18% { rotate: 22deg; } 40% { rotate: -16deg; } 62% { rotate: 9deg; } 82% { rotate: -4deg; } }
+@keyframes coat-in { from { opacity: 0; transform: translateY(14px) rotate(-1deg); } }
 @keyframes br-slab { from { transform: translateX(-14%); } }
 @keyframes br-step-up { from { opacity: 0; transform: translateX(-10%) skewX(-5deg); } }
 @keyframes br-next { 50% { outline-color: var(--acid); } }

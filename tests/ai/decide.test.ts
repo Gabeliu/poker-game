@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Card, RoomState } from "@/lib/types";
 import { BOT_DIFFICULTIES, type BotDifficulty } from "@/lib/bots";
-import { CHARACTER_IDS, type CharacterId } from "@/lib/characters";
+import { REGULAR_IDS, type CharacterId } from "@/lib/characters";
 import { buildClientView } from "@/server/services/roomService";
 import { decideAction } from "@/server/ai/decide";
 import { PERSONALITIES, SKILL } from "@/server/ai/personalities";
@@ -24,7 +24,7 @@ vi.mock("@/server/engine/seats", async (importOriginal) => {
 });
 
 const everyone = (difficulty: BotDifficulty | ((i: number) => BotDifficulty)) =>
-  CHARACTER_IDS.slice(0, 7).map((character, i) => ({
+  REGULAR_IDS.slice(0, 7).map((character, i) => ({
     character,
     difficulty: typeof difficulty === "function" ? difficulty(i) : difficulty,
   }));
@@ -201,7 +201,7 @@ describe("each Regular plays its own way", () => {
   it("shows in what the table sees them do", () => {
     const random = seeded(42);
     // Seven seats besides the host's: everyone but Ace, who's in the other runs.
-    const cast = CHARACTER_IDS.filter((c) => c !== "ace");
+    const cast = REGULAR_IDS.filter((c) => c !== "ace");
     const { room } = makeTable({ bots: cast.map((character) => ({ character, difficulty: "medium" as const })), hostPlays: false, buyIn: 1_000_000 });
     for (let h = 0; h < 500; h++) {
       // Topped back up between hands: this is about how they play, not who busts.

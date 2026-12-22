@@ -12,6 +12,7 @@ import type {
 import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, storeToken } from "@/lib/socketClient";
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
+import type { Entitlement } from "@/lib/entitlements";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
@@ -68,6 +69,9 @@ interface RoomStoreState {
   /** Whether this device's passcode opens a special name (lib/vip.ts). The
    * error stays in the server's English, for the form to translate. */
   checkVip: (displayName: string) => Promise<Ack>;
+  /** The premium characters that check said are this player's, for a picker
+   * that opens before there's a table (at one, room.you.unlocks). */
+  unlocks: Entitlement[];
   /** Walks away from the current table: tells the server (so the seat shows
    * as away instead of staying "connected") and drops the local copy of the
    * room. The stored token is kept, so coming back resumes the same seat. */
@@ -323,7 +327,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
   requestSeatClaim: (roomId, displayName) =>
     new Promise((resolve) => {
-      getSocket().emit("seatClaim:request", { roomId, displayName }, (res) => {
+      const vip = vipOf(displayName);
+      getSocket().emit("seatClaim:request", { roomId, displayName, vipPass: vip ? getVipPass(vip) : undefined }, (res) => {
         if (res.ok) {
           set({ seatClaim: { status: "pending", name: displayName.trim(), reason: "" }, joinError: null, nameTaken: null });
         } else {
@@ -390,11 +395,15 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   checkVip: (displayName) =>
     new Promise((resolve) => {
       const vip = vipOf(displayName);
-      if (!vip) return resolve({ ok: true });
+      if (!vip) {
+        set({ unlocks: [] });
+        return resolve({ ok: true });
+      }
       // No answer in time: carry on, the server checks again at the table.
       const timer = setTimeout(() => resolve({ ok: true }), 5000);
       getSocket().emit("vip:check", { displayName, vipPass: getVipPass(vip) }, (res) => {
         clearTimeout(timer);
+        set({ unlocks: res.ok ? res.unlocks : [] });
         resolve(res);
       });
     }),
@@ -408,8 +417,14 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       });
     }),
 
+  unlocks: [],
+
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
+
+/** What this player has unlocked: as their table says, or before there is
+ * one, as checking their name did. */
+export const myUnlocks = (s: Pick<RoomStoreState, "room" | "unlocks">) => s.room?.you.unlocks ?? s.unlocks;
 
 function emitWithAck<K extends string, P>(event: K, payload: P): Promise<Ack> {
   return new Promise((resolve) => {

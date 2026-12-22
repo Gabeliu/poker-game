@@ -1,4 +1,4 @@
-import { Big_Shoulders, Cinzel, Lilita_One, Permanent_Marker, Playfair_Display, Racing_Sans_One, Rock_Salt, Ultra } from "next/font/google";
+import { Big_Shoulders, Cinzel, Lilita_One, Limelight, Permanent_Marker, Playfair_Display, Racing_Sans_One, Rock_Salt, Ultra } from "next/font/google";
 
 /** Each Regular letters their moves differently. Not preloaded: nobody pays
  * for these until a character performs or the picker opens (see
@@ -11,11 +11,12 @@ const lilita = Lilita_One({ subsets: ["latin"], weight: "400", variable: "--font
 const playfair = Playfair_Display({ subsets: ["latin"], weight: "800", style: "italic", variable: "--font-ghost", preload: false, display: "swap" });
 const cinzel = Cinzel({ subsets: ["latin"], weight: "900", variable: "--font-monarch", preload: false, display: "swap" });
 const rockSalt = Rock_Salt({ subsets: ["latin"], weight: "400", variable: "--font-gremlin", preload: false, display: "swap" });
+const limelight = Limelight({ subsets: ["latin"], weight: "400", variable: "--font-tycoon", preload: false, display: "swap" });
 
 /** Class names that declare every character font variable. */
-export const characterFontVars = `${ultra.variable} ${bigShoulders.variable} ${permanentMarker.variable} ${racingSans.variable} ${lilita.variable} ${playfair.variable} ${cinzel.variable} ${rockSalt.variable}`;
+export const characterFontVars = `${ultra.variable} ${bigShoulders.variable} ${permanentMarker.variable} ${racingSans.variable} ${lilita.variable} ${playfair.variable} ${cinzel.variable} ${rockSalt.variable} ${limelight.variable}`;
 
-const FAMILIES = [ultra.style.fontFamily, bigShoulders.style.fontFamily, permanentMarker.style.fontFamily, racingSans.style.fontFamily, lilita.style.fontFamily, cinzel.style.fontFamily, rockSalt.style.fontFamily];
+const FAMILIES = [ultra.style.fontFamily, bigShoulders.style.fontFamily, permanentMarker.style.fontFamily, racingSans.style.fontFamily, lilita.style.fontFamily, cinzel.style.fontFamily, rockSalt.style.fontFamily, limelight.style.fontFamily];
 /** Faces that only come in italic. */
 const ITALIC = [playfair.style.fontFamily];
 

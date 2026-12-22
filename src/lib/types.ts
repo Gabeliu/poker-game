@@ -8,6 +8,7 @@
 import type { CharacterId } from "./characters";
 import type { ClubState } from "./club";
 import type { VipKind } from "./vip";
+import type { Entitlement } from "./entitlements";
 import type { BotInfo } from "./bots";
 import type { RunState } from "./backRoom";
 
@@ -79,6 +80,10 @@ export interface Player {
   /** G-Money or Cindy, passcode checked (src/server/vipPass.ts): their own
    * look and throw. Never read by the hand engine. */
   vip?: VipKind;
+  /** What the server says they've unlocked (src/server/entitlements.ts):
+   * the premium characters they may play as. Their own business: only they
+   * are told (ClientRoomView.you). */
+  unlocks?: Entitlement[];
   /** Present only on a seat the server plays itself (src/server/ai): it
    * acts through the same rules and actions as everyone else. Absent on
    * every person, so a table without AI players is exactly as before. */
@@ -347,6 +352,8 @@ export interface ClientRoomView extends Omit<RoomState, "players"> {
      * are out (lib/backRoom.ts: the rule "dark"). */
     holeCards: Card[];
     handHistory: HandHistoryEntry[];
+    /** Premium characters unlocked for them. */
+    unlocks: Entitlement[];
   };
   /** Monotonic per-room broadcast counter — not on RoomState itself (that
    * would touch every server-side literal that builds one); the client uses

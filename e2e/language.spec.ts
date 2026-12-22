@@ -1,4 +1,4 @@
-import { test, expect, type Browser } from "./fixtures";
+import { SERVER, test, expect, type Browser } from "./fixtures";
 import { CHARACTERS } from "../src/lib/characters";
 import { approveLatestRequest, confirmRegularIfAsked, createRoom, requestBuyIn } from "./helpers";
 
@@ -10,7 +10,7 @@ import { approveLatestRequest, confirmRegularIfAsked, createRoom, requestBuyIn }
 
 async function player(browser: Browser, chinese = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  if (chinese) await context.addCookies([{ name: "felt-lang", value: "zh", url: "http://localhost:3000" }]);
+  if (chinese) await context.addCookies([{ name: "felt-lang", value: "zh", url: SERVER }]);
   const page = await context.newPage();
   await page.addInitScript(() => localStorage.setItem("felt:character", "ace"));
   return page;
@@ -149,7 +149,7 @@ test("every Regular's moves are described in full, in both languages", async ({ 
   await Promise.all([false, true].map(async (chinese) => {
     // A laptop with the browser's bars showing: the tightest common window.
     const context = await browser.newContext({ viewport: { width: 1366, height: 650 }, reducedMotion: "reduce" });
-    if (chinese) await context.addCookies([{ name: "felt-lang", value: "zh", url: "http://localhost:3000" }]);
+    if (chinese) await context.addCookies([{ name: "felt-lang", value: "zh", url: SERVER }]);
     const page = await context.newPage();
     await page.goto("/");
     await page.getByTestId("create-table-trigger").click();
@@ -157,11 +157,11 @@ test("every Regular's moves are described in full, in both languages", async ({ 
     await page.getByTestId("create-table-submit").click();
     await expect(page.getByTestId("character-picker")).toBeVisible({ timeout: 15_000 });
 
-    for (const { id } of CHARACTERS) {
+    for (const { id, premium } of CHARACTERS) {
       await page.getByTestId(`roster-${id}`).click();
       await expect(page.getByTestId("character-picker")).toHaveAttribute("data-char", id);
       const notes = page.locator(".pick-blurb, .pick-moves p");
-      await expect(notes).toHaveCount(4);
+      await expect(notes).toHaveCount(premium ? 5 : 4); // an entrance of their own, too
       const cut = await notes.evaluateAll((all) =>
         all.filter((p) => p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1).map((p) => p.textContent)
       );

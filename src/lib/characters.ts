@@ -1,8 +1,17 @@
-/** The Regulars. Presentation only: a character never changes rules, odds,
- * timers or anything the server decides. Only the finished Regulars
- * (`ready`) can be picked; the rest are listed, shown as "in the studio". */
-export const CHARACTER_IDS = ["ace", "shark", "jinx", "ghost", "riot", "monarch", "zip", "gremlin"] as const;
-export type CharacterId = (typeof CHARACTER_IDS)[number];
+/** The characters: eight Regulars, who are everyone's, and the premium ones,
+ * each unlocked for the players who have it (lib/entitlements.ts).
+ * Presentation only: a character never changes rules, odds, timers or
+ * anything the server decides. Only the finished ones (`ready`) can be
+ * picked; the rest are listed, shown as "in the studio".
+ *
+ * The Regulars are the house's own people as well: the server plays them as
+ * AI players and in the Back Room, so everything about how they play and
+ * talk goes by RegularId. A premium character is only ever a person. */
+export const REGULAR_IDS = ["ace", "shark", "jinx", "ghost", "riot", "monarch", "zip", "gremlin"] as const;
+export type RegularId = (typeof REGULAR_IDS)[number];
+export const PREMIUM_IDS = ["tycoon"] as const;
+export type PremiumId = (typeof PREMIUM_IDS)[number];
+export type CharacterId = RegularId | PremiumId;
 
 export interface Character {
   id: CharacterId;
@@ -12,6 +21,13 @@ export interface Character {
   /** Signature colour, a deep partner for backgrounds, and ink-safe text colour on it. */
   color: string;
   deep: string;
+  /** What their picture stands on, where their own colour would swallow them
+   * (a gold mane on gold). Everyone else stands on `color` and `deep`. */
+  ground?: { color: string; deep: string };
+  /** Pictures with writing in them. In a seat on the right they face the
+   * other way (mirrored), so each has a second copy with its writing already
+   * turned round: "skill" and "skill-right". */
+  written?: readonly string[];
   instrument: string;
   blurb: string;
   /** Timing is not per character: every move runs on the same clock
@@ -21,6 +37,14 @@ export interface Character {
   /** Taking a pot: the celebration that plays for the hand's winner. */
   win: { name: string; line: string };
   ready: boolean;
+  /** Not one of the Regulars: has to be unlocked (lib/entitlements.ts). */
+  premium?: {
+    id: PremiumId;
+    /** How it comes into a room, the first time its player sits down. */
+    entrance: { name: string; line: string };
+    /** How many there will ever be. */
+    copies: number;
+  };
 }
 
 export const CHARACTERS: Character[] = [
@@ -96,15 +120,39 @@ export const CHARACTERS: Character[] = [
     win: { name: "Mine now", line: "Sat on the pot, a crown scribbled on, and another mark on the tally." },
     ready: true,
   },
+  {
+    id: "tycoon", name: "Tycoon", species: "Dragon", role: "The house", color: "#f6c445", deep: "#171006", ground: { color: "#9c2318", deep: "#3a070b" }, written: ["skill"],
+    instrument: "Guzheng and war drums",
+    blurb: "Went broke nine times and had every crack filled with gold. Then bought the building. Calm, generous, and never once asked what anything costs.",
+    skill: { name: "Seal the deal", line: "The gold seal comes down, the banner cracks, and gold runs into every crack." },
+    ultimate: { name: "Go for broke", line: "One roar and the banner shatters. A dragon of solid gold winds through the pieces." },
+    win: { name: "Good as gold", line: "The pieces fly home, joined with gold, and worth more than before they broke." },
+    ready: true,
+    premium: {
+      id: "tycoon", copies: 1,
+      entrance: { name: "The house is in", line: "The lights drop, a seam of gold splits the dark, and the owner walks in." },
+    },
+  },
 ];
+
+/** The Regulars alone: who the server can play, and who anyone can. */
+export const REGULARS = CHARACTERS.filter((c): c is Character & { id: RegularId } => !c.premium);
+
+export function isRegular(id: unknown): id is RegularId {
+  return REGULAR_IDS.some((r) => r === id);
+}
+
+/** Which Regular an AI player is (they're never anyone else). */
+export function regularOf(bot: { character?: CharacterId | null }): RegularId {
+  return isRegular(bot.character) ? bot.character : "ace";
+}
 
 export function characterById(id: string | undefined | null): Character | undefined {
   return CHARACTERS.find(c => c.id === id);
 }
 
-/** Whether a player may pick this id right now: on the roster and finished.
- * The server checks this too, so a stale or hand-edited client can't put an
- * unfinished (art-less) character on the table. */
+/** Whether this is a character that can be on a table at all: on the roster
+ * and finished. Who may play it is canPlay's business (lib/entitlements.ts). */
 export function isPlayableCharacter(id: unknown): id is CharacterId {
   return typeof id === "string" && CHARACTERS.some(c => c.id === id && c.ready);
 }

@@ -184,7 +184,24 @@ host answers it (any connected player can, if the claim is for the host's own se
 offline — otherwise a host who lost their browser could never return). Approval issues a fresh
 token, retires the old ones, and signs the previous browser out; the seat itself is untouched.
 
+**Premium characters:** a character with `premium` in `src/lib/characters.ts` is on show to
+everyone in the picker and playable only by someone who has unlocked it. The server decides that
+(`src/server/entitlements.ts`) as a player opens or joins a table, keeps the answer on their seat,
+and refuses the character to anyone else; nothing a client sends counts. To add one: its entry and
+art, its moves (`components/poker/abilities`), its entrance (`club/premiumEntrances.ts`) and its
+sounds (`src/audio/music.ts`); TypeScript points out whatever is missing. To add a way of getting
+one (a purchase, say): another source in `entitlements.ts`. Looks only, never an edge in play.
+
+**Back Room tickets:** progress lives on the device. The coat check keeps a copy under a short code
+("FOX-4821") that brings it to another one, in Upstash when it's configured and otherwise in memory
+until the server restarts (`src/server/services/backRoomSaves.ts`).
+
 ## Testing
+
+`E2E_URL=http://localhost:3101 npx playwright test` runs the browser tests against a server you
+already have. `passcode.spec` and `premium.spec` need `OWNER_KEY` and `CINDY_KEY` set for both the
+server and the tests; the tests for special names without passcodes need a development server
+without them.
 
 - `tests/engine/*` — hand evaluator, side-pot math, and the full hand state machine (blinds,
   betting, all-ins, side pots, split pots, dealer rotation, busting, paced runouts, and

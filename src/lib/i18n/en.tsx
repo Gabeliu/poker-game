@@ -11,6 +11,8 @@ export interface CharacterText {
   skill: { name: string; line: string };
   ultimate: { name: string; line: string };
   win: { name: string; line: string };
+  /** Premium characters only: how they come into a room. */
+  entrance?: { name: string; line: string };
 }
 
 const RANK_NAME: Record<number, string> = {
@@ -409,6 +411,27 @@ export const en = {
     tellIntro: "Everyone in here has a tell: something that slips out just before they act. Learn it, then use it.",
     progress: (n: number, of: number) => `${n}/${of}`,
     progressLong: (n: number, of: number) => `${n} of ${of} games won`,
+    /** Keeping your progress for another device: leave it, take a ticket. */
+    coat: {
+      title: "Coat check",
+      close: "Close",
+      line: "Leave your wins with the house and take a ticket. Hand it in on another device, and they're there too.",
+      take: "Take a ticket",
+      yours: "Your ticket",
+      keep: "Type this in here on another device. After that, a win on either one counts on both.",
+      copy: "Copy",
+      copied: "Copied",
+      have: "Already got a ticket?",
+      other: "Got a different ticket?",
+      handIn: "Hand it in",
+      kept: "We keep it for a year after your last visit.",
+      back: (n: number, of: number) => `Here you go. ${n} of ${of} games won.`,
+      errors: {
+        unknown: "No ticket like that. Check the letters and numbers.",
+        slow: "That's a lot of tries. Come back in ten minutes.",
+        down: "Nobody's at the coat check. Try again in a moment.",
+      },
+    },
     game: (n: number) => `Game ${n}`,
     pause: "Pause after this hand",
     pausing: "Pausing after this hand.",
@@ -654,7 +677,7 @@ export const en = {
     silentHint: "Keeps sound on when your phone’s ringer is switched off",
     credits: "Music & sound credits",
     creditMusic: (title: string, artist: string) => `“${title}” by ${artist} – released under CC-BY 4.0. www.scottbuckley.com.au`,
-    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's and Gremlin's instruments are synthesised for the game.",
+    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments are synthesised for the game.",
   },
 
   /** Choosing a Regular. */
@@ -674,7 +697,7 @@ export const en = {
     lastTime: (name: string) => `Last time: ${name} · looks only`,
     looksOnly: "Looks only · no effect on play",
     houseBand: "House band",
-    moveKind: { skill: "Raise · skill", ultimate: "All in · ultimate", win: "Takes the pot · win" },
+    moveKind: { skill: "Raise · skill", ultimate: "All in · ultimate", win: "Takes the pot · win", entrance: "Arrives · entrance" },
     preview: "Preview",
     notPlayable: "Not playable yet",
     plays: (holder: string, name: string) => `${holder} plays ${name}`,
@@ -684,12 +707,19 @@ export const en = {
     roster: "The Regulars",
     takenShort: "Taken",
     last: "Last",
+    /** Premium characters, everyone's to look at and one player's to play. */
+    premium: "Premium",
+    edition: (copies: number): string => (copies === 1 ? "Limited edition · one of one" : `Limited edition · one of ${copies.toLocaleString()}`),
+    lockedTo: (copies: number): string => (copies === 1 ? "Only one was ever made, and it's spoken for. Have a look around, though." : "You haven't unlocked this one. Have a look around, though."),
+    unlockedTo: "Yours, and nobody else's.",
+    locked: (name: string) => `${name} is locked`,
+    lockedShort: "Locked",
     triggerLabel: (name: string) => `Your Regular: ${name}. Change`,
     pick: "Pick a Regular",
     /** The Regulars' own words. Their names stay as they are. */
     chars: Object.fromEntries(CHARACTERS.map((c) => [c.id, {
       species: c.species, role: c.role, instrument: c.instrument, blurb: c.blurb,
-      skill: c.skill, ultimate: c.ultimate, win: c.win,
+      skill: c.skill, ultimate: c.ultimate, win: c.win, ...(c.premium && { entrance: c.premium.entrance }),
     }])) as Record<CharacterId, CharacterText>,
   },
 
@@ -701,6 +731,8 @@ export const en = {
     runOnce: "Run it once",
     takes: "Takes",
     winner: "Winner",
+    /** Someone playing a premium character comes in. */
+    arrives: (name: string): string => `${name} is in the house`,
     abilityAllIn: "All in",
     /** Zip's finishing tape. */
     tape: "ALL IN · ALL IN · ALL IN · ALL IN",

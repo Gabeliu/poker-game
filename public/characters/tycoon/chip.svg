@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="#0c1113" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.9" fill="#000"/></pattern>
+<pattern id="dotl" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.7" fill="#fff5de"/></pattern>
+
+<linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c5f14"/><stop offset=".22" stop-color="#f6c445"/><stop offset=".42" stop-color="#fff2c6"/><stop offset=".58" stop-color="#e2a02a"/><stop offset=".8" stop-color="#ffdf86"/><stop offset="1" stop-color="#a5661a"/></linearGradient>
+<linearGradient id="foilv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c6"/><stop offset=".35" stop-color="#f6c445"/><stop offset=".7" stop-color="#c37d1b"/><stop offset="1" stop-color="#7d4a10"/></linearGradient>
+<linearGradient id="lacq" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#46535c"/><stop offset=".22" stop-color="#20272c"/><stop offset=".55" stop-color="#101416"/><stop offset="1" stop-color="#050607"/></linearGradient>
+<linearGradient id="mane" x1="1" y1=".2" x2="0" y2=".9"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".35" stop-color="#f6c445"/><stop offset=".7" stop-color="#d8791f"/><stop offset="1" stop-color="#a32c17"/></linearGradient>
+<linearGradient id="silk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#272e34"/><stop offset=".5" stop-color="#12171a"/><stop offset="1" stop-color="#090b0d"/></linearGradient>
+<linearGradient id="lining" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2502f"/><stop offset="1" stop-color="#8a1d13"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".85"/><stop offset=".4" stop-color="#f6c445" stop-opacity=".35"/><stop offset="1" stop-color="#f6c445" stop-opacity="0"/></radialGradient>
+<radialGradient id="throat" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd45a"/><stop offset=".62" stop-color="#e8701e" stop-opacity=".85"/><stop offset="1" stop-color="#a3200f" stop-opacity="0"/></radialGradient>
+<radialGradient id="iris" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#ffcf4a"/><stop offset="1" stop-color="#c8650f"/></radialGradient>
+<pattern id="scale" width="26" height="22" patternUnits="userSpaceOnUse"><path d="M0 2C2 14 11 17 13 17C15 17 24 14 26 2M-13 13C-11 25 -2 28 0 28C2 28 11 25 13 13C15 25 24 28 26 28C28 28 37 25 39 13" fill="none" stroke="#f6c445" stroke-width="1.6"/></pattern>
+<pattern id="cloud" width="92" height="74" patternUnits="userSpaceOnUse"><g fill="none" stroke="#f6c445" stroke-width="2.2" stroke-linecap="round"><path d="M12 30c-6-14 14-20 18-8c10-8 22 2 14 12M30 22c2 6-2 9-6 8M44 34H8M24 40H56"/><path d="M58 66c-6-14 14-20 18-8c10-8 22 2 14 12M76 58c2 6-2 9-6 8M90 70H54"/></g></pattern>
+</defs>
+<g transform="translate(0 0)">
+    <circle r="92" fill="url(#lacq)" stroke="#c58422" stroke-width="4"/><path fill="url(#foil)" stroke="none" d="M90 0L88.6 15.6L84.6 30.8L67.4 24.5L71.8 0ZM63.6 63.6L51.6 73.7L38 81.6L30.3 65L50.7 50.7ZM0 90L-15.6 88.6L-30.8 84.6L-24.5 67.4L0 71.8ZM-63.6 63.6L-73.7 51.6L-81.6 38L-65 30.3L-50.7 50.7ZM-90 0L-88.6 -15.6L-84.6 -30.8L-67.4 -24.5L-71.8 0ZM-63.6 -63.6L-51.6 -73.7L-38 -81.6L-30.3 -65L-50.7 -50.7ZM0 -90L15.6 -88.6L30.8 -84.6L24.5 -67.4L0 -71.8ZM63.6 -63.6L73.7 -51.6L81.6 -38L65 -30.3L50.7 -50.7Z"/>
+    <circle r="69.9" fill="url(#lacq)" stroke="#c58422" stroke-width="3"/>
+    <circle r="57" fill="none" stroke="#f6c445" stroke-width="2.4" stroke-dasharray="2 7"/>
+    <g transform="scale(1.52)" stroke="#f6c445"><path stroke-linecap="square" stroke-linejoin="miter" stroke-width="8.5" d="M-3 -21C-3 -2 -8 13 -21 21M-20 -7H11V13C11 19 14 20 21 19V10"/></g>
+    <path stroke="none" fill="#fffbe8" opacity="0.16" d="M-79.1 -18.4A80.96 80.96 0 0 1 9.2 -80L1.8 -64.4A64.39999999999999 64.39999999999999 0 0 0 -62.6 -14.7Z"/></g>
+</svg>

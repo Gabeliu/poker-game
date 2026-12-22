@@ -14,7 +14,9 @@ import {
   transferOwnership,
   updateSettings,
 } from "@/server/services/roomService";
-import type { RoomState } from "@/lib/types";
+import type { Player, RoomState } from "@/lib/types";
+import type { Entitlement } from "@/lib/entitlements";
+import type { VipKind } from "@/lib/vip";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import {
   removeSeatClaim,
@@ -29,9 +31,12 @@ import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurn
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
 import { onThrown } from "./regularsTalk";
 import { assertOpenTable, assertRegularFree, createBackRoom } from "@/server/services/backRoom";
+import type { TicketError } from "@/lib/backRoomTicket";
+import { TicketRefused, handInTicket, printTicket } from "@/server/services/backRoomSaves";
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
+import { unlocksFor } from "@/server/entitlements";
 import { addBot, pickRegular, removeBot } from "@/server/ai/botService";
 import { startBotDriver } from "./botDriver";
 
@@ -42,6 +47,13 @@ function errorMessage(err: unknown): string {
   if (err instanceof RoomServiceError || err instanceof HandEngineError) return err.message;
   if (err instanceof Error) return err.message;
   return "Something went wrong.";
+}
+
+function ticketError(err: unknown): TicketError {
+  if (err instanceof TicketRefused) return err.code;
+  // Kept somewhere that's down (Upstash): theirs stays on their device.
+  console.warn("[coat check]", err instanceof Error ? err.message : err);
+  return "down";
 }
 
 export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
@@ -65,15 +77,17 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     next();
   });
 
-  socket.on("room:create", (payload, ack) => {
+  socket.on("room:create", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
+      const unlocks = await unlocksFor({ vip });
+      if (!socket.connected) return; // gone while we looked that up
       const solo = payload.run !== undefined;
       const { room, playerId, playerToken } = solo
-        ? createBackRoom(payload.displayName, payload.run, payload.character)
+        ? createBackRoom(payload.displayName, payload.run, payload.character, unlocks)
         : createRoom(payload.displayName, payload.settings ?? {});
       const created = room.players.find((p) => p.id === playerId);
-      if (created && vip) created.vip = vip;
+      if (created) markSpecial(created, vip, unlocks);
       if (!solo) applyJoinCharacter(room, playerId, payload.character);
       detachFromRoom(io, socket, "left the table");
       socket.join(room.id);
@@ -91,16 +105,18 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
-  socket.on("room:join", (payload, ack) => {
+  socket.on("room:join", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
+      const unlocks = await unlocksFor({ vip });
+      if (!socket.connected) return; // gone while we looked that up
       const { room, playerId, playerToken, reconnected } = joinRoom(
         payload.roomId,
         payload.displayName,
         payload.playerToken
       );
       const joined = room.players.find((p) => p.id === playerId);
-      if (joined && vip) joined.vip = vip;
+      if (joined) markSpecial(joined, vip, unlocks);
       // (Back in a Back Room game, they stay who they were in it.)
       if (!room.run) applyJoinCharacter(room, playerId, payload.character);
       // One connection is only ever at one table. Without this, a player who
@@ -137,12 +153,29 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     }
   });
 
-  socket.on("vip:check", (payload, ack) => {
+  socket.on("vip:check", async (payload, ack) => {
     try {
-      grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      ack({ ok: true });
+      const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
+      ack({ ok: true, unlocks: await unlocksFor({ vip }) });
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  socket.on("backRoom:keep", async (payload, ack) => {
+    try {
+      ack({ ok: true, ticket: await printTicket(payload?.progress, clientIp(socket.handshake.headers, socket.handshake.address)) });
+    } catch (err) {
+      ack({ ok: false, error: ticketError(err) });
+    }
+  });
+
+  socket.on("backRoom:ticket", async (payload, ack) => {
+    try {
+      const from = clientIp(socket.handshake.headers, socket.handshake.address);
+      ack({ ok: true, ...(await handInTicket(payload?.ticket, payload?.progress, from, payload?.mine === true)) });
+    } catch (err) {
+      ack({ ok: false, error: ticketError(err) });
     }
   });
 
@@ -153,6 +186,9 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       if (roomStore.getSocketLocation(socket.id)?.roomId === room.id) {
         throw new RoomServiceError("You're already at this table.");
       }
+      // The host says yes to a name; G-Money's and Cindy's (and what comes
+      // with them) take the passcode here too, like at the door.
+      grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
       dropClaimForSocket(io, socket); // one request at a time per connection
       const claim = requestSeatClaim(room, payload.displayName);
       roomStore.linkClaim(claim.id, socket.id, room.id);
@@ -610,12 +646,19 @@ const lastCharacterChange = new Map<string, number>();
  * cosmetic, so anything unusable (unknown, unfinished, or just taken by
  * someone else) is ignored rather than failing the join: the seat keeps
  * whatever it had, and the table asks a player with none to pick. */
+/** What came of checking who this is: their special look, and what they've
+ * unlocked. Coming back by their seat's token never takes either away. */
+function markSpecial(player: Player, vip: VipKind | null, unlocks: Entitlement[]): void {
+  if (vip) player.vip = vip;
+  if (unlocks.length) player.unlocks = [...new Set([...(player.unlocks ?? []), ...unlocks])];
+}
+
 function applyJoinCharacter(room: RoomState, playerId: string, character: unknown): void {
   if (character === undefined) return;
   try {
     pickRegular(room, playerId, character);
   } catch {
-    // An unknown or unfinished character: join without one.
+    // Unknown, unfinished or not unlocked: join without one.
   }
 }
 

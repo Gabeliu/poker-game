@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Server } from "socket.io";
 import { BANTER_KINDS, banterCount, banterText, type Banter } from "@/lib/banter";
-import { CHARACTER_IDS, type CharacterId } from "@/lib/characters";
+import { REGULAR_IDS, type CharacterId } from "@/lib/characters";
 import type { TableThrow, ThrowItem } from "@/lib/club";
 import type { RoomState } from "@/lib/types";
 import { createRoom, updateSettings } from "@/server/services/roomService";
@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe("what the Regulars say", () => {
   it("has a line for every Regular and every occasion, in both languages, short enough for a bubble", () => {
-    for (const character of CHARACTER_IDS) for (const kind of BANTER_KINDS) {
+    for (const character of REGULAR_IDS) for (const kind of BANTER_KINDS) {
       expect(banterCount(character, kind), `${character} ${kind}`).toBeGreaterThanOrEqual(2);
       for (let n = 0; n < banterCount(character, kind); n++) {
         const en = banterText({ character, kind, n }, "en");

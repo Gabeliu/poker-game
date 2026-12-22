@@ -1,5 +1,5 @@
 import type { AiMood } from "./banter";
-import type { CharacterId } from "./characters";
+import type { RegularId } from "./characters";
 import type { RoomSettings } from "./types";
 
 /**
@@ -42,7 +42,7 @@ export const BOT_STYLE_IDS = [
 ] as const;
 export type BotStyleId = (typeof BOT_STYLE_IDS)[number];
 
-export const BOT_STYLE: Record<CharacterId, BotStyleId> = {
+export const BOT_STYLE: Record<RegularId, BotStyleId> = {
   ace: "showman",
   shark: "patient",
   jinx: "unpredictable",

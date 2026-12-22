@@ -1,4 +1,4 @@
-import type { CharacterId } from "./characters";
+import type { RegularId } from "./characters";
 import type { Lang } from "./i18n";
 
 /**
@@ -49,7 +49,7 @@ export interface Banter {
   id: string;
   /** The AI player speaking. */
   from: string;
-  character: CharacterId;
+  character: RegularId;
   kind: BanterKind;
   /** Which of its lines for this. */
   n: number;
@@ -59,7 +59,7 @@ export interface Banter {
 type Line = readonly [en: string, zh: string];
 type Lines = Record<BanterKind, readonly Line[]>;
 
-const LINES: Record<CharacterId, Lines> = {
+const LINES: Record<RegularId, Lines> = {
   ace: {
     sit: [["Ladies and gentlemen: me.", "女士们先生们，我来了。"], ["Is that light on me? Good.", "聚光灯打在我身上？很好。"]],
     win: [["Hold your applause. No, don't.", "掌声先留着。算了，别留。"], ["And that's the show, folks!", "今晚的压轴，献给各位！"]],
@@ -191,7 +191,7 @@ const LINES: Record<CharacterId, Lines> = {
 };
 
 /** How many lines a Regular has for something. */
-export function banterCount(character: CharacterId, kind: BanterKind): number {
+export function banterCount(character: RegularId, kind: BanterKind): number {
   return LINES[character][kind].length;
 }
 

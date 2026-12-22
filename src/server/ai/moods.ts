@@ -1,6 +1,6 @@
 import type { RoomState } from "@/lib/types";
 import type { AiMood } from "@/lib/banter";
-import type { CharacterId } from "@/lib/characters";
+import { regularOf, type RegularId } from "@/lib/characters";
 import type { ThrowItem } from "@/lib/club";
 import type { Personality } from "./personalities";
 
@@ -21,7 +21,7 @@ interface Temper {
   thirst: number;
 }
 
-const TEMPER: Record<CharacterId, Temper> = {
+const TEMPER: Record<RegularId, Temper> = {
   ace: { fuse: 0.55, thirst: 0.6 },
   shark: { fuse: 0.3, thirst: 0.35 },
   jinx: { fuse: 0.6, thirst: 0.9 },
@@ -84,7 +84,7 @@ function moodFor(room: RoomState, botId: string): Mood {
 
 function temperOf(room: RoomState, botId: string): Temper | null {
   const bot = room.players.find((p) => p.id === botId);
-  return bot?.bot ? TEMPER[bot.character ?? "ace"] : null;
+  return bot?.bot ? TEMPER[regularOf(bot)] : null;
 }
 
 /** Shows the mood on the seat, for everyone. True if it changed. */

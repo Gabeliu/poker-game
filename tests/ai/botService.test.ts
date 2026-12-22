@@ -4,7 +4,7 @@ import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInServic
 import { requestSeatClaim } from "@/server/services/seatClaimService";
 import { logFinishedHand, readPlayLog, resetPlayLogForTests } from "@/server/services/playLog";
 import { BOT_DEPARTURE_MS, BOT_REBUY_MS, addBot, nextBotDeparture, pickRegular, removeBot, tidyBots } from "@/server/ai/botService";
-import { CHARACTERS, characterById } from "@/lib/characters";
+import { REGULARS, characterById } from "@/lib/characters";
 import { getStartHandError } from "@/server/engine/seats";
 import { startHand, submitAction } from "@/server/engine/handEngine";
 import { Deck } from "@/server/engine/deck";
@@ -298,7 +298,7 @@ describe("people come first for the Regulars", () => {
   it("with no other Regular free, the person and the AI player swap", () => {
     const { room, hostId } = tableWithHost();
     pickRegular(room, hostId, "ace");
-    for (const c of CHARACTERS.filter((c) => c.ready && c.id !== "ace")) addBot(room, { difficulty: "easy", character: c.id });
+    for (const c of REGULARS.filter((c) => c.ready && c.id !== "ace")) addBot(room, { difficulty: "easy", character: c.id });
     const riot = room.players.find((p) => p.character === "riot")!;
     pickRegular(room, hostId, "riot");
     expect(room.players.find((p) => p.id === hostId)!.character).toBe("riot");

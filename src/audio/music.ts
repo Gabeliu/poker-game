@@ -34,7 +34,10 @@ export const MUSIC_LIBRARY: MusicTrack[] = [
 /** Each Regular's instrument, played under their moves (and when picked on
  * the select screen). Rendered from CC0 recordings of real instruments —
  * see AUDIO_LICENSES.md. */
-export const STINGERS: Partial<Record<CharacterId, Record<AbilityKind | "select", string>>> = {
+export const STINGERS: Record<CharacterId, Record<AbilityKind | "select", string> & {
+  /** Premium characters only: under their entrance (club/premiumEntrances.ts). */
+  entrance?: string;
+}> = {
   ace: {
     skill: "/audio/stingers/ace-skill.mp3",
     ultimate: "/audio/stingers/ace-ultimate.mp3",
@@ -83,6 +86,13 @@ export const STINGERS: Partial<Record<CharacterId, Record<AbilityKind | "select"
     win: "/audio/stingers/gremlin-win.mp3",
     select: "/audio/stingers/gremlin-select.mp3",
   },
+  tycoon: {
+    skill: "/audio/stingers/tycoon-skill.mp3",
+    ultimate: "/audio/stingers/tycoon-ultimate.mp3",
+    win: "/audio/stingers/tycoon-win.mp3",
+    select: "/audio/stingers/tycoon-select.mp3",
+    entrance: "/audio/stingers/tycoon-entrance.mp3",
+  },
 };
 
 export const CONFIRM_STINGER = "/audio/stingers/confirm.mp3";
@@ -93,5 +103,5 @@ export const AUDIO_CREDITS: { text: string; href?: string }[] = [
     text: `“${t.title}” by ${t.artist} – released under CC-BY 4.0. www.scottbuckley.com.au`,
     href: "https://www.scottbuckley.com.au",
   })),
-  { text: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's and Gremlin's instruments are synthesised for the game." },
+  { text: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments are synthesised for the game." },
 ];

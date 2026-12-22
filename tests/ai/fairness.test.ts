@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ActionRequest, ClientRoomView, RoomState } from "@/lib/types";
-import { CHARACTER_IDS, type CharacterId } from "@/lib/characters";
+import { REGULAR_IDS, type CharacterId } from "@/lib/characters";
 import { buildClientView } from "@/server/services/roomService";
 import { observeTable, tableNotes } from "@/server/ai/observer";
 import { getLegalActions, type LegalActionInfo } from "@/server/engine/betting";
@@ -24,7 +24,7 @@ vi.mock("@/server/engine/seats", async (importOriginal) => {
   };
 });
 
-const seven = CHARACTER_IDS.slice(0, 7);
+const seven = REGULAR_IDS.slice(0, 7);
 /** The smallest raise allowed, or all of a stack too short for it. */
 const smallestRaise = (info: LegalActionInfo) => Math.min(info.minRaiseToAmount!, info.maxRaiseToAmount!);
 
@@ -128,10 +128,10 @@ describe("the Regulars are looks, not powers", () => {
 
   it("the same cards and moves end the same, whoever plays which Regular", () => {
     for (let seed = 1; seed <= 12; seed++) {
-      const cast = CHARACTER_IDS.slice(0, 5);
+      const cast = REGULAR_IDS.slice(0, 5);
       const asDealt = play(cast, seed);
       expect(play([...cast].reverse(), seed)).toEqual(asDealt);
-      expect(play(CHARACTER_IDS.slice(-5), seed)).toEqual(asDealt);
+      expect(play(REGULAR_IDS.slice(-5), seed)).toEqual(asDealt);
     }
   });
 });

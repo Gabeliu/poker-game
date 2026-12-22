@@ -7,7 +7,7 @@ import type { ChatMessage, ClientRoomView } from "@/lib/types";
 import type { VipKind } from "@/lib/vip";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { banterText } from "@/lib/banter";
-import { characterById } from "@/lib/characters";
+import { characterById, type PremiumId } from "@/lib/characters";
 import { useBanterStore } from "@/hooks/useBanterStore";
 import { useTellStore } from "@/hooks/useBackRoom";
 import type { Tell } from "@/lib/backRoom";
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import type { SoundEventName } from "@/audio/types";
 import { BillArt, BlossomArt, CoinArt, ThrowItemArt } from "./ClubArt";
 import { FAIRY_MS, FairyEntrance } from "./Fairy";
+import { PREMIUM_ENTRANCES } from "./premiumEntrances";
 import { seeded } from "./seeded";
 
 /**
@@ -513,7 +514,10 @@ function ChatPop({ kind = "chat", playerId, text, stage, me, left, vip, color, o
 
 // ---------------------------------------------------------------- G-Money and Cindy
 
-interface Entrance { key: string; playerId: string; kind: VipKind }
+/** Someone who comes in with a show: one of the two special names, or anyone
+ * playing a premium character (whose own entrance it then is). */
+interface Guest { id: string; name: string; vip: VipKind | null; premium: PremiumId | null }
+interface Entrance { key: string; guest: Guest }
 interface Shower { key: string; kind: VipKind; at: Box }
 
 /** How long each is on screen, and what's heard: as they come in, and on
@@ -521,8 +525,12 @@ interface Shower { key: string; kind: VipKind; at: Box }
 const ENTRANCE_MS: Record<VipKind, number> = { gmoney: 3200, cindy: FAIRY_MS };
 const WIN_SOUND: Record<VipKind, SoundEventName> = { gmoney: "vip-cash", cindy: "fairy-petals" };
 
-function announce(kind: VipKind) {
-  if (kind === "cindy") {
+function announce({ vip, premium }: Guest) {
+  if (premium) {
+    audioManager.playEntrance(premium);
+    return;
+  }
+  if (vip === "cindy") {
     audioManager.play("fairy-descend");
     return;
   }
@@ -530,34 +538,44 @@ function announce(kind: VipKind) {
   audioManager.play("vip-cash", { delaySeconds: 0.55, gain: 0.8 });
 }
 
-/** An entrance, once as they arrive (a gold banner and a fanfare, or a fairy
- * on a cloud), and a shower of coins or blossoms on every pot they win. */
+/** An entrance, once as they arrive (a gold banner and a fanfare, a fairy on
+ * a cloud, or a premium character's own), and a shower of coins or blossoms
+ * on every pot G-Money or Cindy wins. */
 function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) {
   const t = useT();
   const vips = room.players.flatMap((p) => (p.vip ? [{ id: p.id, vip: p.vip }] : []));
-  const vipKey = vips.map((p) => p.id).sort().join();
+  const guests = room.players.flatMap((p): Guest[] => {
+    const premium = characterById(p.character)?.premium?.id ?? null;
+    return p.vip || premium ? [{ id: p.id, name: p.displayName, vip: p.vip ?? null, premium }] : [];
+  });
+  // Walking in counts, and so does first sitting down as a premium character.
+  const guestKey = guests.map((g) => `${g.id}:${g.premium ?? ""}`).sort().join();
   const seen = useRef<Set<string> | null>(null);
   const [entrance, setEntrance] = useState<Entrance | null>(null);
 
   useEffect(() => {
-    const ids = new Set(vips.map((p) => p.id));
-    const first = seen.current === null;
-    const arrived = first
+    const before = seen.current;
+    const here = new Set(guests.map((g) => g.id));
+    const marks = (g: Guest) => (g.premium ? [g.id, `${g.id}:${g.premium}`] : [g.id]);
+    const arrived = before === null
       // Opening the table: only your own arrival is announced, once a visit.
-      ? vips.filter((p) => p.id === room.you.playerId && claimOnce(`felt:vip-in:${room.id}:${p.id}`))
-      : vips.filter((p) => !seen.current!.has(p.id));
-    seen.current = ids;
+      ? guests.filter((g) => g.id === room.you.playerId && claimOnce(`felt:vip-in:${room.id}:${g.id}`))
+      : guests.filter((g) => marks(g).some((m) => !before.has(m)));
+    // Remembered for as long as they stay, so changing character and back
+    // doesn't bring the doors down again.
+    seen.current = new Set([...[...(before ?? [])].filter((m) => here.has(m.split(":")[0])), ...guests.flatMap(marks)]);
     if (!arrived.length) return;
-    const { id, vip: kind } = arrived[0];
-    const key = `${id}:${Date.now()}`;
+    const guest = arrived[0];
+    const key = `${guest.id}:${Date.now()}`;
     // A moment that starts when they arrive.
-    setEntrance({ key, playerId: id, kind });
-    announce(kind);
-    const t = setTimeout(() => setEntrance((e) => (e?.key === key ? null : e)), ENTRANCE_MS[kind]);
-    return () => clearTimeout(t);
+    setEntrance({ key, guest });
+    announce(guest);
+    const ms = guest.premium ? PREMIUM_ENTRANCES[guest.premium].ms : ENTRANCE_MS[guest.vip!];
+    // Not cancelled when someone else comes or goes: this one still has to end.
+    setTimeout(() => setEntrance((e) => (e?.key === key ? null : e)), ms);
     // Only arrivals matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vipKey]);
+  }, [guestKey]);
 
   // A pot won: coins or blossoms burst out of their picture.
   const [showers, setShowers] = useState<Shower[]>([]);
@@ -584,13 +602,19 @@ function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winKey]);
 
-  // Cards on the table, unless it's her own arrival and she isn't playing yet.
-  const mine = entrance?.playerId === room.you.playerId && !room.you.holeCards?.length;
+  // Cards on the table, unless it's their own arrival and they aren't playing yet.
+  const mine = entrance?.guest.id === room.you.playerId && !room.you.holeCards?.length;
   const busy = hand.phase !== "waiting" && !mine;
+
+  const { vip, premium, name, id } = entrance?.guest ?? {};
+  const Premium = premium && PREMIUM_ENTRANCES[premium].Entrance;
 
   return (
     <>
-      {entrance?.kind === "gmoney" && (
+      {entrance && Premium && (
+        <Premium key={entrance.key} seed={entrance.key} line={vip ? t.vip[vip].hail : t.motion.arrives(name!)} vip={vip ?? undefined} busy={busy} />
+      )}
+      {entrance && !premium && vip === "gmoney" && (
         <div key={entrance.key} className="vip-entrance" data-vip="gmoney" data-testid="vip-entrance">
           <div className="vip-ribbon">
             <b>{t.vip.gmoney.hail}</b>
@@ -598,8 +622,8 @@ function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
           <VipCoins seed={entrance.key} />
         </div>
       )}
-      {entrance?.kind === "cindy" && (
-        <FairyEntrance key={entrance.key} seed={entrance.key} character={room.players.find((p) => p.id === entrance.playerId)?.character} busy={busy} />
+      {entrance && !premium && vip === "cindy" && (
+        <FairyEntrance key={entrance.key} seed={entrance.key} character={room.players.find((p) => p.id === id)?.character} busy={busy} />
       )}
       {showers.map((r) => (
         <Burst key={r.key} id={r.key} item={VIP_THROWS[r.kind]} at={r.at} delay={0} />

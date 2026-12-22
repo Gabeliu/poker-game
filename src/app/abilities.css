@@ -699,6 +699,8 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .letters-plain.letters-monarch { font-family: var(--font-monarch), Georgia, serif; font-style: normal; font-weight: 900; letter-spacing: .03em; --fh: 36cqh; --fmax: 19px; --k: .8; }
 .letters-plain.letters-gremlin { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; --lh: 1.3; --fh: 30cqh; --fmax: 16px; --k: .87; }
 .letters-plain.letters-ghost { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; --fh: 40cqh; --fmax: 21px; --k: .53; }
+/* Chinese characters fill their whole square, whatever the face. */
+.letters-plain:lang(zh) { --k: 1.03; }
 
 /* ---------------- Effects ---------------- */
 

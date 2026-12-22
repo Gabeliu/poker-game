@@ -2,6 +2,7 @@ import type { RoomState } from "@/lib/types";
 import { BOT_DIFFICULTIES, type BotDifficulty } from "@/lib/bots";
 import { summarizeHandResult } from "@/lib/handResultSummary";
 import type { Connection } from "@/server/connection";
+import { upstash, type Command, type Pipeline } from "@/server/upstash";
 
 /**
  * Who has played: a record for the owner's page (/owner), never shown in
@@ -11,9 +12,8 @@ import type { Connection } from "@/server/connection";
  * see connection.ts) is kept for the last few places, and dropped 30 days
  * after they last play.
  *
- * Kept in Upstash Redis when UPSTASH_REDIS_REST_URL and
- * UPSTASH_REDIS_REST_TOKEN are set (a free host wipes its own disk and
- * memory whenever it sleeps), otherwise in memory until the server stops.
+ * Kept in Upstash Redis when the server has one (server/upstash.ts),
+ * otherwise in memory until the server stops.
  * Every write is fire-and-forget: the log can be slow or down and the game
  * never waits on it or notices.
  */
@@ -217,7 +217,6 @@ class MemoryStore implements Store {
 
 // ---------------------------------------------------------------- upstash
 
-type Command = (string | number)[];
 const P = "felt:player:";
 /** A sorted set per player: each place as JSON, scored by when it was last used. */
 const PLACES = "felt:places:";
@@ -226,24 +225,9 @@ const ACTIVITY = "felt:activity";
 /** One hash of counters for AI players, apart from everyone's records. */
 const AI = "felt:ai";
 
-/** Upstash's REST API: one HTTP request per batch of Redis commands. */
 class UpstashStore implements Store {
   readonly kind = "upstash" as const;
-  constructor(private url: string, private token: string) {}
-
-  private async pipeline(commands: Command[]): Promise<unknown[]> {
-    const res = await fetch(`${this.url}/pipeline`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
-      body: JSON.stringify(commands),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) throw new Error(`Upstash answered ${res.status}`);
-    const out = (await res.json()) as { result?: unknown; error?: string }[];
-    const failed = out.find((r) => r.error);
-    if (failed) throw new Error(`Upstash: ${failed.error}`);
-    return out.map((r) => r.result);
-  }
+  constructor(private pipeline: Pipeline) {}
 
   private touch(name: string, at: number): Command[] {
     const key = P + playerKey(name);
@@ -365,9 +349,8 @@ function readPlaces(flat: string[]): Place[] {
 // ---------------------------------------------------------------- the log
 
 function makeStore(): Store {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  return url && token ? new UpstashStore(url, token) : new MemoryStore();
+  const pipeline = upstash();
+  return pipeline ? new UpstashStore(pipeline) : new MemoryStore();
 }
 
 let store: Store | null = null;

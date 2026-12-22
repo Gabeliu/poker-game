@@ -30,7 +30,7 @@ describe("a Regular's instrument lasts as long as their move is on screen", () =
   const stingers = Object.entries(STINGERS);
 
   it("covers every Regular", () => {
-    expect(stingers.length).toBe(8);
+    expect(stingers.length).toBe(9);
   });
 
   for (const [id, set] of stingers) {
