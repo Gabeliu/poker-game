@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RoomServiceError, buildClientView, createRoom, joinRoom, removePlayer, takeSeat, transferOwnership } from "@/server/services/roomService";
+import { RoomServiceError, buildClientView, createRoom, joinRoom, removePlayer, takeSeat, takenCharacters, transferOwnership, updateSettings } from "@/server/services/roomService";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import { requestSeatClaim } from "@/server/services/seatClaimService";
 import { logFinishedHand, readPlayLog, resetPlayLogForTests } from "@/server/services/playLog";
-import { BOT_DEPARTURE_MS, addBot, nextBotDeparture, removeBot, tidyBots } from "@/server/ai/botService";
+import { BOT_DEPARTURE_MS, BOT_REBUY_MS, addBot, nextBotDeparture, pickRegular, removeBot, tidyBots } from "@/server/ai/botService";
+import { CHARACTERS, characterById } from "@/lib/characters";
 import { getStartHandError } from "@/server/engine/seats";
 import { startHand, submitAction } from "@/server/engine/handEngine";
 import { Deck } from "@/server/engine/deck";
@@ -230,6 +231,186 @@ describe("AI players and the rest of the table", () => {
   });
 });
 
+describe("people come first for the Regulars", () => {
+  const holders = (room: RoomState, c: string) => room.players.filter((p) => p.character === c || p.pendingCharacter === c);
+
+  it("between hands, the AI player moves to a free Regular, and its name goes with it", () => {
+    const { room, hostId } = tableWithHost();
+    const bot = addBot(room, { difficulty: "medium", character: "riot" });
+    pickRegular(room, hostId, "riot");
+    const host = room.players.find((p) => p.id === hostId)!;
+    expect(host.character).toBe("riot");
+    expect(bot.character).not.toBe("riot");
+    expect(characterById(bot.character!)?.ready).toBe(true);
+    expect(holders(room, bot.character!)).toEqual([bot]);
+    expect(bot.displayName).toBe(characterById(bot.character!)!.name);
+    const line = `Riot is now ${bot.displayName}, so Host can be Riot`;
+    expect(room.chatMessages.at(-1)?.text).toBe(line);
+    expect(translateMessage(line, "zh")).toBe(`Riot 换成了 ${bot.displayName}，把 Riot 让给了 Host`);
+  });
+
+  it("an AI player in the hand being played keeps its look until the next deal, when both change", () => {
+    const { room, hostId } = tableWithHost();
+    const bot = addBot(room, { difficulty: "medium", character: "riot" });
+    addBot(room, { difficulty: "easy", character: "ghost" });
+    const deck = new Deck();
+    startHand(room, deck);
+    pickRegular(room, hostId, "riot");
+    const host = room.players.find((p) => p.id === hostId)!;
+    // Nothing changes on screen mid-hand.
+    expect(bot.character).toBe("riot");
+    expect(bot.displayName).toBe("Riot");
+    expect(host.character).not.toBe("riot");
+    expect(host.pendingCharacter).toBe("riot");
+    const next = bot.pendingCharacter!;
+    expect(next && next !== "riot" && next !== "ghost").toBeTruthy();
+    const line = "Riot will change Regulars after this hand, so Host can be Riot";
+    expect(room.chatMessages.at(-1)?.text).toBe(line);
+    expect(translateMessage(line, "zh")).toBe("Riot 打完这手就换个常客，把 Riot 让给 Host");
+    // Others see neither pick early.
+    const seen = buildClientView(room, bot.id).players;
+    expect(seen.find((p) => p.id === hostId)?.pendingCharacter).toBeUndefined();
+    // Another person can't have what the AI player is moving to.
+    const { playerId: bea } = joinRoom(room.id, "Bea");
+    pickRegular(room, bea, next);
+    expect(room.players.find((p) => p.id === bea)!.character).toBe(next);
+    expect(bot.pendingCharacter).not.toBe(next);
+    foldAround(room, deck);
+    startHand(room, new Deck());
+    tidyBots(room);
+    expect(host.character).toBe("riot");
+    expect(bot.character).not.toBe("riot");
+    expect(bot.displayName).toBe(characterById(bot.character!)!.name);
+    expect(room.chatMessages.at(-1)?.text).toBe(`Riot is now ${bot.displayName}`);
+    expect(translateMessage(`Riot is now ${bot.displayName}`, "zh")).toBe(`Riot 换成了 ${bot.displayName}`);
+    // Every Regular at the table is one player's.
+    const looks = room.players.map((p) => p.character).filter(Boolean);
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
+  it("a person's Regular stays theirs", () => {
+    const { room, hostId } = tableWithHost();
+    const { playerId: bea } = joinRoom(room.id, "Bea");
+    pickRegular(room, bea, "riot");
+    expect(() => pickRegular(room, hostId, "riot")).toThrow(RoomServiceError);
+  });
+
+  it("with no other Regular free, the person and the AI player swap", () => {
+    const { room, hostId } = tableWithHost();
+    pickRegular(room, hostId, "ace");
+    for (const c of CHARACTERS.filter((c) => c.ready && c.id !== "ace")) addBot(room, { difficulty: "easy", character: c.id });
+    const riot = room.players.find((p) => p.character === "riot")!;
+    pickRegular(room, hostId, "riot");
+    expect(room.players.find((p) => p.id === hostId)!.character).toBe("riot");
+    expect(riot.character).toBe("ace");
+    expect(riot.displayName).toBe("Ace");
+  });
+
+  it("a joining person can pick one an AI player has: the picker doesn't count AI players'", () => {
+    const { room, hostId } = tableWithHost();
+    pickRegular(room, hostId, "ace");
+    addBot(room, { difficulty: "easy", character: "shark" });
+    expect(takenCharacters(room)).toEqual(["ace"]);
+    const { playerId: bea } = joinRoom(room.id, "Bea");
+    pickRegular(room, bea, "shark");
+    expect(room.players.find((p) => p.id === bea)!.character).toBe("shark");
+    expect(holders(room, "shark")).toHaveLength(1);
+  });
+});
+
+describe("the host's automatic rebuy", () => {
+  it("is off unless the host turns it on, and only takes a yes or no", () => {
+    const { room } = tableWithHost();
+    expect(room.settings.botRebuy).toBe(false);
+    updateSettings(room, { botRebuy: "yes" as unknown as boolean });
+    expect(room.settings.botRebuy).toBe(true);
+    updateSettings(room, { botRebuy: false });
+    expect(room.settings.botRebuy).toBe(false);
+  });
+
+  it("buys a busted AI player back in a moment after the hand, through the ledger, instead of it leaving", () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    const bot = addBot(room, { difficulty: "hard" });
+    room.hand.phase = "hand-complete";
+    bot.chips = 0;
+    tidyBots(room, 1000);
+    // Its empty stack is on screen for a moment first.
+    expect(bot.chips).toBe(0);
+    expect(nextBotDeparture(room)).toBe(1000 + BOT_REBUY_MS);
+    tidyBots(room, 1000 + BOT_REBUY_MS);
+    expect(room.players.some((p) => p.id === bot.id)).toBe(true);
+    expect(bot.chips).toBe(5000);
+    expect(bot.sittingOut).toBe(false);
+    expect(room.ledger.at(-1)).toMatchObject({ playerId: bot.id, type: "additional-buy-in", amount: 5000, balanceAfter: 5000, note: "AI player rebuy" });
+    const line = `${bot.displayName} is out of chips and bought back in for 5,000 chips`;
+    expect(room.chatMessages.at(-1)?.text).toBe(line);
+    expect(translateMessage(line, "zh")).toBe(`${bot.displayName} 输光了筹码，重新买入了 5,000 筹码`);
+    expect(translateMessage("AI player rebuy", "zh")).toBe("AI 玩家重新买入");
+    // Once, not every broadcast.
+    tidyBots(room, 1000 + BOT_REBUY_MS + 10);
+    expect(bot.chips).toBe(5000);
+    expect(nextBotDeparture(room)).toBeNull();
+    // And it's dealt in.
+    expect(getStartHandError(room.players)).toBeNull();
+    startHand(room, new Deck());
+    expect(bot.handStatus).toBe("active");
+  });
+
+  it("keeps to the buy-in limits", () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    updateSettings(room, { minBuyIn: 1000, maxBuyIn: 3000 });
+    const bot = addBot(room, { difficulty: "easy" });
+    expect(bot.chips).toBe(3000);
+    room.hand.phase = "hand-complete";
+    bot.chips = 0;
+    tidyBots(room, 0);
+    tidyBots(room, BOT_REBUY_MS);
+    expect(bot.chips).toBe(3000);
+  });
+
+  it("doesn't keep one the host asked to go", () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    const bot = addBot(room, { difficulty: "easy" });
+    room.hand.phase = "hand-complete";
+    bot.chips = 0;
+    bot.bot!.leaving = true;
+    tidyBots(room, 0);
+    tidyBots(room, BOT_DEPARTURE_MS);
+    expect(room.players.some((p) => p.id === bot.id)).toBe(false);
+  });
+
+  it("with a hand dealt before it bought back in, adds the chips from the next deal, never mid-hand", () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    const broke = addBot(room, { difficulty: "easy" });
+    addBot(room, { difficulty: "easy" });
+    room.hand.phase = "hand-complete";
+    broke.chips = 0;
+    tidyBots(room, Date.now());
+    const deck = new Deck();
+    startHand(room, deck);
+    expect(broke.handStatus).not.toBe("active");
+    tidyBots(room, Date.now());
+    expect(broke.chips).toBe(0);
+    expect(broke.pendingChipTopUp).toBe(5000);
+    expect(room.ledger.at(-1)).toMatchObject({ playerId: broke.id, amount: 5000, balanceAfter: 5000 });
+    foldAround(room, deck);
+    startHand(room, new Deck());
+    expect(broke.chips + broke.totalCommittedThisHand).toBe(5000);
+    expect(broke.handStatus).toBe("active");
+  });
+
+  it("turned off again, a busted AI player leaves as before", () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    const bot = addBot(room, { difficulty: "easy" });
+    updateSettings(room, { botRebuy: false });
+    room.hand.phase = "hand-complete";
+    bot.chips = 0;
+    tidyBots(room, 0);
+    tidyBots(room, BOT_DEPARTURE_MS);
+    expect(room.players.some((p) => p.id === bot.id)).toBe(false);
+  });
+});
+
 describe("the owner's player log", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
@@ -247,6 +428,38 @@ describe("the owner's player log", () => {
     const log = await readPlayLog();
     expect(log.players.map((p) => p.name)).toContain("Host");
     expect(log.players.map((p) => p.name)).not.toContain(bot.displayName);
+  });
+
+  it("keeps AI players' activity on its own, adding nothing to the people's", async () => {
+    const { room } = tableWithHost({ botRebuy: true });
+    const easy = addBot(room, { difficulty: "easy" });
+    addBot(room, { difficulty: "hard" });
+    const deck = new Deck();
+    startHand(room, deck);
+    foldAround(room, deck);
+    logFinishedHand(room);
+    // A rebuy, and one that runs out and goes.
+    easy.chips = 0;
+    tidyBots(room, 0);
+    tidyBots(room, BOT_REBUY_MS);
+    updateSettings(room, { botRebuy: false });
+    easy.chips = 0;
+    tidyBots(room, BOT_REBUY_MS + BOT_DEPARTURE_MS);
+    await new Promise((r) => setTimeout(r, 0));
+    const log = await readPlayLog({ tables: 1, players: 1 });
+    // The people's side: one player, one hand.
+    expect(log.players).toHaveLength(1);
+    expect(log.players[0]).toMatchObject({ name: "Host", hands: 1 });
+    // The AI side, apart.
+    expect(log.ai.tables).toBe(1);
+    expect(log.ai.hands).toBe(1);
+    expect(log.ai.levels.easy).toMatchObject({ seated: 1, hands: 1, rebuys: 1, busted: 1 });
+    expect(log.ai.levels.hard).toMatchObject({ seated: 1, hands: 1, rebuys: 0, busted: 0 });
+    expect(log.ai.levels.medium.seated).toBe(0);
+    // Every chip the AI players won, the person lost, and the other way round.
+    expect(log.ai.levels.easy.net + log.ai.levels.hard.net + log.ai.peopleNet).toBe(0);
+    expect(log.ai.peopleNet).toBe(log.players[0].net);
+    expect(log.ai.now).toEqual({ tables: 1, players: 1 });
   });
 });
 

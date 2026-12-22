@@ -228,3 +228,41 @@ describe("each Regular plays its own way", () => {
     expect(byVpip.slice(-3)).toEqual(expect.arrayContaining(["riot", "zip"]));
   });
 });
+
+describe("take their time like a person", () => {
+  function decisions(hands: number, seed: number) {
+    const random = seeded(seed);
+    const { room } = makeTable({ bots: everyone((i) => BOT_DIFFICULTIES[i % 3]) });
+    const seen: { action: string; effort: number; thinkMs: number; equity?: number; street: string }[] = [];
+    for (let h = 0; h < hands; h++) {
+      for (const p of room.players) p.chips = Math.max(p.chips, 5000);
+      playHand(room, random, undefined, (_id, view, action, d) =>
+        seen.push({ action: action.action, effort: d.effort, thinkMs: d.thinkMs, equity: d.equity, street: view.hand.phase }), false);
+    }
+    return seen;
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+
+  it("are quick over the obvious and slower over close, costly calls", () => {
+    const seen = decisions(250, 31);
+    const obvious = seen.filter((d) => d.effort === 0);
+    const hard = seen.filter((d) => d.effort >= 0.55);
+    expect(obvious.length).toBeGreaterThan(200);
+    expect(hard.length).toBeGreaterThan(20);
+    // Junk folded in well under a second, on average.
+    expect(mean(obvious.map((d) => d.thinkMs))).toBeLessThan(800);
+    expect(Math.max(...obvious.map((d) => d.thinkMs))).toBeLessThan(1100);
+    expect(mean(hard.map((d) => d.thinkMs))).toBeGreaterThan(mean(obvious.map((d) => d.thinkMs)) * 2);
+    // Every effort is a share, and every think time is something a person could take.
+    expect(seen.every((d) => d.effort >= 0 && d.effort <= 1 && d.thinkMs > 150 && d.thinkMs < 8000)).toBe(true);
+  });
+
+  it("check in the same time whatever they hold, so the speed gives nothing away", () => {
+    const checks = decisions(300, 32).filter((d) => d.action === "check" && d.street !== "preflop" && d.equity !== undefined);
+    const weak = checks.filter((d) => d.equity! < 0.3).map((d) => d.thinkMs);
+    const strong = checks.filter((d) => d.equity! >= 0.6).map((d) => d.thinkMs);
+    expect(weak.length).toBeGreaterThan(30);
+    expect(strong.length).toBeGreaterThan(10);
+    expect(Math.abs(mean(weak) - mean(strong)) / mean(weak)).toBeLessThan(0.2);
+  });
+});

@@ -111,12 +111,13 @@ function syncAutoDeal(io: AppServer, roomId: string): void {
     }
     try {
       roomStore.clearRevealTimer(roomId);
-      startHand(current, roomStore.replaceDeck(roomId));
+      startHand(current, roomStore.replaceDeck(roomId), { paced: true });
     } catch {
       current.hand.nextHandAt = null;
     }
     void broadcastRoomState(io, roomId);
     scheduleTurnTimer(io, roomId);
+    scheduleHandFlowTimer(io, roomId);
   }, room.hand.nextHandAt - Date.now());
   roomStore.setAutoDealTimer(roomId, timer);
 }

@@ -191,6 +191,10 @@ export interface RoomSettings {
   /** Deal the next hand by itself a few seconds after each one ends, the way
    * online rooms do, instead of waiting for the host's button. */
   autoDeal?: boolean;
+  /** AI players who run out of chips buy back in between hands (for 100 big
+   * blinds, within the buy-in limits) instead of leaving. Off unless the
+   * host turns it on. */
+  botRebuy?: boolean;
 }
 
 // ---------- Hand / betting state machine ----------

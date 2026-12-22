@@ -450,6 +450,8 @@ export const en = {
     allowRunTwice: "Allow run it twice",
     autoDeal: "Deal next hand automatically",
     autoDealHint: "A few seconds after each hand, like an online room",
+    botRebuy: "AI players buy back in",
+    botRebuyHint: (amount: string) => `Out of chips, one buys back in for ${amount} instead of leaving`,
     save: "Save settings",
     hostTag: "(host)",
     makeHost: "Make host",
@@ -711,6 +713,19 @@ export const en = {
     privacy: "Players are counted by the name they type, ignoring capitals and spaces. The country comes from their internet address and the city from their device’s clock, so treat both as a rough guide: a VPN changes the first. Tap an address to look it up on ipinfo.io. Addresses and devices are forgotten 30 days after someone last plays.",
     opened: "opened",
     joined: "joined",
+    ai: {
+      title: "AI players",
+      note: "Counted apart from the people: AI players never add to the players above, their hands or net, Rep or tonight's board.",
+      now: (tables: number, players: number) =>
+        players ? `${players} AI ${players === 1 ? "player" : "players"} at ${tables} ${tables === 1 ? "table" : "tables"} now` : "None at a table now",
+      cols: { level: "Level", seated: "Seated", hands: "Hands", net: "Net", rebuys: "Rebuys", busted: "Ran out" },
+      total: "All",
+      tables: (n: number) => `${n} ${n === 1 ? "table has" : "tables have"} seated AI players`,
+      hands: (n: number) => `${n} ${n === 1 ? "hand" : "hands"} dealt with them`,
+      peopleNet: (net: string) => `People's net in those hands: ${net}`,
+      since: (when: string) => `Counting since ${when}`,
+      none: "No AI players yet. They show up here once a host seats one.",
+    },
   },
 };
 

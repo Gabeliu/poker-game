@@ -18,6 +18,7 @@ import { formatChips } from "@/lib/format";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
 import type { PublicPlayer, RoomSettings } from "@/lib/types";
+import { botBuyInFor } from "@/lib/bots";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { BlindFields } from "./BlindFields";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -198,6 +199,21 @@ export function HostSettingsDialog({
                 onCheckedChange={(v) => setForm({ ...form, autoDeal: v })}
               />
             </div>
+            {/* Only where it matters: a table with AI players (or with it on). */}
+            {(players.some((p) => p.bot) || settings.botRebuy) && (
+              <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+                <Label htmlFor="bot-rebuy" className="flex flex-col items-start gap-0.5 text-sm font-normal">
+                  {t.host.botRebuy}
+                  <span className="text-xs text-[var(--text-secondary)]">{t.host.botRebuyHint(formatChips(botBuyInFor(settings)))}</span>
+                </Label>
+                <Switch
+                  id="bot-rebuy"
+                  data-testid="settings-bot-rebuy"
+                  checked={Boolean(form.botRebuy)}
+                  onCheckedChange={(v) => setForm({ ...form, botRebuy: v })}
+                />
+              </div>
+            )}
             <DialogFooter className="pt-2">
               {saveError && (
                 <p role="alert" className="mb-2 text-xs text-destructive" data-testid="settings-save-error">

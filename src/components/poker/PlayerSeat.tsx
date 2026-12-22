@@ -71,7 +71,9 @@ export function PlayerSeat({
 }: PlayerSeatProps) {
   const t = useT();
   const clockOffset = useRoomStore((s) => s.clockOffset);
-  const dealFrom = { x: (69 - position.xPct) + "cqw", y: `calc(${30 - position.yPct}cqh + 60px)` };
+  // From the deck: where it is comes from the table's CSS (--deck-x/--deck-y,
+  // in % of the table), as phones place it differently.
+  const dealFrom = { x: `calc((var(--deck-x, 69) - ${position.xPct}) * 1cqw)`, y: `calc((var(--deck-y, 30) - ${position.yPct}) * 1cqh + 60px)` };
   const folded = player.handStatus === "folded";
   const allIn = player.handStatus === "all-in";
   const sittingOut = player.sittingOut || player.handStatus === "sitting-out" || !player.hasBoughtIn;

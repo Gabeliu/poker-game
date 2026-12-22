@@ -1,4 +1,5 @@
 import type { RoomState } from "@/lib/types";
+import { BOT_DIFFICULTIES, type BotDifficulty } from "@/lib/bots";
 import { summarizeHandResult } from "@/lib/handResultSummary";
 import type { Connection } from "@/server/connection";
 
@@ -55,14 +56,60 @@ export interface ActivityEntry {
   table: string;
 }
 
+/** What AI players did at one level, Easy, Medium or Hard. */
+export interface AiLevelStats {
+  /** Times one was seated. */
+  seated: number;
+  /** Hands they were dealt into, counting each AI player. */
+  hands: number;
+  /** Their chips won minus chips put in. */
+  net: number;
+  rebuys: number;
+  /** Times one ran out of chips and left. */
+  busted: number;
+}
+
+/**
+ * AI players, kept apart from the people: nothing here adds to the player
+ * list, anyone's hands or net, or the counts above it.
+ */
+export interface AiActivity {
+  /** When this started counting. */
+  since: number;
+  levels: Record<BotDifficulty, AiLevelStats>;
+  /** Tables that seated an AI player. */
+  tables: number;
+  /** Hands dealt at a table with AI players in them. */
+  hands: number;
+  /** The people's net over those hands. */
+  peopleNet: number;
+  /** Right now: tables with AI players, and AI players seated. */
+  now: { tables: number; players: number };
+}
+
 export interface PlayLogView {
   storage: "upstash" | "memory";
   players: PlayerRecord[];
   recent: ActivityEntry[];
   now: PlayingNow[];
+  ai: AiActivity;
 }
 
-type StoredLog = Omit<PlayLogView, "now">;
+type StoredLog = Omit<PlayLogView, "now" | "ai"> & { ai: Omit<AiActivity, "now"> };
+
+/** AI counters as stored: "tables", "hands", "peopleNet", and per level
+ * "easy:seated", "hard:net" and so on. */
+type AiCounts = Record<string, number>;
+
+const AI_FIELDS = ["seated", "hands", "net", "rebuys", "busted"] as const;
+
+function readAi(counts: AiCounts, since: number): Omit<AiActivity, "now"> {
+  const n = (k: string) => Number(counts[k]) || 0;
+  const levels = Object.fromEntries(
+    BOT_DIFFICULTIES.map((d) => [d, Object.fromEntries(AI_FIELDS.map((f) => [f, n(`${d}:${f}`)])) as unknown as AiLevelStats])
+  ) as Record<BotDifficulty, AiLevelStats>;
+  return { since, levels, tables: n("tables"), hands: n("hands"), peopleNet: n("peopleNet") };
+}
 
 interface Visit {
   name: string;
@@ -81,7 +128,9 @@ interface HandLine {
 interface Store {
   readonly kind: PlayLogView["storage"];
   visit(v: Visit, at: number): Promise<void>;
-  hand(lines: HandLine[], at: number): Promise<void>;
+  /** A finished hand: the people's lines, and what it adds to the AI counters. */
+  hand(lines: HandLine[], at: number, ai?: AiCounts): Promise<void>;
+  ai(counts: AiCounts, at: number): Promise<void>;
   arrived(name: string, from: Connection, at: number): Promise<void>;
   played(name: string, seconds: number, at: number): Promise<void>;
   view(now: number): Promise<StoredLog>;
@@ -103,6 +152,8 @@ class MemoryStore implements Store {
   private players = new Map<string, Omit<PlayerRecord, "places">>();
   private places = new Map<string, Place[]>();
   private activity: ActivityEntry[] = [];
+  private aiCounts: AiCounts = {};
+  private aiSince = 0;
 
   private touch(name: string, at: number) {
     const key = playerKey(name);
@@ -130,13 +181,19 @@ class MemoryStore implements Store {
     this.activity.length = Math.min(this.activity.length, MAX_ACTIVITY);
   }
 
-  async hand(lines: HandLine[], at: number) {
+  async hand(lines: HandLine[], at: number, ai?: AiCounts) {
     for (const line of lines) {
       const p = this.touch(line.name, at);
       p.hands++;
       p.net += line.net;
       p.seconds += line.seconds;
     }
+    if (ai) await this.ai(ai, at);
+  }
+
+  async ai(counts: AiCounts, at: number) {
+    this.aiSince ||= at;
+    for (const [k, v] of Object.entries(counts)) this.aiCounts[k] = (this.aiCounts[k] ?? 0) + v;
   }
 
   async arrived(name: string, from: Connection, at: number) {
@@ -154,7 +211,7 @@ class MemoryStore implements Store {
     const players = [...this.players.entries()]
       .sort(([, a], [, b]) => b.lastSeen - a.lastSeen)
       .map(([key, p]) => ({ ...p, places: (this.places.get(key) ?? []).filter((place) => now - place.at < KEEP_PLACES_MS) }));
-    return { storage: this.kind, players, recent: this.activity.slice(0, 100) };
+    return { storage: this.kind, players, recent: this.activity.slice(0, 100), ai: readAi(this.aiCounts, this.aiSince) };
   }
 }
 
@@ -166,6 +223,8 @@ const P = "felt:player:";
 const PLACES = "felt:places:";
 const INDEX = "felt:players";
 const ACTIVITY = "felt:activity";
+/** One hash of counters for AI players, apart from everyone's records. */
+const AI = "felt:ai";
 
 /** Upstash's REST API: one HTTP request per batch of Redis commands. */
 class UpstashStore implements Store {
@@ -209,14 +268,29 @@ class UpstashStore implements Store {
     ]);
   }
 
-  async hand(lines: HandLine[], at: number) {
-    if (!lines.length) return;
-    await this.pipeline(lines.flatMap((line) => {
-      const key = P + playerKey(line.name);
-      return [
-        ...this.touch(line.name, at), ["HINCRBY", key, "hands", 1], ["HINCRBY", key, "net", Math.round(line.net)], ["HINCRBY", key, "seconds", line.seconds],
-      ];
-    }));
+  private aiCommands(counts: AiCounts, at: number): Command[] {
+    const changes = Object.entries(counts).filter(([, v]) => v);
+    if (!changes.length) return [];
+    return [["HSETNX", AI, "since", at], ...changes.map(([k, v]): Command => ["HINCRBY", AI, k, Math.round(v)])];
+  }
+
+  async hand(lines: HandLine[], at: number, ai?: AiCounts) {
+    // One request for the hand, the AI counters included.
+    const commands = [
+      ...lines.flatMap((line): Command[] => {
+        const key = P + playerKey(line.name);
+        return [
+          ...this.touch(line.name, at), ["HINCRBY", key, "hands", 1], ["HINCRBY", key, "net", Math.round(line.net)], ["HINCRBY", key, "seconds", line.seconds],
+        ];
+      }),
+      ...(ai ? this.aiCommands(ai, at) : []),
+    ];
+    if (commands.length) await this.pipeline(commands);
+  }
+
+  async ai(counts: AiCounts, at: number) {
+    const commands = this.aiCommands(counts, at);
+    if (commands.length) await this.pipeline(commands);
   }
 
   async arrived(name: string, from: Connection, at: number) {
@@ -236,10 +310,14 @@ class UpstashStore implements Store {
 
   async view(now: number): Promise<StoredLog> {
     const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
-    const [rawKeys, rawActivity] = await this.pipeline([
+    const [rawKeys, rawActivity, rawAi] = await this.pipeline([
       ["ZREVRANGE", INDEX, 0, 499],
       ["LRANGE", ACTIVITY, 0, 99],
+      ["HGETALL", AI],
     ]);
+    const aiFlat = list(rawAi);
+    const aiCounts: AiCounts = {};
+    for (let i = 0; i + 1 < aiFlat.length; i += 2) aiCounts[aiFlat[i]] = Number(aiFlat[i + 1]) || 0;
     const keys = list(rawKeys);
     const found = keys.length
       ? (await this.pipeline([...keys.map((k) => ["HGETALL", P + k]), ...keys.map((k) => ["ZRANGE", PLACES + k, 0, MAX_PLACES - 1, "REV", "WITHSCORES"])])).map(list)
@@ -267,7 +345,7 @@ class UpstashStore implements Store {
         return [];
       }
     });
-    return { storage: this.kind, players, recent };
+    return { storage: this.kind, players, recent, ai: readAi(aiCounts, aiCounts.since ?? 0) };
   }
 }
 
@@ -366,25 +444,54 @@ export function logFinishedHand(room: RoomState): void {
   const dealt = room.players.filter((p) => p.handStatus !== "waiting" || p.totalCommittedThisHand > 0);
   const summary = summarizeHandResult(dealt, hand.result, hand.secondBoard?.result ?? null);
   const now = Date.now();
-  // The owner's log is about people: AI players' hands aren't counted.
+  const netOf = (id: string) => summary.find((s) => s.playerId === id)?.netChange ?? 0;
+  // The owner's log is about people: AI players' hands go to their own
+  // counters, never into anyone's record.
   const people = dealt.filter((p) => !p.bot);
-  if (!people.length) return;
-  const lines = people.map((p) => ({
-    name: p.displayName, net: summary.find((s) => s.playerId === p.id)?.netChange ?? 0, seconds: takeSeconds(room.id, p.id, now),
-  }));
-  quietly(getStore().hand(lines, now));
+  const bots = dealt.filter((p) => p.bot);
+  if (!people.length && !bots.length) return;
+  const lines = people.map((p) => ({ name: p.displayName, net: netOf(p.id), seconds: takeSeconds(room.id, p.id, now) }));
+  let ai: AiCounts | undefined;
+  if (bots.length) {
+    ai = { hands: 1, peopleNet: people.reduce((n, p) => n + netOf(p.id), 0) };
+    for (const b of bots) {
+      const level = b.bot!.difficulty;
+      ai[`${level}:hands`] = (ai[`${level}:hands`] ?? 0) + 1;
+      ai[`${level}:net`] = (ai[`${level}:net`] ?? 0) + netOf(b.id);
+    }
+  }
+  quietly(getStore().hand(lines, now, ai));
+}
+
+/** Rooms that have had an AI player, so each is counted once. */
+const aiTables = new Set<string>();
+
+/** Something an AI player did off the felt: sat down, bought back in, or ran
+ * out of chips and went. Counted apart from the people. */
+export function logAiEvent(room: RoomState, difficulty: BotDifficulty, what: "seated" | "rebuys" | "busted"): void {
+  const counts: AiCounts = { [`${difficulty}:${what}`]: 1 };
+  if (what === "seated" && !aiTables.has(room.id)) {
+    aiTables.add(room.id);
+    counts.tables = 1;
+  }
+  quietly(getStore().ai(counts, Date.now()));
 }
 
 /** A room is gone: forget which of its hands were logged. */
 export function forgetRoom(roomId: string): void {
   loggedHands.delete(roomId);
+  aiTables.delete(roomId);
   for (const [key, here] of atTable) if (here.roomId === roomId) atTable.delete(key);
 }
 
-export async function readPlayLog(): Promise<PlayLogView> {
+export async function readPlayLog(aiNow: AiActivity["now"] = { tables: 0, players: 0 }): Promise<PlayLogView> {
   const now = Date.now();
   const stored = await getStore().view(now);
-  return { ...stored, now: [...atTable.values()].map(({ name, table, since }) => ({ name, table, seconds: Math.max(0, Math.round((now - since) / 1000)) })) };
+  return {
+    ...stored,
+    now: [...atTable.values()].map(({ name, table, since }) => ({ name, table, seconds: Math.max(0, Math.round((now - since) / 1000)) })),
+    ai: { ...stored.ai, now: aiNow },
+  };
 }
 
 /** Tests only: start over (an empty log, storage chosen afresh from the
@@ -394,4 +501,5 @@ export function resetPlayLogForTests(): void {
   warned = false;
   loggedHands.clear();
   atTable.clear();
+  aiTables.clear();
 }

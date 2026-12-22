@@ -296,11 +296,14 @@ button:active:not(:disabled) { translate: 0 1px; }
   .room-title-game { display: none; }
   .room-header > div:last-child { flex: 1; }
   .room-header button:not([data-buyin-request] button) { height: 30px; min-width: 28px; padding-inline: 7px; }
-  .poker-table { width: min(calc(100cqw - 58px), calc((100cqh - 80px) * .78)); aspect-ratio: .78; }
+  /* --deck-x/--deck-y: where dealt cards fly from (PlayerSeat), the deck's spot below. */
+  .poker-table { width: min(calc(100cqw - 58px), calc((100cqh - 80px) * .78)); aspect-ratio: .78; --deck-x: 21.6; --deck-y: 28.1; }
   .poker-table > .table-dome-rim { inset: 3% 0; border-radius: 44%; }
   .poker-table > .table-dome-surface { inset: 6% 4%; border-radius: 44%; }
   .table-board { inset: 20% 0 0; gap: 10px; }
-  .table-deck { top: 19%; left: 73%; transform: scale(.8); }
+  /* On the left rim between the two upper-left seats: the one spot on an
+     upright phone's felt clear of every seat, bet and the lobby panel. */
+  .table-deck { top: 28%; left: 15%; transform: scale(.8); }
   .table-lobby { max-width: 74%; gap: 5px; }
   .table-lobby h1 { font-size: 21px; }
   .table-stakes { font-size: 17px; }

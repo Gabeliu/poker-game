@@ -1,9 +1,10 @@
 import type { Player, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
 import { CHARACTERS, characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
-import { isBotDifficulty } from "@/lib/bots";
-import { RoomServiceError, characterHolder } from "@/server/services/roomService";
+import { botBuyInFor, isBotDifficulty } from "@/lib/bots";
+import { RoomServiceError, characterHolder, setPlayerCharacter } from "@/server/services/roomService";
 import { postSystemMessage } from "@/server/services/chatService";
+import { logAiEvent } from "@/server/services/playLog";
 import { generatePlayerId, generateRequestId } from "@/server/utils/ids";
 
 /**
@@ -14,11 +15,13 @@ import { generatePlayerId, generateRequestId } from "@/server/utils/ids";
  * lives in decide.ts and the driver (socket/botDriver.ts).
  */
 
-/** A new AI player's stack, before the table's buy-in limits: 100 big blinds. */
-const BOT_BUY_IN_BLINDS = 100;
 /** An AI player that has to go (out of chips, or asked to) stays this long
  * after the hand ends, so everyone sees how it ended before its seat empties. */
 export const BOT_DEPARTURE_MS = 5_000;
+/** With the host's automatic rebuy on, an AI player out of chips sits on
+ * its empty stack this long after the hand, then buys back in. Shorter than
+ * the wait before the next hand is dealt by itself, so it's dealt in. */
+export const BOT_REBUY_MS = 2_500;
 
 const randomPick = <T>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 
@@ -29,18 +32,14 @@ function freeSeat(room: RoomState): SeatNumber | null {
   return null;
 }
 
-function botBuyIn(room: RoomState): number {
-  const { bigBlind, minBuyIn, maxBuyIn } = room.settings;
-  let amount = bigBlind * BOT_BUY_IN_BLINDS;
-  if (minBuyIn != null) amount = Math.max(amount, minBuyIn);
-  if (maxBuyIn != null) amount = Math.min(amount, maxBuyIn);
-  return Math.max(1, Math.min(100_000_000, Math.floor(amount)));
+export function botBuyIn(room: RoomState): number {
+  return botBuyInFor(room.settings);
 }
 
 /** The Regular's own name, or with a number after it if a person has it. */
-function botName(room: RoomState, character: CharacterId): string {
+function botName(room: RoomState, character: CharacterId, botId?: string): string {
   const base = characterById(character)?.name ?? "Bot";
-  const taken = (name: string) => room.players.some((p) => p.displayName.toLowerCase() === name.toLowerCase());
+  const taken = (name: string) => room.players.some((p) => p.id !== botId && p.displayName.toLowerCase() === name.toLowerCase());
   if (!taken(base)) return base;
   for (let n = 2; n < 20; n++) if (!taken(base + " " + n)) return base + " " + n;
   return base + " " + generateRequestId().slice(0, 4);
@@ -117,7 +116,69 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
     note: "AI player",
   });
   postSystemMessage(room, `${bot.displayName} sat down as an AI player`);
+  logAiEvent(room, options.difficulty, "seated");
   return bot;
+}
+
+/** Whether an AI player's name is its Regular's (with or without a number). */
+function nameFits(bot: Player): boolean {
+  const base = characterById(bot.character ?? "ace")?.name ?? "Bot";
+  return bot.displayName === base || bot.displayName.startsWith(base + " ");
+}
+
+const holdsRegular = (p: Player, character: CharacterId) => p.character === character || p.pendingCharacter === character;
+
+/**
+ * A player picks a Regular (from the table's picker, or when joining). People
+ * come first: if AI players are the only ones with it, they move to another
+ * free Regular so the person can have it. Between hands that happens
+ * straight away; an AI player dealt into the hand being played keeps its
+ * look until it's over and changes at the next deal, which is when the
+ * person's pick takes over too. With no other Regular free for it, the
+ * pick is refused as before. Everything else is setPlayerCharacter's.
+ */
+export function pickRegular(room: RoomState, playerId: string, character: unknown): void {
+  const player = room.players.find((p) => p.id === playerId);
+  if (player && !player.bot && isPlayableCharacter(character)) {
+    const others = room.players.filter((p) => p.id !== playerId && holdsRegular(p, character));
+    if (others.length && others.every((p) => p.bot)) {
+      for (const bot of others) makeWay(room, bot, player, character);
+      if (others.some((bot) => bot.character === character)) {
+        // Still on its seat this hand: the person's from the next deal.
+        player.pendingCharacter = character;
+        return;
+      }
+    }
+  }
+  setPlayerCharacter(room, playerId, character);
+}
+
+/** Moves an AI player off the Regular `wanted`, for `person`. */
+function makeWay(room: RoomState, bot: Player, person: Player, wanted: CharacterId): void {
+  // Already moving off it at the next deal.
+  if (bot.character === wanted && bot.pendingCharacter && bot.pendingCharacter !== wanted) return;
+  const heldByAnyone = (c: CharacterId) => room.players.some((p) => p.id !== bot.id && holdsRegular(p, c));
+  const free = CHARACTERS.filter((c) => c.ready && c.id !== wanted && !heldByAnyone(c.id)).map((c) => c.id);
+  // Nothing free: it takes the person's old Regular (they swap).
+  const swap = !free.length && person.character && person.character !== wanted && !person.pendingCharacter ? person.character : null;
+  const next = free.length ? randomPick(free) : swap;
+  if (!next) {
+    throw new RoomServiceError(`${characterById(wanted)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");
+  }
+  const oldName = bot.displayName;
+  const wantedName = characterById(wanted)?.name ?? wanted;
+  // Changes now unless its look (or, in a swap, the person's) is in the
+  // hand being played: then both change at the next deal.
+  if (inThisHand(room, bot) || (next === swap && inThisHand(room, person))) {
+    bot.pendingCharacter = next;
+    if (next === swap) person.pendingCharacter = wanted;
+    postSystemMessage(room, `${oldName} will change Regulars after this hand, so ${person.displayName} can be ${wantedName}`);
+    return;
+  }
+  bot.character = next;
+  bot.pendingCharacter = undefined;
+  bot.displayName = botName(room, next, bot.id);
+  postSystemMessage(room, `${oldName} is now ${bot.displayName}, so ${person.displayName} can be ${wantedName}`);
 }
 
 /** Dealt into the hand being played: its cards and chips are part of it. */
@@ -156,44 +217,91 @@ export function removeBot(room: RoomState, botId: string): "removed" | "leaving"
  * departure wait). */
 const handEnds = new Map<string, { hand: number; at: number }>();
 
-function departing(bot: Player): boolean {
-  return Boolean(bot.bot?.leaving) || (bot.chips <= 0 && !(bot.pendingChipTopUp && bot.pendingChipTopUp > 0));
+const outOfChips = (bot: Player) => bot.chips <= 0 && !(bot.pendingChipTopUp && bot.pendingChipTopUp > 0);
+
+/** Out of chips, at a table whose host has AI players buy back in. */
+function rebuying(room: RoomState, bot: Player): boolean {
+  return Boolean(room.settings.botRebuy) && !bot.bot?.leaving && outOfChips(bot);
+}
+
+function departing(room: RoomState, bot: Player): boolean {
+  return Boolean(bot.bot?.leaving) || (outOfChips(bot) && !room.settings.botRebuy);
+}
+
+/** Buys a busted AI player back in, as a person's approved buy-in would: on
+ * its stack between hands, or (should a hand be on already, dealt without
+ * it) from the next deal. */
+function rebuy(room: RoomState, bot: Player): void {
+  const amount = botBuyIn(room);
+  const later = room.status === "in-hand";
+  if (later) bot.pendingChipTopUp = (bot.pendingChipTopUp ?? 0) + amount;
+  else bot.chips += amount;
+  bot.sittingOut = false;
+  room.ledger.push({
+    id: `ledger-bot-${Date.now()}-${generateRequestId().slice(0, 6)}`,
+    playerId: bot.id,
+    type: "additional-buy-in",
+    amount,
+    balanceAfter: bot.chips + (later ? amount : 0),
+    createdAt: Date.now(),
+    note: "AI player rebuy",
+  });
+  if (bot.bot) logAiEvent(room, bot.bot.difficulty, "rebuys");
+  postSystemMessage(room, `${bot.displayName} is out of chips and bought back in for ${amount.toLocaleString()} chips`);
 }
 
 /**
- * AI players that have to go — asked to by the host, or out of chips (they
- * don't buy back in) — go once nothing of theirs is still in play: after
- * the hand has had its moment on screen, or as soon as the next hand is
- * dealt without them. Until then they're kept out of the next deal. Run
- * before every broadcast; does nothing at a table without AI players.
+ * AI players that have to go — asked to by the host, or out of chips (unless
+ * the host has them buy back in) — go once nothing of theirs is still in
+ * play: after the hand has had its moment on screen, or as soon as the next
+ * hand is dealt without them. Until then they're kept out of the next deal.
+ * Those buying back in do so the same way, a little sooner. Run before
+ * every broadcast; does nothing at a table without AI players.
  */
 export function tidyBots(room: RoomState, now: number = Date.now()): void {
   const bots = room.players.filter((p) => p.bot);
   if (!bots.length) return;
+  // One that made way for a person took its new Regular at the deal: its
+  // name goes with it.
+  for (const bot of bots) {
+    if (nameFits(bot)) continue;
+    const oldName = bot.displayName;
+    bot.displayName = botName(room, bot.character ?? "ace", bot.id);
+    postSystemMessage(room, `${oldName} is now ${bot.displayName}`);
+  }
   if (room.hand.phase === "hand-complete") {
     const ended = handEnds.get(room.id);
     if (!ended || ended.hand !== room.hand.handNumber) handEnds.set(room.id, { hand: room.hand.handNumber, at: now });
   }
   for (const bot of bots) {
-    if (!departing(bot) || inThisHand(room, bot)) continue;
+    if (inThisHand(room, bot)) continue;
+    if (rebuying(room, bot)) {
+      if (room.hand.phase === "hand-complete" && now < (handEnds.get(room.id)?.at ?? now) + BOT_REBUY_MS) continue;
+      rebuy(room, bot);
+      continue;
+    }
+    if (!departing(room, bot)) continue;
     if (room.hand.phase === "hand-complete") {
       // Still on screen with the result: not dealt in again, gone shortly.
       bot.sittingOut = true;
       if (now < (handEnds.get(room.id)?.at ?? now) + BOT_DEPARTURE_MS) continue;
     }
     const busted = !bot.bot?.leaving;
+    if (busted && bot.bot) logAiEvent(room, bot.bot.difficulty, "busted");
     unseat(room, bot.id);
     postSystemMessage(room, busted ? `${bot.displayName} is out of chips and left the table` : `${bot.displayName} left the table`);
   }
 }
 
-/** When the next departure is due, if any AI player is waiting to go. */
+/** When the next departure (or rebuy) is due, if any AI player is waiting
+ * to go or to buy back in. */
 export function nextBotDeparture(room: RoomState): number | null {
   if (room.hand.phase !== "hand-complete") return null;
   const ended = handEnds.get(room.id);
   if (!ended || ended.hand !== room.hand.handNumber) return null;
-  const waiting = room.players.some((p) => p.bot && departing(p) && !inThisHand(room, p));
-  return waiting ? ended.at + BOT_DEPARTURE_MS : null;
+  const waiting = room.players.filter((p) => p.bot && !inThisHand(room, p));
+  if (waiting.some((p) => rebuying(room, p))) return ended.at + BOT_REBUY_MS;
+  return waiting.some((p) => departing(room, p)) ? ended.at + BOT_DEPARTURE_MS : null;
 }
 
 export function forgetBotDepartures(roomId: string): void {

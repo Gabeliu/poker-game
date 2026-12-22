@@ -6,7 +6,7 @@ import { buildClientView, createRoom } from "@/server/services/roomService";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import { roomStore } from "@/server/services/roomStore";
 import { addBot, tidyBots } from "@/server/ai/botService";
-import { decideAction, decideRunIt } from "@/server/ai/decide";
+import { decideAction, decideRunIt, type BotDecision } from "@/server/ai/decide";
 import { PERSONALITIES, SKILL } from "@/server/ai/personalities";
 import { observeTable, tableNotes } from "@/server/ai/observer";
 import { chooseRunIt, continueRunout, startHand, submitAction } from "@/server/engine/handEngine";
@@ -102,7 +102,7 @@ export function playHand(
   room: RoomState,
   random: () => number,
   person: (view: ClientRoomView) => ActionRequest = carefulPerson,
-  onBotDecision?: (botId: string, view: ClientRoomView, action: ActionRequest) => void,
+  onBotDecision?: (botId: string, view: ClientRoomView, action: ActionRequest, decision: BotDecision) => void,
   /** Let AI players who have to go (out of chips) leave afterwards. */
   tidy = true
 ): HandStats {
@@ -139,7 +139,7 @@ export function playHand(
       const d = decideAction(view, actor.id, PERSONALITIES[actor.character!], SKILL[actor.bot.difficulty], tableNotes(room.id), random);
       expect(d, "an AI player always has a move on its turn").not.toBeNull();
       action = d!.action;
-      onBotDecision?.(actor.id, view, action);
+      onBotDecision?.(actor.id, view, action, d!);
       stats.botActions++;
     } else {
       action = person(view);

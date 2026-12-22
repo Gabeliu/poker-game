@@ -9,7 +9,6 @@ import {
   getRoomOrThrow,
   joinRoom,
   removePlayer,
-  setPlayerCharacter,
   takeSeat,
   takenCharacters,
   transferOwnership,
@@ -31,7 +30,7 @@ import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/club
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
 import { grantVip } from "@/server/vipPass";
-import { addBot, removeBot } from "@/server/ai/botService";
+import { addBot, pickRegular, removeBot } from "@/server/ai/botService";
 import { startBotDriver } from "./botDriver";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -276,10 +275,11 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       }
       roomStore.clearRevealTimer(room.id);
       const deck = roomStore.replaceDeck(room.id);
-      startHand(room, deck);
+      startHand(room, deck, { paced: true });
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
       scheduleTurnTimer(io, room.id);
+      scheduleHandFlowTimer(io, room.id);
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
     }
@@ -404,7 +404,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         throw new RoomServiceError("Slow down a little.");
       }
       lastCharacterChange.set(socket.id, now);
-      setPlayerCharacter(room, playerId, payload.character ?? null);
+      // A Regular an AI player has is the person's: it moves over (pickRegular).
+      pickRegular(room, playerId, payload.character ?? null);
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
     } catch (err) {
@@ -593,7 +594,7 @@ const lastCharacterChange = new Map<string, number>();
 function applyJoinCharacter(room: RoomState, playerId: string, character: unknown): void {
   if (character === undefined) return;
   try {
-    setPlayerCharacter(room, playerId, character);
+    pickRegular(room, playerId, character);
   } catch {
     // An unknown or unfinished character: join without one.
   }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Place, PlayingNow, PlayLogView, PlayerRecord } from "@/server/services/playLog";
+import type { AiActivity, Place, PlayingNow, PlayLogView, PlayerRecord } from "@/server/services/playLog";
+import { BOT_DIFFICULTIES } from "@/lib/bots";
 import { translateMessage } from "@/lib/i18n/messages";
 import { characterById } from "@/lib/characters";
 import { formatSignedChips } from "@/lib/format";
@@ -192,10 +193,72 @@ export function OwnerBoard() {
               </ul>
             )}
           </section>
+
+          {ready.ai && <AiCard ai={ready.ai} />}
         </div>
       )}
       <p className="owner-foot">{t.owner.privacy}</p>
     </main>
+  );
+}
+
+/** AI players' activity, on its own: none of it is in the people's numbers. */
+function AiCard({ ai }: { ai: AiActivity }) {
+  const t = useT();
+  const { lang } = useLang();
+  const total = BOT_DIFFICULTIES.reduce(
+    (s, d) => ({
+      seated: s.seated + ai.levels[d].seated, hands: s.hands + ai.levels[d].hands, net: s.net + ai.levels[d].net,
+      rebuys: s.rebuys + ai.levels[d].rebuys, busted: s.busted + ai.levels[d].busted,
+    }),
+    { seated: 0, hands: 0, net: 0, rebuys: 0, busted: 0 }
+  );
+  const rows = [...BOT_DIFFICULTIES.map((d) => ({ key: d, label: t.bots.levels[d], s: ai.levels[d] })), { key: "all", label: t.owner.ai.total, s: total }];
+  const signed = (n: number) => <span className={n > 0 ? "up" : n < 0 ? "down" : undefined}>{formatSignedChips(n)}</span>;
+  return (
+    <section className="owner-card owner-ai" data-testid="owner-ai">
+      <h2>{t.owner.ai.title}</h2>
+      <p className="owner-ai-now"><span className={ai.now.players ? "owner-live" : undefined}>{t.owner.ai.now(ai.now.tables, ai.now.players)}</span></p>
+      {total.seated === 0 ? (
+        <p className="owner-note">{t.owner.ai.none}</p>
+      ) : (
+        <>
+          <div className="owner-scroll">
+            <table className="owner-ai-table">
+              <thead>
+                <tr>
+                  <th>{t.owner.ai.cols.level}</th>
+                  <th className="num">{t.owner.ai.cols.seated}</th>
+                  <th className="num">{t.owner.ai.cols.hands}</th>
+                  <th className="num">{t.owner.ai.cols.net}</th>
+                  <th className="num">{t.owner.ai.cols.rebuys}</th>
+                  <th className="num">{t.owner.ai.cols.busted}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ key, label, s }) => (
+                  <tr key={key} data-level={key}>
+                    <td>{label}</td>
+                    <td className="num">{s.seated}</td>
+                    <td className="num">{s.hands}</td>
+                    <td className="num">{signed(s.net)}</td>
+                    <td className="num">{s.rebuys}</td>
+                    <td className="num">{s.busted}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="owner-ai-lines">
+            <li>{t.owner.ai.tables(ai.tables)}</li>
+            <li>{t.owner.ai.hands(ai.hands)}</li>
+            <li>{t.owner.ai.peopleNet(formatSignedChips(ai.peopleNet))}</li>
+            {ai.since > 0 && <li>{t.owner.ai.since(when(ai.since, lang))}</li>}
+          </ul>
+        </>
+      )}
+      <p className="owner-ai-note">{t.owner.ai.note}</p>
+    </section>
   );
 }
 

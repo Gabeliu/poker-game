@@ -4,7 +4,7 @@ import type { ActionRequest, RoomState } from "@/lib/types";
 import { createRoom, joinRoom } from "@/server/services/roomService";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import { roomStore } from "@/server/services/roomStore";
-import { addBot } from "@/server/ai/botService";
+import { addBot, removeBot } from "@/server/ai/botService";
 import { tableNotes } from "@/server/ai/observer";
 import { chooseRunIt, forceTimeoutAction, startHand, submitAction } from "@/server/engine/handEngine";
 import { getStartHandError } from "@/server/engine/seats";
@@ -106,7 +106,7 @@ describe("the AI players' driver", () => {
     while (movesBy(room).length === 0 && Date.now() < deadline + 1000) await vi.advanceTimersByTimeAsync(50);
     const tookMs = Date.now() - turnStarted;
     // Not instant, and with time on its clock to spare.
-    expect(tookMs).toBeGreaterThanOrEqual(500);
+    expect(tookMs).toBeGreaterThanOrEqual(450);
     expect(turnStarted + tookMs).toBeLessThanOrEqual(deadline - 1000);
     forgetBots(room.id);
   });
@@ -124,6 +124,62 @@ describe("the AI players' driver", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(movesBy(room).every((m) => m.result.ok)).toBe(true);
     forgetBots(room.id);
+  });
+
+  it("keeps to the hand it's in when the host takes it off mid-thought", async () => {
+    const { room, hostId } = table({ bots: 2 });
+    deal(room);
+    await vi.advanceTimersByTimeAsync(10);
+    while (room.hand.activePlayerId === hostId) act(room, hostId, { action: "call" });
+    const thinking = room.hand.activePlayerId!;
+    const before = chips(room);
+    expect(removeBot(room, thinking)).toBe("leaving");
+    void broadcastRoomState(io, room.id);
+    // Still answers for the chips it has in, once, and only then goes.
+    for (let i = 0; i < 400 && room.status === "in-hand"; i++) {
+      if (room.hand.activePlayerId === hostId) act(room, hostId, { action: "fold" });
+      await vi.advanceTimersByTimeAsync(250);
+      if (room.status === "in-hand") expect(chips(room)).toBe(before);
+    }
+    expect(room.status).toBe("lobby");
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(room.players.some((p) => p.id === thinking)).toBe(false);
+    expect(submitted().results.every((r) => (r.value as { ok: boolean }).ok)).toBe(true);
+    forgetBots(room.id);
+  });
+
+  it("does nothing once its table is gone", async () => {
+    const { room, hostId } = table({ bots: 1 });
+    deal(room);
+    await vi.advanceTimersByTimeAsync(10);
+    act(room, hostId, { action: "call" });
+    const calls = submitted().calls.length;
+    roomStore.delete(room.id);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(submitted().calls.length).toBe(calls);
+    expect(vi.getTimerCount()).toBe(0);
+    forgetBots(room.id);
+  });
+
+  it("two tables play side by side without crossing over", async () => {
+    const a = table({ bots: 2 });
+    const b = table({ bots: 2 });
+    deal(a.room);
+    deal(b.room);
+    const idsA = new Set(a.room.players.map((p) => p.id));
+    for (let i = 0; i < 160; i++) {
+      for (const t of [a, b]) if (t.room.hand.activePlayerId === t.hostId) act(t.room, t.hostId, { action: "fold" });
+      await vi.advanceTimersByTimeAsync(250);
+    }
+    for (const args of submitted().calls) {
+      const [room, , playerId] = args;
+      expect((room as RoomState).id).toBe(idsA.has(playerId as string) ? a.room.id : b.room.id);
+    }
+    expect(submitted().results.every((r) => (r.value as { ok: boolean }).ok)).toBe(true);
+    expect([a.room.hand.phase, b.room.hand.phase]).toEqual(["hand-complete", "hand-complete"]);
+    expect([chips(a.room), chips(b.room)]).toEqual([15_000, 15_000]);
+    forgetBots(a.room.id);
+    forgetBots(b.room.id);
   });
 
   it("answers run it once or twice, and the runout plays out", async () => {

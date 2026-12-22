@@ -1,4 +1,5 @@
 import type { CharacterId } from "./characters";
+import type { RoomSettings } from "./types";
 
 /**
  * AI players: seats the server plays itself (src/server/ai). Everything a
@@ -15,6 +16,15 @@ export interface BotInfo {
   /** The host asked it to go while it was in a hand: it plays that hand
    * out and leaves once it's over. */
   leaving?: boolean;
+}
+
+/** What an AI player buys in for (and buys back in for): 100 big blinds,
+ * within the table's buy-in limits. */
+export function botBuyInFor(settings: Pick<RoomSettings, "bigBlind" | "minBuyIn" | "maxBuyIn">): number {
+  let amount = settings.bigBlind * 100;
+  if (settings.minBuyIn != null) amount = Math.max(amount, settings.minBuyIn);
+  if (settings.maxBuyIn != null) amount = Math.min(amount, settings.maxBuyIn);
+  return Math.max(1, Math.min(100_000_000, Math.floor(amount)));
 }
 
 export function isBotDifficulty(value: unknown): value is BotDifficulty {

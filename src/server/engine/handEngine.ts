@@ -52,8 +52,10 @@ function applyPendingCharacters(room: RoomState): void {
   }
 }
 
-/** Starts a new hand: rotates dealer/blinds, deals hole cards, sets first actor. */
-export function startHand(room: RoomState, deck: Deck): void {
+/** Starts a new hand: rotates dealer/blinds, deals hole cards, sets first actor.
+ * `opts.paced` covers the hand that's all in on the blinds alone: its board
+ * is then dealt out in view like any other all-in, not all at once. */
+export function startHand(room: RoomState, deck: Deck, opts?: HandFlowOptions): void {
   // A staged all-in reveal takes real time to play out server-side (see
   // beginRunout/continueRunout) — unlike the old instant-runout behavior,
   // it's now reachable for the host to try to start a new hand while one is
@@ -137,7 +139,7 @@ export function startHand(room: RoomState, deck: Deck): void {
   }
 
   room.status = "in-hand";
-  advanceGameFlow(room, deck, bigBlindSeat);
+  advanceGameFlow(room, deck, bigBlindSeat, opts);
 }
 
 function postBlind(player: Player, amount: number): void {

@@ -126,7 +126,8 @@ export function RoomControls({
             name={me.displayName}
             current={me.character ?? null}
             pending={me.pendingCharacter ?? null}
-            taken={Object.fromEntries(room.players.flatMap((p) => (p.id !== me.id && p.character ? [[p.character, p.displayName]] : [])))}
+            // An AI player's Regular isn't taken: picking it moves the AI player to another.
+            taken={Object.fromEntries(room.players.flatMap((p) => (p.id !== me.id && p.character && !p.bot ? [[p.character, p.displayName]] : [])))}
             yourTurn={room.hand.activePlayerId === me.id}
             onChoose={async (id) => {
               const res = await useRoomStore.getState().setCharacter(id);

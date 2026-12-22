@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readPlayLog } from "./services/playLog";
+import { botTablesNow } from "./socket/botDriver";
 import { clientIp } from "./connection";
 import { guessesUsedUp, noteWrongGuess, TOO_MANY_GUESSES } from "./guessLimit";
 
@@ -44,7 +45,7 @@ export async function handleOwnerApi(req: IncomingMessage, res: ServerResponse):
     }
   }
   try {
-    send(res, 200, await readPlayLog());
+    send(res, 200, await readPlayLog(botTablesNow()));
   } catch (err) {
     send(res, 502, { error: `Couldn't read the player log: ${err instanceof Error ? err.message : String(err)}` });
   }

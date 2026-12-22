@@ -65,6 +65,19 @@
 .owner-feed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 7px 4px; border-bottom: 1px solid #fff5de14; }
 .owner-feed span { color: #d9d2bd; }
 .owner-feed time { margin-left: auto; font: 11px/1 var(--font-geist-mono), monospace; color: #8f8b80; }
+/* AI players: their own card under the others, a small table that stays a table on a phone. */
+.owner-ai { grid-column: 1 / -1; max-width: 760px; }
+.owner-ai-now { margin-bottom: 10px; font-size: 13px; color: #d9d2bd; }
+.owner-ai-now .owner-live { color: var(--acid); font-weight: 800; }
+.owner-ai-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.owner-ai-table th { padding: 6px 8px; font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .1em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
+.owner-ai-table td { padding: 7px 8px; border-bottom: 1px solid #fff5de14; }
+.owner-ai-table .num { text-align: right; font-family: var(--font-geist-mono), monospace; }
+.owner-ai-table tr[data-level="all"] td { font-weight: 850; border-top: 2px solid #fff5de33; }
+.owner-ai-table .up { color: var(--acid); }
+.owner-ai-table .down { color: #ff8a7f; }
+.owner-ai-lines { display: grid; gap: 3px; margin-top: 10px; font-size: 13px; color: #d9d2bd; }
+.owner-ai-note { margin-top: 10px; font-size: 12px; line-height: 1.45; color: #a8a393; }
 .owner-foot { max-width: 760px; margin-top: 26px; font-size: 12px; line-height: 1.5; color: #a8a393; }
 
 /* On a phone each player is a card: the name, then one labelled line each. */

@@ -1,4 +1,5 @@
 import { DARES, REP_TITLES, type RepTier } from "@/lib/club";
+import { CHARACTERS } from "@/lib/characters";
 import { DICTS } from "./index";
 import type { Lang } from "./lang";
 
@@ -54,6 +55,7 @@ const ZH_EXACT: Record<string, string> = {
   "That name belongs to an AI player at this table. Pick another name.": "本桌的 AI 玩家已经用了这个名字，换一个吧。",
   "A table with AI players needs at least one person playing to deal.": "有 AI 玩家的牌桌，至少要有一位真人参与这手牌才能发牌。",
   "AI player": "AI 玩家",
+  "AI player rebuy": "AI 玩家重新买入",
 
   // Blinds (shared with the create form and room settings)
   "Enter a whole number.": "请输入整数。",
@@ -142,13 +144,20 @@ const ZH_EXACT: Record<string, string> = {
 const DARE_BY_LOWER = new Map(DARES.map((d) => [d.title.toLowerCase(), d.id]));
 const TIER_BY_TITLE = new Map(Object.entries(REP_TITLES).map(([tier, title]) => [title, tier as RepTier]));
 
+/** A Regular's name, as an AI player wears it ("Riot", or "Riot 2"). */
+const REGULAR_NAME = `(?:${CHARACTERS.map((c) => c.name).join("|")})(?: \\S+)?`;
+
 const ZH_RULES: Rule[] = [
   // Toasts and the table's chat lines
   [/^(.+) joined the table\.?$/, (m) => `${m[1]} 加入了牌桌`],
   // Before "left the table", which would otherwise take this one.
   [/^(.+) is out of chips and left the table$/, (m) => `${m[1]} 输光了筹码，离开了牌桌`],
   [/^(.+) sat down as an AI player$/, (m) => `${m[1]} 作为 AI 玩家入座了`],
+  [/^(.+) is out of chips and bought back in for ([\d,]+) chips$/, (m) => `${m[1]} 输光了筹码，重新买入了 ${m[2]} 筹码`],
   [/^(.+) will leave after this hand$/, (m) => `${m[1]} 打完这手就走`],
+  [/^(.+) will change Regulars after this hand, so (.+) can be (.+)$/, (m) => `${m[1]} 打完这手就换个常客，把 ${m[3]} 让给 ${m[2]}`],
+  [new RegExp(`^(.+) is now (${REGULAR_NAME}), so (.+) can be (.+)$`), (m) => `${m[1]} 换成了 ${m[2]}，把 ${m[4]} 让给了 ${m[3]}`],
+  [new RegExp(`^(.+) is now (${REGULAR_NAME})$`), (m) => `${m[1]} 换成了 ${m[2]}`],
   [/^(.+) left the table\.?$/, (m) => `${m[1]} 离开了牌桌`],
   [/^(.+) reconnected\.$/, (m) => `${m[1]} 回来了`],
   [/^(.+) disconnected\.$/, (m) => `${m[1]} 掉线了`],

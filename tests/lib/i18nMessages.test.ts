@@ -54,6 +54,8 @@ function sample(expr: string): string {
   if (/\bverb\b/.test(expr)) return "left the table";
   if (/SECONDS/.test(expr)) return "30";
   if (/\brep\b/.test(expr)) return "12";
+  // An AI player goes by its Regular's name.
+  if (/\bbot\.displayName/.test(expr)) return "Jinx";
   if (/displayName|removedName|name\b/i.test(expr)) return "Gabriel";
   return "1,500";
 }

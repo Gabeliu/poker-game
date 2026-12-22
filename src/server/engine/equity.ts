@@ -1,6 +1,6 @@
 import type { Card } from "@/lib/types";
 import { createOrderedDeck } from "./deck";
-import { compareHandScores, evaluateBestHand } from "./evaluator";
+import { cardCode, scoreCodes } from "@/server/ai/fastEval";
 
 /** Boards sampled, shared between the players, when three or more cards
  * are still to come (an all-in before the flop): close enough for a whole
@@ -18,21 +18,37 @@ const key = (c: Card) => c.rank + c.suit;
  * Only ever given cards everyone can already see (hands turned face up, the
  * board, a first run's cards when running twice as `dead`), so it can't
  * tell anyone anything they couldn't work out for themselves.
+ *
+ * Hands are scored with the fast scorer (ai/fastEval.ts, which ranks and
+ * ties every hand exactly as the engine's evaluator does): it runs between
+ * streets on the server's one thread, up to a few thousand boards a time.
  */
 export function runoutOdds(hands: { id: string; cards: Card[] }[], board: Card[], dead: Card[] = []): Record<string, number> {
   const known = new Set([...hands.flatMap((h) => h.cards), ...board, ...dead].map(key));
-  const rest = createOrderedDeck().filter((c) => !known.has(key(c)));
+  const rest = createOrderedDeck().filter((c) => !known.has(key(c))).map(cardCode);
   const need = Math.max(0, 5 - board.length);
   const share = hands.map(() => 0);
   let boards = 0;
 
-  const score = (extra: Card[]) => {
-    const full = board.concat(extra);
-    const scores = hands.map((h) => evaluateBestHand(h.cards.concat(full)));
-    let best = scores[0];
-    for (const s of scores) if (compareHandScores(s, best) > 0) best = s;
-    const winners = scores.flatMap((s, i) => (compareHandScores(s, best) === 0 ? [i] : []));
-    for (const i of winners) share[i] += 1 / winners.length;
+  // Each hand's seven cards: its two, the board so far, then the cards drawn.
+  const cards = hands.map((h) => {
+    const seven = new Array<number>(7).fill(0);
+    h.cards.forEach((c, i) => (seven[i] = cardCode(c)));
+    board.forEach((c, i) => (seven[2 + i] = cardCode(c)));
+    return seven;
+  });
+  const scores = new Array<number>(hands.length).fill(0);
+  const score = (extra: number[]) => {
+    let best = -1;
+    for (let h = 0; h < hands.length; h++) {
+      const seven = cards[h];
+      for (let i = 0; i < extra.length; i++) seven[2 + board.length + i] = extra[i];
+      scores[h] = scoreCodes(seven, 2 + board.length + extra.length);
+      if (scores[h] > best) best = scores[h];
+    }
+    let winners = 0;
+    for (const s of scores) if (s === best) winners++;
+    for (let h = 0; h < hands.length; h++) if (scores[h] === best) share[h] += 1 / winners;
     boards++;
   };
 

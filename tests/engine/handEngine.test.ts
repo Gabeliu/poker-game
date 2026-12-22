@@ -420,6 +420,26 @@ function drainRunout(room: RoomState, deck: Deck): void {
 }
 
 describe("paced all-in runout (single board)", () => {
+  it("deals the board out in view when the blinds alone put everyone all in", () => {
+    const deal = (paced: boolean) => {
+      const room = makeRoom([makePlayer("p0", 0, 5), makePlayer("p1", 1, 1000)], { runItTwiceEnabled: false });
+      startHand(room, new Deck(), paced ? { paced: true } : undefined);
+      return room;
+    };
+    // Unpaced (tests, simulations): over in one call, as ever.
+    expect(deal(false).hand.phase).toBe("hand-complete");
+
+    const room = deal(true);
+    expect(room.status).toBe("in-hand");
+    expect(room.hand.communityCards).toEqual([]);
+    expect(room.hand.runout?.nextRevealAt).toBeGreaterThan(Date.now());
+    expect(room.players.map((p) => p.holeCardsRevealed)).toEqual([true, true]);
+    const deck = new Deck();
+    for (let i = 0; i < 6 && room.hand.phase !== "hand-complete"; i++) continueRunout(room, deck);
+    expect(room.hand.phase).toBe("hand-complete");
+    expect(room.players.reduce((n, p) => n + p.chips, 0)).toBe(1005);
+  });
+
   it("paces one street per continueRunout call instead of resolving instantly", () => {
     const p1 = makePlayer("p1", 0, 20);
     const p2 = makePlayer("p2", 1, 100);

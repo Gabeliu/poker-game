@@ -34,15 +34,48 @@ type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerE
  */
 
 /** Shortest and longest pause before an AI player acts (ms). */
-const MIN_THINK_MS = 550;
+const MIN_THINK_MS = 450;
 const MAX_THINK_MS = 6_000;
 /** Always this much of the turn clock left when it acts. */
 const CLOCK_MARGIN_MS = 1_500;
 /** Extra at the start of a street, while its cards are dealt on screen. */
 const NEW_HAND_PAUSE_MS = 1_000;
 const NEW_STREET_PAUSE_MS = 700;
-/** After someone's raise or all-in, room for their Regular's move. */
-const AFTER_SHOW_MS = 1_700;
+/** After someone's bet, raise or all-in, a beat to take it in before
+ * answering (their Regular's move is playing). A fold of junk comes sooner. */
+const AFTER_SHOW_MS = 1_200;
+const AFTER_SHOW_QUICK_MS = 650;
+/** With no person left in the hand to play against, only AI players, the
+ * rest of it goes this much quicker: whoever's at the table is waiting on
+ * the next deal, not reading anyone. */
+const WATCHING_PACE = 0.6;
+
+export interface PaceInput {
+  /** The bot's own think time for this decision (BotDecision.thinkMs). */
+  thinkMs: number;
+  /** BotDecision.effort: 0 obvious, 1 a hard call. */
+  effort: number;
+  /** First to act on this street (its cards are still being dealt). */
+  firstOnStreet: boolean;
+  preflop: boolean;
+  /** The last action was a bet, raise or all-in. */
+  afterShow: boolean;
+  /** Time left on the turn clock (ms). */
+  timeLeftMs: number;
+  /** No person is still in the hand (they've all folded, or weren't dealt in). */
+  watching: boolean;
+}
+
+/** When an AI player acts, from its think time and what's on screen. */
+export function paceMove(input: PaceInput, random: () => number): number {
+  let delay = input.thinkMs * (input.watching ? WATCHING_PACE : 1);
+  if (input.firstOnStreet) delay += input.preflop ? NEW_HAND_PAUSE_MS : NEW_STREET_PAUSE_MS;
+  if (input.afterShow) {
+    const beat = input.effort === 0 ? AFTER_SHOW_QUICK_MS : AFTER_SHOW_MS;
+    delay = Math.max(delay, (beat + random() * 400) * (input.watching ? 0.8 : 1));
+  }
+  return clampDelay(delay, input.timeLeftMs);
+}
 
 interface Pending {
   key: string;
@@ -65,6 +98,20 @@ function disarm(roomId: string): void {
   const p = pending.get(roomId);
   if (p) clearTimeout(p.timer);
   pending.delete(roomId);
+}
+
+/** Tables with AI players right now, and how many AI players are seated
+ * at them (for the owner's page). */
+export function botTablesNow(): { tables: number; players: number } {
+  let tables = 0;
+  let players = 0;
+  for (const roomId of tablesWithBots) {
+    const seated = roomStore.get(roomId)?.players.filter((p) => p.bot).length ?? 0;
+    if (!seated) continue;
+    tables++;
+    players += seated;
+  }
+  return { tables, players };
 }
 
 /** Everything the driver keeps for a table, dropped. */
@@ -161,17 +208,25 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
   );
   if (!decision) return null;
 
-  let delay = decision.thinkMs;
   const inHand = room.players.filter((p) => p.handStatus === "active");
-  if (inHand.every((p) => !p.hasActedThisStreet)) {
-    delay += room.hand.phase === "preflop" ? NEW_HAND_PAUSE_MS : NEW_STREET_PAUSE_MS;
-  }
   const last = notes?.hand.handNumber === room.hand.handNumber ? notes.hand.lastAction : null;
-  if (last && (last.label === "Raise" || last.label === "Bet" || last.label === "All in") && Date.now() - last.at < AFTER_SHOW_MS) {
-    delay = Math.max(delay, AFTER_SHOW_MS + Math.random() * 500);
-  }
-  const timeLeft = (room.hand.turnDeadline ?? Date.now()) - Date.now();
-  return { action: decision.action, delay: clampDelay(delay, timeLeft) };
+  const delay = paceMove(
+    {
+      thinkMs: decision.thinkMs,
+      effort: decision.effort,
+      firstOnStreet: inHand.every((p) => !p.hasActedThisStreet),
+      preflop: room.hand.phase === "preflop",
+      afterShow: Boolean(
+        last && (last.label === "Raise" || last.label === "Bet" || last.label === "All in") && Date.now() - last.at < AFTER_SHOW_MS + 400
+      ),
+      timeLeftMs: (room.hand.turnDeadline ?? Date.now()) - Date.now(),
+      // Every person has folded or wasn't dealt in. One who's all in is
+      // watching for how it goes, so it keeps its pace for them.
+      watching: !room.players.some((p) => !p.bot && (p.handStatus === "active" || p.handStatus === "all-in")),
+    },
+    Math.random
+  );
+  return { action: decision.action, delay };
 }
 
 /** After a move: what the action:submit handler does after a person's. */

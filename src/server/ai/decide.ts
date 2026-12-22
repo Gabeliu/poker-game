@@ -21,6 +21,9 @@ export interface BotDecision {
   action: ActionRequest;
   /** How long a person might take over this (ms), before pacing. */
   thinkMs: number;
+  /** How hard the decision was, 0 (nothing to think about: a junk fold, a
+   * free check with nothing) to 1 (a close call for a big share of the stack). */
+  effort: number;
   /** The bot's sense of its share of the pot, when it worked one out. */
   equity?: number;
   /** A word on why, for tests and debugging. Never sent to a client. */
@@ -144,8 +147,10 @@ function rangesFor(spot: Spot, notes: TableNotes | undefined, skill: Skill): Opp
 }
 
 /** Bets and raises after the flop usually mean strength — less so from a
- * player who's been caught bluffing — so a reading bot shades its equity
- * down a little for each one it faces. */
+ * player who's been caught bluffing, bets all the time or plays every hand,
+ * and most of all from one who hardly plays any — so a reading bot shades
+ * its equity down for each one it faces. (Tuned by simulation: with less,
+ * careful players' bets got paid off and Hard only broke even with them.) */
 function aggressionDiscount(spot: Spot, notes: TableNotes | undefined, skill: Skill): number {
   if (!notes || notes.hand.handNumber !== spot.view.hand.handNumber || skill.reads === 0) return 0;
   let discount = 0;
@@ -153,9 +158,9 @@ function aggressionDiscount(spot: Spot, notes: TableNotes | undefined, skill: Sk
     const shots = notes.hand.aggressionPostflop.get(o.id) ?? 0;
     if (!shots) continue;
     const reads = readsOf(notes.stats.get(o.id));
-    discount += Math.min(shots, 3) * 0.04 * skill.reads * (1 - reads.bluffiness) * (1.2 - reads.aggression * 0.5);
+    discount += Math.min(shots, 3) * 0.17 * skill.reads * (1 - reads.bluffiness) * (1.25 - reads.aggression * 0.6) * (1.3 - Math.min(1, reads.vpip * 1.6));
   }
-  return Math.min(discount, 0.22);
+  return Math.min(discount, 0.4);
 }
 
 /** How likely a bet gets everyone to fold, as far as this bot can tell. */
@@ -223,20 +228,49 @@ function toAction(intent: Intent, spot: Spot): ActionRequest {
   }
 }
 
-function thinkTime(spot: Spot, intent: Intent, p: Personality, random: () => number, trivial: boolean): number {
-  let ms = 650 + random() * 850;
-  if (spot.toCall > 0) ms += 250 + random() * 650;
-  const committing =
-    intent.kind === "shove" ||
-    spot.toCall > spot.ceiling * 0.33 ||
-    (intent.kind === "raise" && intent.to > spot.ceiling * 0.33);
-  if (committing) ms += 500 + random() * 1100;
-  if (trivial) ms *= 0.75;
-  const tempo = p.tempo * (1 + (random() * 2 - 1) * p.chaos * 0.6);
-  return ms * Math.max(0.4, tempo);
+/** What a decision came to, with what's needed to tell how hard it was. */
+interface Choice {
+  intent: Intent;
+  equity?: number;
+  /** The share of the pot it needed to carry on, when it faced a bet. */
+  need?: number;
+  why: string;
+  /** Nothing to think about: a junk hand folded, a free check with nothing. */
+  trivial?: boolean;
 }
 
-function decidePreflop(spot: Spot, p: Personality, skill: Skill, notes: TableNotes | undefined, random: () => number): { intent: Intent; equity?: number; why: string; trivial?: boolean } {
+/** How hard a decision is (see BotDecision.effort): how close it was, how
+ * much of the stack rides on it, how big the pot is, and the river last. */
+function effortOf(spot: Spot, choice: Choice): number {
+  if (choice.trivial) return 0;
+  const { intent } = choice;
+  const putIn =
+    intent.kind === "shove" ? spot.ceiling - spot.me.currentBet
+      : intent.kind === "raise" ? intent.to - spot.me.currentBet
+        : 0;
+  // What it's choosing to risk, or choosing not to call.
+  const stakes = clamp(Math.max(spot.toCall, putIn) / Math.max(1, spot.ceiling), 0, 1);
+  const potShare = clamp(spot.pot / Math.max(1, spot.pot + spot.ceiling), 0, 1);
+  const close =
+    choice.equity !== undefined && choice.need !== undefined
+      ? 1 - clamp(Math.abs(choice.equity - choice.need) / 0.18, 0, 1)
+      : 0.25;
+  const street = spot.street === "river" ? 0.1 : spot.street === "preflop" ? -0.05 : 0;
+  return clamp(0.08 + 0.42 * close + 0.32 * Math.sqrt(stakes) + 0.18 * potShare + street, 0, 1);
+}
+
+/** How long a person would take: an obvious fold or check well under a
+ * second, a close call for a lot of chips a few seconds, now and then a
+ * long tank. Its Regular's tempo stretches the hard ones more than the
+ * easy ones: even a slow player folds junk quickly. */
+function thinkTime(effort: number, p: Personality, random: () => number): number {
+  let ms = 420 + random() * 380 + effort * (450 + random() * 2600);
+  if (effort > 0.75 && random() < 0.25) ms += 1000 + random() * 1500;
+  const tempo = p.tempo * (1 + (random() * 2 - 1) * p.chaos * 0.6);
+  return ms * Math.max(0.45, 1 + (tempo - 1) * (0.35 + 0.65 * effort));
+}
+
+function decidePreflop(spot: Spot, p: Personality, skill: Skill, notes: TableNotes | undefined, random: () => number): Choice {
   const { bigBlind } = spot;
   const pct = preflopPercentile(spot.hole[0], spot.hole[1]);
   const positionLean = (spot.position - 0.5) * 0.16 * skill.position;
@@ -285,22 +319,22 @@ function decidePreflop(spot: Spot, p: Personality, skill: Skill, notes: TableNot
     // to make sense: nobody shoves 300 big blinds over a raise.
     const shoveable = spot.effective <= bigBlind * 40 || spot.effective < spot.pot * 3;
     return shoveable || (random() < p.shove * 0.4 && spot.effective <= bigBlind * 100)
-      ? { intent: { kind: "shove" }, equity, why: "premium shove" }
-      : { intent: reraise(), equity, why: "premium re-raise" };
+      ? { intent: { kind: "shove" }, equity, need, why: "premium shove" }
+      : { intent: reraise(), equity, need, why: "premium re-raise" };
   }
   if (willing && equity >= need) {
     return random() < p.aggression * 0.25 && equity > need + 0.12
-      ? { intent: reraise(), equity, why: "re-raise" }
-      : { intent: { kind: "call" }, equity, why: "call the raise" };
+      ? { intent: reraise(), equity, need, why: "re-raise" }
+      : { intent: { kind: "call" }, equity, need, why: "call the raise" };
   }
-  if (equity >= need && random() < p.stickiness) return { intent: { kind: "call" }, equity, why: "sticky call" };
+  if (equity >= need && random() < p.stickiness) return { intent: { kind: "call" }, equity, need, why: "sticky call" };
   if (willing && random() < p.bluff * 0.1 && spot.toCall <= spot.ceiling * 0.12) {
-    return { intent: reraise(), equity, why: "light re-raise" };
+    return { intent: reraise(), equity, need, why: "light re-raise" };
   }
-  return { intent: { kind: "fold" }, equity, why: "fold to the raise" };
+  return { intent: { kind: "fold" }, equity, need, why: "fold to the raise" };
 }
 
-function decidePostflop(spot: Spot, p: Personality, skill: Skill, notes: TableNotes | undefined, random: () => number): { intent: Intent; equity: number; why: string; trivial?: boolean } {
+function decidePostflop(spot: Spot, p: Personality, skill: Skill, notes: TableNotes | undefined, random: () => number): Choice {
   const raw = estimateEquity({
     hole: spot.hole,
     board: spot.board,
@@ -336,7 +370,7 @@ function decidePostflop(spot: Spot, p: Personality, skill: Skill, notes: TableNo
     if (equity < 0.34 && random() < bluffChance) {
       return { intent: potBet(spot, betFraction(p, equity, random, true)), equity, why: "bluff" };
     }
-    return { intent: { kind: "check" }, equity, why: "check", trivial: equity < 0.3 };
+    return { intent: { kind: "check" }, equity, why: "check" };
   }
 
   const potOdds = spot.toCall / (spot.pot + spot.toCall);
@@ -347,20 +381,20 @@ function decidePostflop(spot: Spot, p: Personality, skill: Skill, notes: TableNo
   const mayRaise = spot.raises < 3 || equity > 0.92;
 
   if (mayRaise && equity >= raiseCut && random() < 0.25 + p.aggression * 0.6) {
-    if (!lastCard && random() < p.trap * 0.5) return { intent: { kind: "call" }, equity, why: "slow-play" };
-    if (committed || (shoveable && random() < p.shove * 0.15)) return { intent: { kind: "shove" }, equity, why: "raise all in" };
-    return { intent: potBet(spot, betFraction(p, equity, random)), equity, why: "value raise" };
+    if (!lastCard && random() < p.trap * 0.5) return { intent: { kind: "call" }, equity, need, why: "slow-play" };
+    if (committed || (shoveable && random() < p.shove * 0.15)) return { intent: { kind: "shove" }, equity, need, why: "raise all in" };
+    return { intent: potBet(spot, betFraction(p, equity, random)), equity, need, why: "value raise" };
   }
   if (equity >= need) {
     return committed && equity > 0.5
-      ? { intent: { kind: "shove" }, equity, why: "committed" }
-      : { intent: { kind: "call" }, equity, why: "priced in" };
+      ? { intent: { kind: "shove" }, equity, need, why: "committed" }
+      : { intent: { kind: "call" }, equity, need, why: "priced in" };
   }
   if (opponents === 1 && spot.toCall < spot.ceiling * 0.25 && random() < p.bluff * 0.12 * (0.4 + folds)) {
-    return { intent: potBet(spot, betFraction(p, equity, random, true)), equity, why: "bluff raise" };
+    return { intent: potBet(spot, betFraction(p, equity, random, true)), equity, need, why: "bluff raise" };
   }
-  if (spot.toCall <= spot.pot * 0.1 && random() < p.stickiness) return { intent: { kind: "call" }, equity, why: "too cheap to fold" };
-  return { intent: { kind: "fold" }, equity, why: "fold" };
+  if (spot.toCall <= spot.pot * 0.1 && random() < p.stickiness) return { intent: { kind: "call" }, equity, need, why: "too cheap to fold" };
+  return { intent: { kind: "fold" }, equity, need, why: "fold" };
 }
 
 /** An easy bot's slip: what a beginner does without thinking it through. */
@@ -383,17 +417,21 @@ export function decideAction(
   if (!spot) return null;
   const p = moodOf(personality, random);
 
-  if (random() < skill.mistakes) {
-    const intent = slip(spot, random);
-    return { action: toAction(intent, spot), thinkMs: thinkTime(spot, intent, p, random, false), why: "slip" };
-  }
-
-  const choice = spot.street === "preflop"
-    ? decidePreflop(spot, p, skill, notes, random)
-    : decidePostflop(spot, p, skill, notes, random);
+  const choice: Choice = random() < skill.mistakes
+    ? { intent: slip(spot, random), why: "slip" }
+    : spot.street === "preflop"
+      ? decidePreflop(spot, p, skill, notes, random)
+      : decidePostflop(spot, p, skill, notes, random);
+  const action = toAction(choice.intent, spot);
+  // A check takes as long whatever it holds: a quick check with nothing and
+  // a slow one with something would tell the table which is which.
+  const effort = action.action === "check"
+    ? effortOf(spot, { intent: { kind: "check" }, why: choice.why })
+    : effortOf(spot, choice);
   return {
-    action: toAction(choice.intent, spot),
-    thinkMs: thinkTime(spot, choice.intent, p, random, Boolean(choice.trivial)),
+    action,
+    thinkMs: thinkTime(effort, p, random),
+    effort,
     equity: choice.equity,
     why: choice.why,
   };

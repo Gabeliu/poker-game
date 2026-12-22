@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   turnTimeLimitSeconds: 30,
   runItTwiceEnabled: true,
   autoDeal: false,
+  botRebuy: false,
 };
 
 function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
@@ -65,6 +66,7 @@ function sanitizeSettings(partial: Partial<RoomSettings>): RoomSettings {
     turnTimeLimitSeconds: Math.floor(turnSeconds),
     runItTwiceEnabled: Boolean(merged.runItTwiceEnabled),
     autoDeal: Boolean(merged.autoDeal),
+    botRebuy: Boolean(merged.botRebuy),
   };
 }
 
@@ -230,10 +232,12 @@ export function characterHolder(room: RoomState, character: CharacterId, playerI
 }
 
 /** Every Regular someone at this table has, for a picker that opens before
- * its player has joined. Just which ones: who holds them is for the table. */
+ * its player has joined. Just which ones: who holds them is for the table.
+ * AI players' don't count: a person who picks one gets it (pickRegular). */
 export function takenCharacters(room: RoomState): CharacterId[] {
   const taken = new Set<CharacterId>();
   for (const p of room.players) {
+    if (p.bot) continue;
     if (p.character) taken.add(p.character);
     if (p.pendingCharacter) taken.add(p.pendingCharacter);
   }
@@ -294,6 +298,9 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
   const viewer = viewerPlayerId ? players.find((p) => p.id === viewerPlayerId) : undefined;
   return {
     ...rest,
+    // Only their own: the ledger gains a line per player every hand, and
+    // the whole table's would make every update bigger as the night goes on.
+    ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
     players: players.map((p) =>
       toPublicPlayer(p, p.id === viewerPlayerId ? "self" : "none")
     ),
