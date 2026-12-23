@@ -125,8 +125,9 @@ test.describe("Tycoon, for G-Money", () => {
     // It takes nothing over: the host can answer once it's their turn.
     await expect(host.getByTestId("action-fold")).toBeVisible({ timeout: 8_000 });
     await host.getByTestId("action-fold").click();
-    // And the pot's theirs, with the win to go with it.
-    await expect(cutIn).toBeVisible({ timeout: 8_000 });
+    // And the pot's theirs, with the win to go with it (the all-in may still
+    // be on its way out).
+    await expect(host.locator('[data-testid="ability"][data-char="tycoon"][data-kind="win"]')).toBeVisible({ timeout: 8_000 });
   });
 
   test("a reload keeps it; another name doesn't have it", async ({ browser }) => {
