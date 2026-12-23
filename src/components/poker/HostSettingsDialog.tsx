@@ -17,9 +17,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatChips } from "@/lib/format";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
 import { MAX_TURN_SECONDS, MIN_TURN_SECONDS } from "@/lib/roomLimits";
-import type { PublicPlayer, RoomSettings } from "@/lib/types";
+import type { BuyInSummary, PublicPlayer, RoomSettings } from "@/lib/types";
+import { buyInLine } from "./BuyInsTable";
 import { botBuyInFor } from "@/lib/bots";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
+import { fateLine, seatFate } from "./SeatChanges";
 import { BlindFields } from "./BlindFields";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useRoomStore } from "@/hooks/useRoomStore";
@@ -29,6 +31,7 @@ import { Bot } from "lucide-react";
 interface HostSettingsDialogProps {
   settings: RoomSettings;
   players: PublicPlayer[];
+  buyIns?: BuyInSummary[];
   hostPlayerId: string;
   onUpdateSettings: (settings: Partial<RoomSettings>) => Promise<{ ok: true } | { ok: false; error: string }>;
   onRemovePlayer: (playerId: string) => void;
@@ -42,6 +45,7 @@ export function HostSettingsDialog({
   hostPlayerId,
   onUpdateSettings,
   onRemovePlayer,
+  buyIns,
   onTransferOwnership,
   children,
 }: HostSettingsDialogProps) {
@@ -75,6 +79,8 @@ export function HostSettingsDialog({
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
   const pendingRemovePlayer = players.find((p) => p.id === pendingRemoveId);
   const removeBot = useRoomStore((s) => s.removeBot);
+  const keepPlayer = useRoomStore((s) => s.keepPlayer);
+  const handInProgress = useRoomStore((s) => s.room?.status === "in-hand");
   // Nothing to confirm: an AI player can always be added again.
   const takeOffBot = async (playerId: string) => {
     const res = await removeBot(playerId);
@@ -247,7 +253,10 @@ export function HostSettingsDialog({
 
           <TabsContent value="players" className="pt-2">
             <div className="flex flex-col gap-2 max-h-80 overflow-y-auto">
-              {players.map((p) => (
+              {players.map((p) => {
+                const fate = seatFate(p);
+                const boughtIn = buyInLine(buyIns?.find((b) => b.playerId === p.id), t);
+                return (
                 <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
                   <div>
                     <p className="text-sm font-medium">
@@ -255,15 +264,19 @@ export function HostSettingsDialog({
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {p.bot && <><Bot className="mr-1 inline h-3 w-3 align-[-2px] text-[var(--accent-lime)]" aria-hidden />{t.bots.label(t.bots.levels[p.bot.difficulty])} · </>}
-                      {p.bot?.leaving ? t.bots.leaving : <>{formatChips(p.chips)} {t.common.chips}</>}
+                      {fate ? fateLine(fate, t) : <>{formatChips(p.chips)} {t.common.chips}</>}
                     </p>
+                    {boughtIn && <p className="text-xs text-muted-foreground tabular-nums" data-testid="settings-buyin">{boughtIn}</p>}
                   </div>
-                  {p.bot ? (
+                  {fate === "leaving" ? (
+                    <Button size="sm" variant="outline" data-testid="keep-player" onClick={() => void keepPlayer(p.id)}>
+                      {t.seats.keep}
+                    </Button>
+                  ) : p.bot ? (
                     <Button
                       size="sm"
                       variant="outline"
                       className="border-destructive/40 text-destructive hover:bg-destructive/10"
-                      disabled={p.bot.leaving}
                       data-testid="remove-bot"
                       onClick={() => void takeOffBot(p.id)}
                     >
@@ -285,7 +298,8 @@ export function HostSettingsDialog({
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </TabsContent>
         </Tabs>
@@ -293,6 +307,7 @@ export function HostSettingsDialog({
       {pendingRemovePlayer && (
         <ConfirmRemoveDialog
           playerName={pendingRemovePlayer.displayName}
+          afterHand={handInProgress && ["active", "all-in", "folded"].includes(pendingRemovePlayer.handStatus)}
           open={Boolean(pendingRemoveId)}
           onOpenChange={(v) => { if (!v) setPendingRemoveId(null); }}
           onConfirm={() => onRemovePlayer(pendingRemovePlayer.id)}

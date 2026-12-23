@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Armchair, Bot, Link2, Plus } from "lucide-react";
+import { Armchair, ArrowLeftRight, Bot, Link2, Plus } from "lucide-react";
 
 interface EmptySeatProps {
   position: ArcPosition;
@@ -23,12 +23,17 @@ interface EmptySeatProps {
   /** The host's "add an AI player here" menu, given a way to close the
    * seat's menu; absent for everyone else. */
   botMenu?: (close: () => void) => React.ReactNode;
+  /** The host is choosing a seat for someone: this one's a place for them. */
+  placing?: { name: string; onPlace: () => void };
+  /** Someone's moving here once the hand is over ("other"), or this is the
+   * seat the viewer is being asked to take, or is about to ("you"). */
+  kept?: { by: "you" | "other"; label: string };
 }
 
 /** An unoccupied seat — subtle and recessive compared to an occupied one,
  * but never fully invisible, so the table always reads as a real room with
  * open chairs rather than an empty oval. */
-export function EmptySeat({ position, canSit, onSit, canMove, moveBlocked, canInvite, onInvite, botMenu }: EmptySeatProps) {
+export function EmptySeat({ position, canSit, onSit, canMove, moveBlocked, canInvite, onInvite, botMenu, placing, kept }: EmptySeatProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   // The seat's menu, or (for the host) the AI player menu it leads to.
@@ -64,6 +69,23 @@ export function EmptySeat({ position, canSit, onSit, canMove, moveBlocked, canIn
   );
 
   const style = { left: `${position.xPct}%`, top: `${position.yPct}%`, transform: "translate(-50%, -50%)" } as const;
+
+  if (kept || placing) {
+    const label = kept ? kept.label : t.seats.here;
+    const shared = {
+      className: "empty-seat group absolute flex flex-col items-center gap-1", style, title: kept ? kept.label : t.seats.placeHere(placing!.name),
+      "data-testid": "empty-seat", "data-kept": kept?.by, "data-placing": kept ? undefined : "", "data-top-seat-button": isTopCenterPosition(position) ? "" : undefined,
+    };
+    const inside = (
+      <>
+        <span className="empty-avatar flex items-center justify-center"><ArrowLeftRight className="h-3.5 w-3.5" aria-hidden /></span>
+        <span className="empty-label">{label}</span>
+      </>
+    );
+    return kept
+      ? <div {...shared}>{inside}</div>
+      : <button type="button" {...shared} aria-label={t.seats.placeHere(placing!.name)} data-seat-action="place" onClick={placing!.onPlace}>{inside}</button>;
+  }
 
   if (!interactive) {
     return (

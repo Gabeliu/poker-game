@@ -51,7 +51,7 @@ function useNowPlaying() {
 export function SoundControl() {
   const t = useT();
   const credits: { text: string; href?: string }[] = [
-    ...MUSIC_LIBRARY.map((m) => ({ text: t.sound.creditMusic(m.title, m.artist), href: "https://www.scottbuckley.com.au" })),
+    ...MUSIC_LIBRARY.flatMap((m) => (m.artist ? [{ text: t.sound.creditMusic(m.title, m.artist), href: "https://www.scottbuckley.com.au" }] : [])),
     { text: t.sound.creditStingers },
   ];
   const s = useAudioSettings();
@@ -121,7 +121,7 @@ export function SoundControl() {
           <VolumeRow label={t.sound.notifications} testId="sound-notify-slider" value={s.notifyVolume} onChange={s.setNotifyVolume} disabled={!s.enabled} />
           {nowPlaying && s.enabled && s.musicEnabled && (
             <p className="text-[10px] leading-snug text-[var(--text-secondary)]" data-testid="now-playing">
-              {t.sound.nowPlaying(nowPlaying.title, nowPlaying.artist)}
+              {nowPlaying.artist ? t.sound.nowPlaying(nowPlaying.title, nowPlaying.artist) : t.sound.nowPlayingOurs(nowPlaying.title)}
             </p>
           )}
         </div>

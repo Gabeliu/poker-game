@@ -3,6 +3,7 @@
 import { PlayerAvatar } from "./PlayerAvatar";
 import { SeatName } from "./SeatName";
 import { exactIfShort, shortChips } from "@/lib/format";
+import { fateLine, seatFate } from "./SeatChanges";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Dict } from "@/lib/i18n";
@@ -41,7 +42,9 @@ export function PlayerListPanel({
         {t.players.title} <span className="text-[var(--text-secondary)]/60">{players.length}</span>
       </h3>
       <div className="flex flex-col gap-1">
-        {sorted.map((p) => (
+        {sorted.map((p) => {
+          const fate = seatFate(p);
+          return (
           <div
             key={p.id}
             className={cn(
@@ -57,13 +60,14 @@ export function PlayerListPanel({
                 className={cn("player-list-name text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} />
               <p className="text-[10px] tabular-nums text-[var(--text-secondary)]">
                 {p.isHost ? `${t.common.host} · ` : ""}
-                {p.bot ? `${t.bots.tag} · ${t.bots.levels[p.bot.difficulty]} · ` : ""}
-                {p.bot?.leaving ? t.bots.leaving : statusFor(p, handInProgress, t)}
+                {p.bot ? `${t.bots.tag} · ${p.bot.boss ? t.bots.boss : t.bots.levels[p.bot.difficulty]} · ` : ""}
+                {fate ? fateLine(fate, t) : statusFor(p, handInProgress, t)}
               </p>
             </div>
             <span className="text-xs tabular-nums text-[var(--text-primary)]" title={exactIfShort(p.chips)}>{shortChips(p.chips)}</span>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

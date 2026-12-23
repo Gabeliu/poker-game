@@ -9,7 +9,7 @@ interface LoadingExperienceProps {
   text: string;
 }
 
-/** A Felt-themed transition screen for create/join/reconnect — never a
+/** A card-table transition screen for create/join/reconnect — never a
  * generic spinner. Only stays up as long as the real work takes; the
  * parent controls `show` directly rather than this component faking a
  * minimum duration. */

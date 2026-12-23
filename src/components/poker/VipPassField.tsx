@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRoomStore } from "@/hooks/useRoomStore";
@@ -16,15 +17,20 @@ import { useLang, useT } from "@/lib/i18n/LanguageProvider";
  * after they've picked a Regular. */
 export function useVipPass(name: string, className = "grid gap-1.5") {
   const kind = vipOf(name);
+  const { lang } = useLang();
   const [checking, setChecking] = useState(false);
   /** What the server said no to (in English), and whose passcode that was. */
   const [refused, setRefused] = useState<{ kind: VipKind; error: string } | null>(null);
 
+  // What was unlocked under one name isn't under the next one typed in.
+  useEffect(() => useRoomStore.getState().forgetUnlocks(), [name]);
+
   const check = async (): Promise<boolean> => {
-    if (!kind) return true;
-    setChecking(true);
+    setChecking(kind !== null);
     const res = await useRoomStore.getState().checkVip(name.trim());
     setChecking(false);
+    if (res.ok && res.note) toast(translateMessage(res.note, lang), { duration: 9000 });
+    if (!kind) return true;
     setRefused(res.ok ? null : { kind, error: res.error });
     if (!res.ok) document.getElementById(INPUT_ID)?.focus();
     return res.ok;

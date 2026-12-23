@@ -55,8 +55,9 @@ export function TycoonEntrance({ seed, line, vip, busy = false }: { seed: string
   );
 }
 
-/** One leaf of the gate: nine rows of gold studs, as a palace door has. */
-function Door({ side }: { side: "l" | "r" }) {
+/** One leaf of the gate (the owner's own game uses it too:
+ * backroom/Boss.tsx): nine rows of gold studs, as a palace door has. */
+export function Door({ side }: { side: "l" | "r" }) {
   return (
     <div className={`ty-door ${side}`}>
       <i className="ty-studs" />
@@ -72,7 +73,7 @@ function Door({ side }: { side: "l" | "r" }) {
 }
 
 /** Gold leaf coming down over the whole stage. */
-function GoldLeaf({ seed, n }: { seed: string; n: number }) {
+export function GoldLeaf({ seed, n }: { seed: string; n: number }) {
   const [flakes] = useState(() => {
     const rnd = seeded(seed);
     return Array.from({ length: n }, () => ({

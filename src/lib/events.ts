@@ -16,6 +16,7 @@ import type { BotDifficulty } from "./bots";
 import type { Banter } from "./banter";
 import type { Progress, Tell } from "./backRoom";
 import type { TicketError } from "./backRoomTicket";
+import type { AssistAnswer } from "./assist";
 
 // ---- Client -> Server ----
 
@@ -48,7 +49,8 @@ export interface ClientToServerEvents {
    * opening or joining a table checks both again. */
   "vip:check": (
     payload: { displayName: string; vipPass?: string },
-    ack: (res: { ok: true; unlocks: Entitlement[] } | { ok: false; error: string }) => void
+    /** `note`: something they should know, though they're let in. */
+    ack: (res: { ok: true; unlocks: Entitlement[]; note?: string } | { ok: false; error: string }) => void
   ) => void;
 
   /** The Back Room's coat check (server/services/backRoomSaves.ts): keep
@@ -113,9 +115,34 @@ export interface ClientToServerEvents {
     ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 
+  /** Removes a person — straight away, or after the hand they're in
+   * (`leaving`), when the table sees it coming and the host can still take
+   * it back (host:keepPlayer). */
   "host:removePlayer": (
     payload: { roomId: string; playerId: string },
+    ack: (res: { ok: true; leaving: boolean } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** Takes back a removal that's waiting for the hand to end, a person's or
+   * an AI player's. */
+  "host:keepPlayer": (
+    payload: { roomId: string; playerId: string },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The host picks an open seat for someone, or takes that back (`seat`
+   * null). An AI player, or the host, moves: now, or once the hand they're
+   * in is over. A person is asked, and answers with seat:answer. */
+  "host:moveSeat": (
+    payload: { roomId: string; playerId: string; seat: SeatNumber | null },
+    ack: (res: { ok: true; how: "moved" | "queued" | "asked" | "cancelled" } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** The asked player's answer. A no also calls off a move they'd agreed to
+   * that's still waiting for the hand to end. */
+  "seat:answer": (
+    payload: { roomId: string; accept: boolean },
+    ack: (res: { ok: true; how: "moved" | "queued" | "declined" } | { ok: false; error: string }) => void
   ) => void;
 
   "host:transferOwnership": (
@@ -183,6 +210,26 @@ export interface ClientToServerEvents {
   "runIt:choose": (
     payload: { roomId: string; choice: RunItChoice },
     ack: (res: { ok: true } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** G-Money's strategist (lib/assist.ts): on, which asks everyone else at
+   * the table first, or off. Refused for anyone without it unlocked. */
+  "assist:set": (
+    payload: { roomId: string; on: boolean },
+    ack: (res: { ok: true; how: "on" | "asked" | "off" } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** Another player's yes or no to it, which they can change any time. */
+  "assist:answer": (
+    payload: { roomId: string; agree: boolean },
+    ack: (res: { ok: true; how: "on" | "waiting" | "off" } | { ok: false; error: string }) => void
+  ) => void;
+
+  /** On their own turn: what it would do. `glance`: straight away, from what
+   * it knows by heart; otherwise worked out, in a second or two. */
+  "assist:advise": (
+    payload: { roomId: string; glance?: boolean },
+    ack: (res: { ok: true; answer: AssistAnswer } | { ok: false; error: string }) => void
   ) => void;
 
   /** The club (see lib/club.ts): never touches chips or the hand. A call

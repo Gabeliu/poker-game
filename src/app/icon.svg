@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Noirante's spade, cut from the O of the wordmark. -->
+  <path fill="#0b1012" d="M9 2 57 0l7 9-3 48-9 7L6 62 0 53 3 8Z"/>
+  <path fill="#c4f450" d="M34 7c2 9 20 16 20 29 0 10-11 15-17 9l5 13-20-1 6-12c-7 5-18 1-17-10C12 23 31 18 34 7Z"/>
+</svg>

@@ -1,7 +1,7 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
 import { banterCount, type BanterKind } from "@/lib/banter";
-import { regularOf, type RegularId } from "@/lib/characters";
+import { whoPlays, type HouseId } from "@/lib/characters";
 import type { TableThrow, ThrowItem } from "@/lib/club";
 import type { Player, RoomState } from "@/lib/types";
 import { feelResult, feelShown, feelThrow, forgetMoods, moodOf, newHandMoods } from "@/server/ai/moods";
@@ -38,7 +38,7 @@ interface Manners {
   volley: boolean;
 }
 
-const MANNERS: Record<RegularId, Manners> = {
+const MANNERS: Record<HouseId, Manners> = {
   ace: { talk: 0.7, back: 0.5, arsenal: ["rose", "tomato"], quick: 1.1, volley: false },
   shark: { talk: 0.35, back: 0.4, arsenal: ["fish"], quick: 1.7, volley: false },
   jinx: { talk: 0.7, back: 0.75, arsenal: ["fish", "ice", "tomato", "rose", "drink"], quick: 0.9, volley: false },
@@ -47,6 +47,7 @@ const MANNERS: Record<RegularId, Manners> = {
   monarch: { talk: 0.55, back: 0.45, arsenal: ["ice", "drink"], quick: 1.4, volley: false },
   zip: { talk: 0.8, back: 0.85, arsenal: ["tomato", "fish"], quick: 0.5, volley: false },
   gremlin: { talk: 0.9, back: 1, arsenal: ["fish", "tomato", "ice"], quick: 0.75, volley: true },
+  tycoon: { talk: 0.6, back: 0.5, arsenal: ["drink", "rose"], quick: 1.8, volley: false },
 };
 
 const UNKIND: ReadonlySet<ThrowItem> = new Set(["tomato", "fish"]);
@@ -78,7 +79,7 @@ const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * ite
 
 const seatedBots = (room: RoomState) => room.players.filter((p) => p.bot && p.seat !== null);
 const talking = (room: RoomState) => room.settings.botTalk !== false;
-const mannersOf = (p: Player) => MANNERS[regularOf(p)];
+const mannersOf = (p: Player) => MANNERS[whoPlays(p)];
 
 function later(roomId: string, ms: number, run: (room: RoomState) => void): void {
   const table = tables.get(roomId);
@@ -102,7 +103,7 @@ function say(io: AppServer, roomId: string, botId: string, kind: BanterKind, del
     if (!answer && now - table.spokeAt < TABLE_GAP_MS) return;
     table.spokeAt = now;
     table.spoke.set(botId, now);
-    const character = regularOf(bot);
+    const character = whoPlays(bot);
     io.to(roomId).emit("club:banter", {
       roomId,
       line: { id: generateRequestId(), from: botId, character, kind, n: Math.floor(Math.random() * banterCount(character, kind)), at: now },
@@ -233,7 +234,7 @@ function settle(io: AppServer, room: RoomState): void {
   if (!loser) return;
   const gone = loser.chips <= 0 && !loser.pendingChipTopUp;
   const m = mannersOf(loser);
-  if (gone && !room.settings.botRebuy) say(io, room.id, loser.id, "bust", 2_400, true);
+  if (gone && !room.settings.botRebuy && !room.run?.cases) say(io, room.id, loser.id, "bust", 2_400, true);
   else if (!gone && chance(0.25 + m.talk * 0.6)) say(io, room.id, loser.id, "lose", winner ? 2_600 : 1_900, true);
 
   // Sore loser: something flies at whoever took it.

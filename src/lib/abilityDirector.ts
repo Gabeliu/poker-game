@@ -33,17 +33,28 @@ export const ABILITY_BEAT_MS = {
 /** How long each variant stays on screen (ms), the same for every Regular.
  * Longer than its beat: the extra is all hold — the move landed and its
  * name readable — because at beat length the name was gone before most
- * people had read it. Entrances and exits keep the beat's speed. */
+ * people had read it. Entrances keep the beat's speed; exits have a length
+ * of their own (EXIT_MS). A full move's closing hit (STINGER_CLOSE_S in
+ * audio/music.ts) comes as its exit starts. */
 export const ABILITY_MS = {
-  skill: { full: 1700, lite: 1000, stamp: 1100 },
-  ultimate: { full: 2800, lite: 1500, stamp: 1300 },
+  skill: { full: 1800, lite: 1000, stamp: 1100 },
+  ultimate: { full: 2880, lite: 1500, stamp: 1300 },
   win: { full: 4000, lite: 2400, stamp: 1300 },
 } as const;
+
+/** How long a show takes to leave, at least. On the short beats the drawn
+ * exit was over in 40 to 90 ms: gone between two frames, as if something had
+ * cut it off. */
+export const EXIT_MS = { full: 200, lite: 160, stamp: 140 } as const;
+
+export function abilityExit(variant: AbilityVariant): number {
+  return EXIT_MS[variant];
+}
 
 /** The last part of a win's hold, when everything in it has happened and
  * the winner simply stands there: its sound's closing hit comes as this
  * starts, with time to ring out before the show leaves. */
-export const WIN_REST_MS = 450;
+export const WIN_REST_MS = 372;
 
 export function abilityRest(kind: AbilityKind, variant: AbilityVariant): number {
   return kind === "win" && variant === "full" ? WIN_REST_MS : 0;
@@ -131,15 +142,22 @@ export function abilityBeat(kind: AbilityKind, variant: AbilityVariant): number 
  * Stretches a performance's hold to fill its on-screen time. Every
  * animation in it was drawn on the beat clock; this re-times them so that
  * everything up to `hold[0]` of the beat plays exactly as drawn, everything
- * from `hold[1]` (the exit) plays as drawn but later, and only the still
- * part between them lasts longer. The last `rest` ms before the exit are
- * left empty: what happens in the hold is over by then. Runs once, as the
- * performance mounts.
+ * from `hold[1]` (the exit) plays later, over at least `exit` ms, and the
+ * still part between them lasts as long as it takes to fill the rest. The
+ * last `rest` ms before the exit are left empty: what happens in the hold is
+ * over by then. Runs once, as the performance mounts.
  */
-export function stretchHold(animations: readonly Animation[], beat: number, total: number, hold: readonly [number, number], rest = 0): void {
+export function stretchHold(
+  animations: readonly Animation[],
+  beat: number,
+  total: number,
+  hold: readonly [number, number],
+  { rest = 0, exit = 0 }: { rest?: number; exit?: number } = {}
+): void {
   if (!(total > beat) || !(beat > 0)) return;
-  const a = beat * hold[0], b = beat * hold[1], extra = total - beat;
-  const warp = (t: number) => (t <= a ? t : t >= b ? t + extra : a + ((t - a) * (b - a + extra - rest)) / (b - a));
+  const a = beat * hold[0], b = beat * hold[1], out = Math.max(beat - b, exit), leaves = total - out;
+  if (leaves - rest <= a) return;
+  const warp = (t: number) => (t <= a ? t : t >= b ? leaves + ((t - b) * out) / (beat - b) : a + ((t - a) * (leaves - rest - a)) / (b - a));
   for (const animation of animations) {
     const effect = animation.effect;
     if (!(effect instanceof KeyframeEffect)) continue;
@@ -148,8 +166,8 @@ export function stretchHold(animations: readonly Animation[], beat: number, tota
     if (!(length > 0) || !Number.isFinite(start)) continue;
     const from = warp(start), to = warp(start + length);
     const frames = effect.getKeyframes().map((frame) => {
-      const { computedOffset, offset, ...rest } = frame;
-      return { ...rest, offset: Math.min(1, Math.max(0, (warp(start + computedOffset * length) - from) / (to - from))) };
+      const { computedOffset, offset, ...look } = frame;
+      return { ...look, offset: Math.min(1, Math.max(0, (warp(start + computedOffset * length) - from) / (to - from))) };
     });
     effect.setKeyframes(frames);
     effect.updateTiming({ delay: from, duration: to - from });

@@ -19,14 +19,8 @@ async function addBotFromLobby(host: Page, level: "easy" | "medium" | "hard", wh
 }
 
 async function addBotAtSeat(host: Page, level: "easy" | "medium" | "hard", who: string): Promise<void> {
-  // A popover that has just been closed (the requests panel, by Escape) can
-  // hand focus back as this one opens, which closes it: open it again.
-  await expect(async () => {
-    if (!(await host.getByTestId("seat-add-bot").isVisible())) {
-      await host.locator('[data-testid="empty-seat"][data-seat-action="menu"]').first().click();
-    }
-    await host.getByTestId("seat-add-bot").click({ timeout: 2000 });
-  }).toPass({ timeout: 20_000 });
+  await host.locator('[data-testid="empty-seat"][data-seat-action="menu"]').first().click();
+  await host.getByTestId("seat-add-bot").click();
   await host.getByTestId(`bot-level-${level}`).click();
   await host.getByTestId(`bot-pick-${who}`).click();
   await expect(host.getByTestId("bot-menu")).toHaveCount(0);
@@ -316,7 +310,7 @@ test.describe("AI players", () => {
     expect(overlaps).toEqual([]);
   });
 
-  test("the host removes players from their name: AI players at once or after their hand, people between hands", async ({ browser }) => {
+  test("the host removes players from their name: at once between hands, or after the one they're in", async ({ browser }) => {
     test.setTimeout(300_000);
     const host = await (await browser.newContext()).newPage();
     const guest = await (await browser.newContext()).newPage();
@@ -343,19 +337,20 @@ test.describe("AI players", () => {
     await expect(guest.locator('[data-testid="player-seat"][data-player-name="Riot"]')).toHaveCount(0);
     await expect(host.locator('[data-testid="player-seat"][data-player-name="Riot"]')).toHaveCount(0);
 
-    // During a hand: a person can't be removed yet; an AI player finishes the hand first.
+    // During a hand, anyone in it finishes it first (people: hostSeats.spec.ts).
     await host.getByTestId("start-hand-button").click();
     await expect(host.getByTestId("start-hand-button")).toHaveCount(0);
     await name(host, "Guest").click();
-    await expect(menu.getByTestId("player-menu-remove")).toBeDisabled();
-    await expect(menu).toContainText("You can remove them once this hand is over.");
+    await expect(menu.getByTestId("player-menu-remove")).toBeEnabled();
+    await expect(menu).toContainText("Either one waits until this hand is over.");
     await host.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
     await name(host, "Ghost").click();
     await menu.getByTestId("player-menu-remove").click();
     await expect(host.locator("body")).toContainText("Ghost will leave after this hand");
     await name(host, "Ghost").click();
-    await expect(menu.getByTestId("player-menu-remove")).toBeDisabled();
+    await expect(menu.getByTestId("player-menu-remove")).toHaveCount(0);
+    await expect(menu.getByTestId("player-menu-keep")).toBeEnabled();
     await expect(menu).toContainText("Leaving after this hand");
     await host.keyboard.press("Escape");
     // The hand plays out (Ghost still plays it), then Ghost goes.

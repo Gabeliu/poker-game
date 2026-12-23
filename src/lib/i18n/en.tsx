@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GAME_NAME } from "@/lib/brand";
 import { CHARACTERS, type CharacterId } from "@/lib/characters";
 import { DARES, THROW_LABELS, type DareId, type RepTier, type ThrowItem } from "@/lib/club";
 
@@ -29,15 +30,15 @@ const face = (rank: number): string => ({ 10: "10", 11: "J", 12: "Q", 13: "K", 1
  * markup in them return React nodes.
  *
  * Names are never translated: players' names, the Regulars' names and
- * "Felt Poker" stay as they are.
+ * the game's own (brand.ts) stay as they are.
  */
 export const en = {
   meta: {
-    title: "Felt — Play poker with friends",
+    title: `${GAME_NAME} — Play poker with friends`,
     description: "Create a private poker table, share the link, and play Texas Hold'em with virtual chips in real time.",
-    turnTitle: "▶ Your turn! · Felt Poker",
-    backRoomTitle: "The Back Room · Felt Poker",
-    ownerTitle: "Who's played · Felt",
+    turnTitle: `▶ Your turn! · ${GAME_NAME}`,
+    backRoomTitle: `The Back Room · ${GAME_NAME}`,
+    ownerTitle: `Who's played · ${GAME_NAME}`,
   },
 
   language: {
@@ -344,6 +345,39 @@ export const en = {
   removeDialog: {
     title: (name: string) => `Remove ${name}?`,
     body: "They’ll be removed from the table right away. They can rejoin with a new invite link.",
+    afterHand: "They’re in this hand, so they’ll finish it first. Everyone sees they’re leaving, and you can change your mind until it’s over.",
+    confirm: "Remove now",
+    confirmAfterHand: "Remove after this hand",
+  },
+
+  /** The host moving people round the table, and seeing them off. */
+  seats: {
+    move: "Move seat",
+    cancelMove: "Cancel the move",
+    keep: "Keep them here",
+    waitsForHand: "Either one waits until this hand is over.",
+    full: "Every seat is taken, so there's nowhere to move.",
+    placing: (name: string) => `Where should ${name} sit?`,
+    placingPerson: "They’ll be asked before anything happens.",
+    here: "Here",
+    placeHere: (name: string) => `Move ${name} to this seat`,
+    asked: (name: string) => `Asked ${name}. They can say yes or no.`,
+    queued: (name: string) => `${name} moves once this hand is over.`,
+    keptFor: (name: string) => `For ${name}`,
+    yours: "Yours next",
+    thisOne: "This one",
+    movingLine: "Moving after this hand",
+    askedLine: "Asked to change seats",
+    tags: { leaving: "Leaving", moving: "Moving", asked: "Asked" },
+    askTitle: "Change seats?",
+    ask: (host: string) => `${host} would like you to take the glowing seat.`,
+    askAfterHand: "You’d move once this hand is over.",
+    accept: "Move me",
+    stay: "Stay here",
+    youMove: "You’re changing seats after this hand.",
+    youLeave: "The host is removing you after this hand.",
+    gone: (name: string) => `${name} left`,
+    removedTitle: "You’re off the table",
   },
 
   players: {
@@ -366,6 +400,8 @@ export const en = {
     title: "Add an AI player",
     difficulty: "Difficulty",
     levels: { easy: "Easy", medium: "Medium", hard: "Hard" },
+    /** Instead of a level: the last game's owner. */
+    boss: "The owner",
     anyRegular: "Any Regular",
     anyRegularLine: "Whoever's free",
     pickRegular: "Who plays",
@@ -407,7 +443,9 @@ export const en = {
   backRoom: {
     title: "The Back Room",
     solo: "Play solo",
-    tagline: "Nine games. Take every chip, and the next chair is yours.",
+    tagline: "Nine games, then the owner. Take every chip, and the next chair is yours.",
+    /** Once the owner's been beaten. */
+    newOwner: "Under new ownership.",
     tellIntro: "Everyone in here has a tell: something that slips out just before they act. Learn it, then use it.",
     progress: (n: number, of: number) => `${n}/${of}`,
     progressLong: (n: number, of: number) => `${n} of ${of} games won`,
@@ -442,6 +480,7 @@ export const en = {
     choose: "Choose a Regular",
     locked: "Locked",
     lockedLine: (name: string) => `Beat ${name} first`,
+    lockedHouse: "Beat everyone first",
     play: (name: string) => `Play ${name}`,
     playEveryone: "Take them all on",
     again: (name: string) => `Play ${name} again`,
@@ -458,6 +497,7 @@ export const en = {
     houseRule: "House rule",
     stacks: (yours: string, theirs: string) => `${yours} against ${theirs}`,
     stacksEach: (yours: string, theirs: string) => `${yours} against ${theirs} each`,
+    stacksTwice: (first: string, second: string) => `${first} each, then ${second} each`,
     deal: "Deal me in",
     you: "You",
     /** In the header, where an ordinary table has its code. */
@@ -466,12 +506,13 @@ export const en = {
     knownTell: "Their tell",
     unknownTell: "Something slips out just before they act. Watch for it.",
     won: "Took every chip!",
-    wonHouse: "The Back Room is yours",
+    wonHouse: "You beat the whole room",
     lost: "Cleaned out",
     hands: (n: number) => (n === 1 ? "1 hand" : `${n} hands`),
     newBest: "Best yet",
     next: (name: string) => `Next: ${name}`,
     nextHouse: "Next: everyone",
+    nextBoss: "Next: the owner",
     rematch: "Rematch",
     board: "The Back Room",
     hint: (name: string) => `Watch ${name} just before a bet. Something slips out.`,
@@ -490,6 +531,7 @@ export const en = {
       deep: { name: "Deep water", line: "Deep stacks, a slow clock and nowhere to hide." },
       crown: { name: "The king's share", line: "Monarch starts with twice your chips." },
       house: { name: "Last call", line: "Everyone at once. By now you know their tells." },
+      vault: { name: "The second case", line: "Take every chip, and there’s another case under the table, to match everything in front of you." },
     } as Record<string, { name: string; line: string }>,
     /** Said across the table before the first hand; when they've been
      * cleaned out; and when they've cleaned you out. */
@@ -503,7 +545,37 @@ export const en = {
       shark: { before: "Swim out as far as you like.", beaten: "Huh.", beat: "You knew." },
       monarch: { before: "I've already written down how this ends.", beaten: "There appears to be an error in my notes.", beat: "Exactly as written." },
       house: { before: "Nobody walks out of here ahead. It's tradition.", beaten: "Same time tomorrow?", beat: "The house wins. It's in the name." },
+      tycoon: { before: "Sit. Bring all of it.", beaten: "Keep the chair. I’ll have the door mended in gold.", beat: "The house wins. I’d know. It’s my house." },
     } as Record<string, { before: string; beaten: string; beat: string }>,
+    /** The last game (components/poker/backroom/Boss.tsx). */
+    boss: {
+      /** Whose name is on the door, before you've got that far. */
+      owner: "The owner",
+      door: "Private",
+      /** Said one after another as the doors open. */
+      intro: ["You’ve cleaned out everyone who works for me.", "So now it’s my turn."],
+      cases: (chips: string) => `${chips} on the table. The other case stays shut, for now.`,
+      noTell: "No tell. The owner works out the odds, remembers how you play, and never sees your cards.",
+      /** When the first stack is gone. */
+      caseOpens: "The second case",
+      caseLine: (chips: string) => `${chips} more on the table. You’re level again.`,
+      wonTitle: "The house is yours",
+      deed: "Deed of the house",
+      deedLine: "The Back Room, both cases and every chip in them now belong to",
+      deedHands: (n: number) => (n === 1 ? "Won in a single hand" : `Won in ${n} hands`),
+      sealed: "Beaten alone. Sealed by the owner.",
+      helped: "Won with the strategist’s help. Beat the owner alone and the seal goes here.",
+      lostTitle: "The house keeps it",
+      lostFirst: "The second case never left the floor.",
+      lostSecond: "You emptied the first case. One more to go.",
+      /** The most chips you had at any point. */
+      peak: (yours: string, all: string) => `At your best you had ${yours} of ${all}`,
+      hints: [
+        "The owner’s bets are sized so you can’t tell a bluff from the real thing. Look at the price, not the size.",
+        "Give up on the same street every time and the owner will notice, and bet there.",
+        "Small pots with weak hands, big pots with strong ones. The owner punishes the ones in between.",
+      ],
+    },
     /** `shows` appears over them as it slips out; `means` is what the
      * player learns. */
     tells: {
@@ -539,6 +611,19 @@ export const en = {
     input: "Chat message",
     placeholder: "Message…",
     send: "Send message",
+  },
+
+  /** The host's sheet of what everyone has bought in for. */
+  buyIns: {
+    open: "Everyone's buy-ins, and your chip history",
+    title: "Everyone's buy-ins",
+    onlyYou: "Only you, as host, can see this.",
+    boughtIn: "Bought in",
+    now: "Now",
+    net: "Up / down",
+    total: "Total",
+    left: "Left the table",
+    line: (total: string, times: number, net: string) => `Bought in ${total}${times > 1 ? ` (${times} times)` : ""} · ${net}`,
   },
 
   ledger: {
@@ -581,8 +666,6 @@ export const en = {
     save: "Save settings",
     hostTag: "(host)",
     makeHost: "Make host",
-    removeAfterHand: "You can remove them once this hand is over.",
-    botLeavesAfterHand: "They'll finish this hand, then go.",
   },
 
   runIt: {
@@ -676,11 +759,91 @@ export const en = {
     silent: "Play in silent mode",
     silentHint: "Keeps sound on when your phone’s ringer is switched off",
     credits: "Music & sound credits",
+    nowPlayingOurs: (title: string) => `Now playing: “${title}”, written for this game`,
     creditMusic: (title: string, artist: string) => `“${title}” by ${artist} – released under CC-BY 4.0. www.scottbuckley.com.au`,
-    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments are synthesised for the game.",
+    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments, and the music and sounds of the last Back Room game, are synthesised for the game.",
   },
 
   /** Choosing a Regular. */
+  /** G-Money's strategist (lib/assist.ts). */
+  assist: {
+    name: "The Strategist",
+    open: "Bring in the strategist",
+    close: "Put the strategist away",
+    /** Between names. */
+    and: ", ",
+    needsPasscode: "The strategist is locked: this server hasn’t checked your passcode.",
+    /** Everyone else is asked before it says a word. */
+    asked: (names: string) => `Asked ${names}. It starts once everyone agrees.`,
+    waiting: (names: string) => `Waiting for ${names} to agree`,
+    watching: "Watching the table",
+    thinking: "Thinking it over",
+    noSeal: "With my help, beating the owner won’t earn the gold seal.",
+    useAnyway: "Help me anyway",
+    alone: "I’ll go it alone",
+    more: "Show the reasoning",
+    less: "Hide the reasoning",
+    raiseTo: (amount: string) => `Raise to ${amount}`,
+    betTo: (amount: string) => `Bet ${amount}`,
+    allIn: (amount: string) => `All in ${amount}`,
+    setAmount: (move: string) => `Open the bet panel at: ${move}`,
+    equity: "Your share",
+    equityLong: "of the pot, against what they might hold",
+    price: "To call",
+    priceLong: "is what a call has to win to pay for itself",
+    free: "Free",
+    pot: "Pot",
+    deep: "Behind",
+    bigBlinds: (n: string) => `${n} BB`,
+    position: { last: "You act last", first: "You act first" },
+    moves: "What I’d do",
+    worth: "Worth",
+    worthLong: "chips on average, against folding now",
+    why: {
+      mix: "Close one. Mixing it up is the right answer.",
+      foldStart: "Not a hand to start with from this seat.",
+      openStart: "Good enough to come in raising from this seat.",
+      foldPrice: (have: string, need: string) => `A call needs ${need} and you have about ${have}.`,
+      foldClose: "About break-even on paper, and it rarely plays out that well.",
+      callPrice: (have: string, need: string) => `You have about ${have} and a call only needs ${need}.`,
+      callClose: "A close price now, with more to win later.",
+      value: "You’re ahead of most of what they’d hold. Make them pay.",
+      bluff: "Not the best hand, but a bet makes better ones fold.",
+      pressure: "A good spot to put the pressure on.",
+      check: "Nothing to gain from betting yet.",
+      trap: "Strong enough to let them do the betting.",
+    },
+    range: (name: string) => `What ${name} might hold`,
+    width: (share: string) => `About ${share} of all hands`,
+    cell: { likely: "likely", possible: "possible", rare: "unlikely", none: "ruled out" },
+    gridHint: "Pairs run corner to corner, suited hands above. Tap one to read it.",
+    reads: (vpip: string, fold: string, hands: number) => `Plays ${vpip} of hands, folds to ${fold} of bets (${hands} hands seen)`,
+    habits: {
+      foldsLots: (seen: string, usual: string) => `Folds too much: ${seen}, where ${usual} is balanced. Bluff a little more.`,
+      foldsLittle: (seen: string, usual: string) => `Hardly folds: ${seen}, where ${usual} is balanced. Bet your good hands, skip the bluffs.`,
+      raisesLots: (seen: string, usual: string) => `Raises too much: ${seen}, where ${usual} is balanced. Call a little lighter.`,
+      raisesLittle: (seen: string, usual: string) => `Rarely raises: ${seen}, where ${usual} is balanced. Believe them when they do.`,
+    },
+    confidence: { checked: "Checked", good: "Solid", fair: "Fair", rough: "Rough" },
+    confidenceLine: {
+      checked: (left: string) => `Measured: a perfect opponent could win ${left} of the pot from this at most, at these bet sizes and ranges.`,
+      good: "Worked through properly, though not measured.",
+      fair: "A shorter look. Good for the big picture.",
+      rough: "An estimate. Trust your own read too.",
+    },
+    small: "It sees what you see: no hidden cards, and it isn’t perfect play.",
+    practice: "Practice",
+    practiceAria: (name: string) => `Practice table: ${name} has a strategist. About this`,
+    askTitle: "Practice table?",
+    ask: (name: string) => `${name} would like to play with a strategist: it suggests moves from what ${name} can already see, never from anyone’s hidden cards.`,
+    askFoot: "Only if everyone agrees, and you can stop it at any time.",
+    yes: "Fine by me",
+    no: "No thanks",
+    about: (name: string) => `${name} has a strategist suggesting moves. It never sees hidden cards, and everyone here agreed to it.`,
+    stop: "Stop it",
+    keep: "Leave it on",
+  },
+
   picker: {
     title: "Choose your Regular",
     portraitAlt: (name: string, species: string) => `${name} the ${species.toLowerCase()}`,
@@ -714,6 +877,7 @@ export const en = {
     unlockedTo: "Yours, and nobody else's.",
     locked: (name: string) => `${name} is locked`,
     lockedShort: "Locked",
+    premiumOnly: "Premium. Look, don't touch.",
     triggerLabel: (name: string) => `Your Regular: ${name}. Change`,
     pick: "Pick a Regular",
     /** The Regulars' own words. Their names stay as they are. */
@@ -818,7 +982,7 @@ export const en = {
     dAgo: (n: number) => `${n} d ago`,
     error: (status: number) => `Error ${status}`,
     unreachable: "Couldn't reach the server.",
-    eyebrow: "Felt · owner only",
+    eyebrow: `${GAME_NAME} · owner only`,
     title: "Who’s played",
     summary: (players: number, week: number, now: number) =>
       `${players} ${players === 1 ? "player" : "players"} · ${week} played this week · ${now} at a table now`,

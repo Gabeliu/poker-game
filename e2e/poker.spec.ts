@@ -15,7 +15,7 @@ async function foldWhoeversTurn(pages: Page[]): Promise<void> {
   throw new Error("No page had a visible fold button");
 }
 
-test.describe("Felt poker table — full multiplayer flow", () => {
+test.describe("Noirante table — full multiplayer flow", () => {
   test("create, join, buy-in approval, reject/resubmit, and a full hand to showdown", async ({ browser }) => {
     const hostCtx = await browser.newContext();
     const bobCtx = await browser.newContext();
@@ -156,6 +156,7 @@ test.describe("Felt poker table — full multiplayer flow", () => {
     await host.getByRole("tab", { name: "Players" }).click();
     await host.getByRole("button", { name: "Remove" }).click();
     await host.getByTestId("confirm-remove-player").click();
+    await expect(guest.getByTestId("removed-note")).toBeVisible();
     await host.keyboard.press("Escape");
 
     await expect(host.getByTestId("player-seat")).toHaveCount(0);

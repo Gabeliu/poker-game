@@ -159,6 +159,32 @@ test.describe("Tycoon, for G-Money", () => {
     await expect(entrance).toHaveCount(0);
   });
 
+  test("plays someone else in the owner's own game: Tycoon can't sit across from Tycoon", async ({ browser }) => {
+    test.setTimeout(60_000);
+    const context = await browser.newContext();
+    const won = ["zip", "gremlin", "riot", "ace", "jinx", "ghost", "shark", "monarch", "house"];
+    await context.addInitScript((saved) => {
+      localStorage.setItem("felt:back-room", saved);
+      localStorage.setItem("felt:character", "tycoon");
+    }, JSON.stringify({ best: Object.fromEntries(won.map((id) => [id, 12])), losses: {} }));
+    const page = await context.newPage();
+    await page.goto("/back-room");
+    await page.getByTestId("stage-tycoon").click();
+    await page.getByTestId("back-room-name").fill("G-Money");
+    await page.getByTestId("vip-pass").fill(OWNER_KEY);
+    await page.getByTestId("back-room-play").click();
+    await expect(page.getByTestId("character-picker")).toBeVisible({ timeout: 15_000 });
+    const confirm = page.getByTestId("character-picker-confirm");
+    await page.getByTestId("roster-tycoon").click();
+    await expect(confirm).toBeDisabled();
+    await page.getByTestId("roster-shark").click();
+    await confirm.click();
+    await expect(page.getByTestId("versus")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("versus-deal").click();
+    await expect(page.locator('[data-testid="player-seat"][data-character="tycoon"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.self-seat .seat-character[data-character="shark"]')).toBeVisible();
+  });
+
   test("in Chinese, too", async ({ browser, baseURL }) => {
     const context = await browser.newContext();
     await context.addCookies([{ name: "felt-lang", value: "zh", url: baseURL! }]);

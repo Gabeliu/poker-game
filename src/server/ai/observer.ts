@@ -31,8 +31,33 @@ export interface PlayerStats {
   bluffsShown: number;
 }
 
+/** One thing someone did in the hand being played. */
+export interface LoggedMove {
+  player: string;
+  /** 0 before the flop … 3 the river. */
+  street: number;
+  kind: "fold" | "check" | "call" | "raise";
+  /** Their chips in on the street once it's done, and how many of those
+   * this put in. */
+  to: number;
+  put: number;
+  allIn: boolean;
+}
+
+/** Someone dealt in: what they had, and the blind they put in. */
+export interface DealtIn {
+  id: string;
+  seat: number;
+  chips: number;
+  blind: number;
+}
+
 export interface HandNotes {
   handNumber: number;
+  /** Everyone dealt in and everything done since, in order. Empty when the
+   * hand was already going when the table was first looked at. */
+  dealt: DealtIn[];
+  log: LoggedMove[];
   street: HandPhase;
   /** Bets and raises on the street being played. */
   raisesThisStreet: number;
@@ -57,6 +82,8 @@ const tables = new Map<string, TableNotes>();
 function freshHand(view: ClientRoomView): HandNotes {
   return {
     handNumber: view.hand.handNumber,
+    dealt: [],
+    log: [],
     street: view.hand.phase,
     raisesThisStreet: 0,
     voluntary: new Set(),
@@ -75,6 +102,7 @@ function statsFor(notes: TableNotes, id: string): PlayerStats {
   return s;
 }
 
+const STREETS: Partial<Record<HandPhase, number>> = { preflop: 0, flop: 1, turn: 2, river: 3 };
 const VOLUNTARY: ReadonlySet<ActionLabel> = new Set(["Call", "Bet", "Raise", "All in"]);
 
 /** A copy of what the next view will be compared with. On the server a
@@ -108,7 +136,11 @@ export function observeTable(view: ClientRoomView, now: number = Date.now()): Ta
 
   if (view.hand.handNumber !== before.hand.handNumber) {
     notes.hand = freshHand(view);
-    for (const p of view.players) if (p.hasHoleCards) statsFor(notes, p.id).hands++;
+    for (const p of view.players) {
+      if (!p.hasHoleCards) continue;
+      statsFor(notes, p.id).hands++;
+      notes.hand.dealt.push({ id: p.id, seat: p.seat ?? 0, chips: p.chips + p.totalCommittedThisHand, blind: p.totalCommittedThisHand });
+    }
     return notes;
   }
 
@@ -131,6 +163,10 @@ export function observeTable(view: ClientRoomView, now: number = Date.now()): Ta
     const put = now_.totalCommittedThisHand - prev.totalCommittedThisHand;
     const raised = cue.label === "Bet" || cue.label === "Raise" || (cue.label === "All in" && put > owed);
 
+    if (hand.dealt.length && street in STREETS) {
+      const kind = cue.label === "Fold" ? "fold" : cue.label === "Check" ? "check" : raised ? "raise" : "call";
+      hand.log.push({ player: cue.player, street: STREETS[street]!, kind, to: prev.currentBet + Math.max(0, put), put: Math.max(0, put), allIn: now_.handStatus === "all-in" });
+    }
     if (owed > 0) {
       s.facedBet++;
       if (cue.label === "Fold") s.foldedToBet++;

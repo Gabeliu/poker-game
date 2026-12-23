@@ -1,6 +1,6 @@
 import { SOUND_LIBRARY } from "./sounds";
 import type { AudioSettings, PlayOptions, SoundEventName } from "./types";
-import { CONFIRM_STINGER, MUSIC_LIBRARY, STINGERS, type MusicMood, type MusicTrack } from "./music";
+import { BOSS_SCENES, CONFIRM_STINGER, MUSIC_LIBRARY, STINGER_CLOSE_S, STINGERS, type BossScene, type MusicMood, type MusicTrack } from "./music";
 import { ABILITY_MS, type AbilityKind, type AbilityVariant } from "@/lib/abilityDirector";
 import type { CharacterId } from "@/lib/characters";
 
@@ -26,14 +26,30 @@ const STINGER_LATE_MS = 160;
 /** An entrance is long, and it's often the first thing a room plays: loaded
  * late, it joins in at the point it should have reached. */
 const ENTRANCE_LATE_MS = 1800;
+/** How loud someone sitting down is, beside the same phrase on the select
+ * screen: it's news, not a move. */
+const ARRIVAL_LEVEL = 0.6;
 /** How far the music dips under an ultimate's (or a full win's) stinger,
  * and for how long: the length of the move, less the exit it comes back up
  * under. */
 const DUCK_LEVEL = 0.38;
 const duckHold = (kind: "ultimate" | "win") => ABILITY_MS[kind].full / 1000 - 0.45;
-/** A stinger stops with its move: cut where the move leaves the screen,
- * faded over this long so it never clicks off. */
-const STINGER_FADE_S = { full: 0.08, lite: 0.22, stamp: 0.22 } as const;
+/** A shortened move gets a shortened phrase, not half of one: the opening
+ * plays, and where the move is about to leave it goes straight to its
+ * closing hit (STINGER_CLOSE_S into the file), which rings out as always.
+ * `at` is on the phrase's own beat. An all-in without its close-up also
+ * skips the phrase's build under the eyes, to land where the show does. */
+const STINGER_SHORT_S = {
+  skill: { lite: { from: 0, at: 0.88 }, stamp: { from: 0, at: 0.99 } },
+  ultimate: { lite: { from: 0.39, at: 1.4 }, stamp: { from: 0.39, at: 1.18 } },
+  win: { lite: { from: 0, at: 2.24 }, stamp: { from: 0, at: 1.15 } },
+} as const;
+/** How a stinger's played: from where in the file, and when (from now) its
+ * closing hit comes. `jump`: straight there, leaving out what's between. */
+interface StingerShape { from: number; closeAt: number; jump: boolean; closeIn: number }
+/** A move that leaves this close to its closing hit doesn't take the hit
+ * with it (sound can start a moment after the picture). */
+const CLOSING_GRACE_S = 0.35;
 
 /** A sound asked for while the context was still waking up is only worth
  * playing if it starts within this long — anything later would land as a
@@ -121,7 +137,7 @@ class AudioManager {
   private music: MusicPlayer | null = null;
   private mood: MusicMood | null = null;
   private stingerBuffers = new Map<string, Promise<AudioBuffer | null>>();
-  private currentStinger: { source: AudioBufferSourceNode; gain: GainNode; ticket: number } | null = null;
+  private currentStinger: { sources: AudioBufferSourceNode[]; gain: GainNode; ticket: number; closesAt: number } | null = null;
   /** The newest stinger asked for; one still loading when a newer one (or
    * its move's early end) comes along never starts. */
   private stingerTicket = 0;
@@ -325,20 +341,37 @@ class AudioManager {
     }, wait * 1000);
   }
 
-  /** A Regular's instrument under one of their moves, lasting exactly as
-   * long as the move is on screen (each is written to the full length, and
-   * a shorter variant is cut, with a fade, where it leaves). One at a time:
-   * a new one fades the last out instead of piling on. An ultimate also
-   * dips the music; nothing ever stops or restarts it. Returns a ticket for
+  /** A character's instrument under one of their moves. The phrase lasts as
+   * long as the move is on screen: its closing hit lands as the move leaves,
+   * and the instruments ring out by themselves after it. One at a time: a
+   * new one fades the last out instead of piling on. An ultimate also dips
+   * the music; nothing ever stops or restarts it. Returns a ticket for
    * stopStinger. */
   playStinger(id: CharacterId, kind: AbilityKind | "select", variant: AbilityVariant = "full"): number {
     const url = STINGERS[id][kind];
     const ticket = ++this.stingerTicket;
     if (kind === "win") this.winStingerAt = performance.now();
-    const cut = kind === "select" ? null : { at: ABILITY_MS[kind][variant] / 1000, fade: STINGER_FADE_S[variant] };
+    let shape: StingerShape | null = null;
+    if (kind !== "select") {
+      const closeIn = STINGER_CLOSE_S[kind];
+      shape = variant === "full"
+        ? { from: 0, closeAt: closeIn, jump: false, closeIn }
+        : { from: STINGER_SHORT_S[kind][variant].from, closeAt: STINGER_SHORT_S[kind][variant].at, jump: true, closeIn };
+    }
     const duck = (kind === "ultimate" || kind === "win") && variant === "full" ? duckHold(kind) : null;
-    this.playOneShot(url, duck, cut, ticket);
+    this.playOneShot(url, duck, shape, ticket);
     return ticket;
+  }
+
+  /** Someone sits down: a few notes from their own instrument, quietly, or
+   * the ordinary chime if they've no character yet, or a move or an
+   * entrance is already being heard (the table never talks over itself). */
+  playArrival(id: CharacterId | null): void {
+    if (!id || this.currentStinger) {
+      this.play("player-join");
+      return;
+    }
+    this.playOneShot(STINGERS[id].select, null, null, ++this.stingerTicket, ENTRANCE_LATE_MS, ARRIVAL_LEVEL);
   }
 
   /** A premium character's entrance, with the music held down under it.
@@ -347,21 +380,36 @@ class AudioManager {
     const url = STINGERS[id].entrance;
     if (!url) return 0;
     const ticket = ++this.stingerTicket;
-    this.playOneShot(url, 3.9, null, ticket, ENTRANCE_LATE_MS);
+    const closeAt = STINGER_CLOSE_S.entrance;
+    this.playOneShot(url, 3.9, { from: 0, closeAt, jump: false, closeIn: closeAt }, ticket, ENTRANCE_LATE_MS);
     return ticket;
   }
 
-  /** Its move left early (covered by something that must stay readable, or
-   * the hand moved on): the stinger goes with it. */
+  /** One of the last Back Room game's scenes, with the music held down under
+   * it. Returns a ticket for stopStinger. */
+  playBossScene(scene: BossScene): number {
+    const { src, duck } = BOSS_SCENES[scene];
+    const ticket = ++this.stingerTicket;
+    this.playOneShot(src, duck, null, ticket, ENTRANCE_LATE_MS);
+    return ticket;
+  }
+
+  /** Has them ready before they're needed. */
+  preloadBossScenes(): void {
+    for (const { src } of Object.values(BOSS_SCENES)) void this.loadBuffer(src);
+  }
+
+  /** Its move has left. On time, the closing hit has landed (or is about
+   * to) and is left to ring; early (covered by something that must stay
+   * readable, or the hand moved on), the stinger goes with it. */
   stopStinger(ticket: number): void {
     if (!ticket) return;
     if (this.stingerTicket === ticket) this.stingerTicket++;
     const playing = this.currentStinger;
     if (!playing || playing.ticket !== ticket || !this.ctx) return;
     const now = this.ctx.currentTime;
-    playing.gain.gain.cancelScheduledValues(now);
-    playing.gain.gain.setTargetAtTime(0, now, 0.04);
-    playing.source.stop(now + 0.2);
+    if (now >= playing.closesAt - CLOSING_GRACE_S) return;
+    this.letGo(playing, now, 0.09);
     if (this.duckGain) {
       this.duckGain.gain.cancelScheduledValues(now);
       this.duckGain.gain.setTargetAtTime(1, now, 0.2);
@@ -373,7 +421,14 @@ class AudioManager {
     this.playOneShot(CONFIRM_STINGER, null, null, 0);
   }
 
-  private playOneShot(url: string, duck: number | null, cut: { at: number; fade: number } | null, ticket: number, lateMs = STINGER_LATE_MS): void {
+  /** Fades a stinger away over a few of `tau` seconds. */
+  private letGo(entry: NonNullable<AudioManager["currentStinger"]>, now: number, tau: number): void {
+    entry.gain.gain.cancelScheduledValues(now);
+    entry.gain.gain.setTargetAtTime(0, now, tau);
+    for (const s of entry.sources) s.stop(now + tau * 6);
+  }
+
+  private playOneShot(url: string, duck: number | null, shape: StingerShape | null, ticket: number, lateMs = STINGER_LATE_MS, level = 1): void {
     try {
       const s = this.settings;
       if (!s.enabled || s.characterVolume <= 0) return;
@@ -385,24 +440,38 @@ class AudioManager {
         if (!buffer || !this.characterGain || late > lateMs) return;
         if (ticket && ticket !== this.stingerTicket) return;
         const now = ctx.currentTime;
+        // One already on its last notes makes way gently; one in the middle
+        // of its phrase, at once.
         if (this.currentStinger) {
-          const old = this.currentStinger;
-          old.gain.gain.setTargetAtTime(0, now, 0.02);
-          old.source.stop(now + 0.12);
+          this.letGo(this.currentStinger, now, now >= this.currentStinger.closesAt ? 0.08 : 0.03);
         }
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
         const gain = ctx.createGain();
-        source.connect(gain).connect(this.characterGain);
-        source.start(now, late > STINGER_LATE_MS ? late / 1000 : 0);
-        if (cut && cut.at < buffer.duration) {
-          gain.gain.setValueAtTime(1, now + cut.at - cut.fade);
-          gain.gain.linearRampToValueAtTime(0, now + cut.at);
-          source.stop(now + cut.at + 0.02);
+        gain.gain.value = level;
+        gain.connect(this.characterGain);
+        const from = (at: number, offset: number, fadeIn: number) => {
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          const own = ctx.createGain();
+          if (fadeIn) {
+            own.gain.setValueAtTime(0, at);
+            own.gain.linearRampToValueAtTime(1, at + fadeIn);
+          }
+          source.connect(own).connect(gain);
+          source.start(at, offset);
+          return { source, own };
+        };
+        const body = from(now, late > STINGER_LATE_MS ? late / 1000 : shape?.from ?? 0, shape?.from ? 0.006 : 0);
+        const sources = [body.source];
+        if (shape?.jump && shape.closeIn < buffer.duration) {
+          const at = now + shape.closeAt;
+          body.own.gain.setValueAtTime(1, at - 0.03);
+          body.own.gain.linearRampToValueAtTime(0, at + 0.02);
+          body.source.stop(at + 0.03);
+          sources.push(from(at, shape.closeIn, 0.004).source);
         }
-        const entry = { source, gain, ticket };
+        const entry = { sources, gain, ticket, closesAt: shape ? now + shape.closeAt : Infinity };
         this.currentStinger = entry;
-        source.onended = () => {
+        sources[sources.length - 1].onended = () => {
           if (this.currentStinger === entry) this.currentStinger = null;
         };
         if (duck !== null && this.duckGain) {

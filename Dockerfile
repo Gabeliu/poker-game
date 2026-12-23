@@ -1,4 +1,4 @@
-# Felt runs as one long-lived Node process (Next.js + Socket.IO on the same
+# Noirante runs as one long-lived Node process (Next.js + Socket.IO on the same
 # port, tables held in memory), so it needs a host that runs a container
 # continuously — this image is what such a host builds and runs.
 

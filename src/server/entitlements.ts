@@ -13,15 +13,15 @@ import type { VipKind } from "@/lib/vip";
  * the tables, the picker and its lock all work from the list this returns.
  */
 export interface Who {
-  /** Whose name this is, once its passcode has been checked (grantVip), so
+  /** Whose name this is, once its passcode has been checked (provenVip), so
    * never on the strength of the name alone. */
   vip: VipKind | null;
 }
 
 type Source = (who: Who) => readonly Entitlement[] | Promise<readonly Entitlement[]>;
 
-/** The house's gifts: Tycoon was made for G-Money. */
-const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon"] : []);
+/** The house's gifts: Tycoon and the assistant were made for G-Money. */
+const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon", "feature:assistant"] : []);
 
 const SOURCES: readonly Source[] = [gifts];
 

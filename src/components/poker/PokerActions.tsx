@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import type { ActionRequest, ClientRoomView, PokerAction } from "@/lib/types";
 import { getLegalActions } from "@/server/engine/betting";
 import { useRoomStore } from "@/hooks/useRoomStore";
+import { useStrategistStore } from "@/hooks/useStrategist";
+import { turnKey } from "@/lib/assist";
 import { audioManager } from "@/audio/AudioManager";
 import type { SoundEventName } from "@/audio/types";
 import { BetControls } from "./BetControls";
@@ -61,6 +63,16 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   const turnId = `${room.hand.phase}|${room.hand.turnDeadline}|${room.hand.currentBetAmount}`;
   const [spentTurn, setSpentTurn] = useState<string | null>(null);
   const spent = spentTurn === turnId;
+
+  // A raise tapped in the strategist's line opens the panel on that amount;
+  // whether to make it is still a press away.
+  const wish = useStrategistStore((s) => s.wish);
+  const wished = wish && wish.turn === turnKey(room.hand) ? wish : null;
+  const [taken, setTaken] = useState(wish);
+  if (wished && wished !== taken) {
+    setTaken(wished);
+    if (canBetOrRaise) setRaising(true);
+  }
 
   const run = async (action: ActionRequest) => {
     setPending(true);
@@ -144,6 +156,8 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
       <div className="raise-panel flex w-full max-w-md flex-col items-center gap-1.5">
         {timerBar}
         <BetControls
+          key={wished?.to}
+          startAt={wished?.to}
           minAmount={minAmount}
           maxAmount={maxAmount}
           presets={presets}

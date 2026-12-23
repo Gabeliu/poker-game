@@ -1,4 +1,4 @@
-# Felt — multiplayer Texas Hold'em
+# Noirante — multiplayer Texas Hold'em
 
 ### 🃏 [**Play now → felt-poker-qxjk.onrender.com**](https://felt-poker-qxjk.onrender.com)
 
@@ -38,8 +38,14 @@ Repo: [github.com/Gabeliu/poker-game](https://github.com/Gabeliu/poker-game)
   been locked, and on a device whose own clock is wrong
 - Keyboard shortcuts on your turn (F fold, C check/call, R raise) — bare keys only, so Ctrl+F or
   Ctrl+C never plays your hand for you
-- Chat, per-player hand history, sounds, and host controls (kicks are only allowed between hands,
-  with a confirmation step)
+- Chat, per-player hand history and sounds
+- The host runs the table from a player's name: ask someone to change seats (they can say no), put
+  an AI player in any free one, or see somebody off. Anyone who's in a hand finishes it first, with
+  a tag on their seat until then, and it can be taken back. The host's ledger also shows what
+  everyone has bought in for
+- AI players for an empty table, and **the Back Room**: the eight Regulars one at a time, each with
+  a house rule and a tell, then all of them at once, then the owner, who has no tell and has
+  studied (see [The owner](#architecture))
 
 ## Stack
 
@@ -125,7 +131,7 @@ It builds and gives you a public `https://….code.run` URL; every push to `mast
 The image was tested locally at that plan's size (0.2 vCPU / 512 MB): it starts in a few seconds
 and uses about 120 MB with tables in play.
 
-To try the image on your own machine: `docker build -t felt . && docker run -p 3000:3000 felt`.
+To try the image on your own machine: `docker build -t noirante . && docker run -p 3000:3000 noirante`.
 
 ### Render
 
@@ -192,6 +198,28 @@ art, its moves (`components/poker/abilities`), its entrance (`club/premiumEntran
 sounds (`src/audio/music.ts`); TypeScript points out whatever is missing. To add a way of getting
 one (a purchase, say): another source in `entitlements.ts`. Looks only, never an edge in play.
 
+**Moving and removing players:** blinds, the button and the order of play all go by seat, so
+nobody who has been dealt in moves or leaves until the hand is over. It's noted on their seat and
+carried out before the next deal (`src/server/services/seatService.ts`).
+
+**The owner (Tycoon), the last game in the Back Room,** works its play out instead of following a
+personality (`src/server/ai/solver`). Before the flop it uses a strategy trained offline by
+self-play (`blueprint.bin`, made by `scripts/train-blueprint.ts`). After it, each street is solved
+at the table from both players' likely hands, using discounted counterfactual regret minimisation
+in a worker thread, so nothing else waits. It leans slightly on the habits it has seen, never far.
+It knows what a person in its chair would: its own cards, the board and the betting
+(`tests/ai/fairness.test.ts` checks that changing anyone's hidden cards changes nothing). It isn't
+a perfect strategy: there are only a few bet sizes, similar hands are grouped, and time is short.
+No solver's code is used; it was written from the published methods
+([DCFR](https://arxiv.org/abs/1809.04040),
+[public chance sampling](https://webdocs.cs.ualberta.ca/~bowling/papers/12aamas-pcs.pdf),
+[depth-limited solving](https://arxiv.org/abs/1805.08195)).
+
+**The strategist** is the same solver advising one player, G-Money (`src/lib/assist.ts`,
+`src/server/services/assistant.ts`). The server only answers a proven G-Money, and only where
+everyone else is an AI player or has agreed to a practice table, where all of them can see it's on
+and any of them can stop it. It's given that player's own view of the table and nothing else.
+
 **Back Room tickets:** progress lives on the device. The coat check keeps a copy under a short code
 ("FOX-4821") that brings it to another one, in Upstash when it's configured and otherwise in memory
 until the server restarts (`src/server/services/backRoomSaves.ts`).
@@ -199,7 +227,7 @@ until the server restarts (`src/server/services/backRoomSaves.ts`).
 ## Testing
 
 `E2E_URL=http://localhost:3101 npx playwright test` runs the browser tests against a server you
-already have. `passcode.spec` and `premium.spec` need `OWNER_KEY` and `CINDY_KEY` set for both the
+already have. `passcode.spec`, `premium.spec` and `strategist.spec` need `OWNER_KEY` and `CINDY_KEY` set for both the
 server and the tests; the tests for special names without passcodes need a development server
 without them.
 
@@ -215,6 +243,9 @@ without them.
   (agree / disagree / timeout / sequential reveal), sound behavior, and layout checks at desktop
   and mobile sizes — including a full eight-seat table on a laptop-sized window, where no seat
   may overlap another, the board, or the edge of the table area.
+
+- `tests/ai/*` — the AI players: legal play, what they may know, and the solver checked against
+  hands with a known answer.
 
 ## Known limitations
 

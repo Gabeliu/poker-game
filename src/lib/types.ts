@@ -11,6 +11,7 @@ import type { VipKind } from "./vip";
 import type { Entitlement } from "./entitlements";
 import type { BotInfo } from "./bots";
 import type { RunState } from "./backRoom";
+import type { AssistState } from "./assist";
 
 // ---------- Primitives ----------
 
@@ -77,6 +78,15 @@ export interface Player {
   /** A pick made while this player was dealt into a hand: it takes over at
    * the next deal, so nobody's look changes mid-hand. */
   pendingCharacter?: CharacterId | null;
+  /** The seat they'll have once the hand being played is over: the host moved
+   * them (an AI player), or asked and they said yes. Kept for them till then. */
+  movingTo?: SeatNumber;
+  /** The seat the host is asking them to move to, not answered yet. Only
+   * they and the host are told. */
+  seatAsk?: SeatNumber;
+  /** The host is removing them, once the hand they're in is over. (An AI
+   * player's is in `bot`.) */
+  leaving?: boolean;
   /** G-Money or Cindy, passcode checked (src/server/vipPass.ts): their own
    * look and throw. Never read by the hand engine. */
   vip?: VipKind;
@@ -130,6 +140,21 @@ export interface LedgerEntry {
   balanceAfter: number;
   createdAt: number;
   note?: string;
+}
+
+/** What one player has bought in for and where they stand, for the host. */
+export interface BuyInSummary {
+  playerId: string;
+  name: string;
+  bot?: boolean;
+  /** No longer at the table; `stack` is what they left with. */
+  left?: boolean;
+  total: number;
+  /** Each buy-in, oldest first. */
+  amounts: number[];
+  /** Their chips now, with whatever they have in the hand being played and
+   * any that are added at the next deal. */
+  stack: number;
 }
 
 // ---------- Seat claims ----------
@@ -334,17 +359,25 @@ export interface RoomState {
   chatMessages: ChatMessage[];
   /** Seat requests waiting for an answer (absent until the first one). */
   seatClaims?: SeatClaim[];
+  /** Who's left the table, with what chips: for the host's buy-in sheet.
+   * Never sent as it is (see ClientRoomView.buyIns). */
+  departed?: { playerId: string; name: string; chips: number; bot?: boolean }[];
   /** A Back Room game (lib/backRoom.ts): one person against the Regulars.
    * Absent at every ordinary table. */
   run?: RunState;
   /** The game around the game: Rep, calls, dares (lib/club.ts).
    * Absent until the first broadcast; never read by the hand engine. */
   club?: ClubState;
+  /** G-Money's strategist, on or waiting for everyone to agree to it
+   * (lib/assist.ts). Everyone at the table can see it's there. */
+  assist?: AssistState;
 }
 
 /** What's broadcast to a specific client: hole cards hidden for others. */
-export interface ClientRoomView extends Omit<RoomState, "players"> {
+export interface ClientRoomView extends Omit<RoomState, "players" | "departed"> {
   players: PublicPlayer[];
+  /** Everyone's buy-ins. The host's client only. */
+  buyIns?: BuyInSummary[];
   /** The requesting client's own player id, and their own private info. */
   you: {
     playerId: string | null;

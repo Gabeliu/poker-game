@@ -25,8 +25,9 @@ const PASSES: Record<VipKind, { env: string; missing: string; wrong: string }> =
  * takes its passcode. Returns whose look this player gets, or null for
  * everyone else; throws when someone tries a name without its passcode.
  * With no passcode set on the server, a developer's own machine lets anyone
- * in under the name and a live server lets nobody. `from` is the address
- * asking: too many wrong passcodes from one and it has to wait.
+ * in under the name (for the look only: see provenVip) and a live server
+ * lets nobody. `from` is the address asking: too many wrong passcodes from
+ * one and it has to wait.
  */
 export function grantVip(displayName: string, pass: unknown, from = ""): VipKind | null {
   const kind = vipOf(displayName);
@@ -42,4 +43,11 @@ export function grantVip(displayName: string, pass: unknown, from = ""): VipKind
   if (typeof pass === "string" && timingSafeEqual(digest(pass.trim()), digest(key))) return kind;
   noteWrongGuess(from);
   throw new RoomServiceError(wrong, "vip-pass");
+}
+
+/** The same answer, but only when a passcode stood behind it: what's
+ * unlocked for good goes by this. A machine with no passcode set can check
+ * nothing, so there the name alone unlocks nothing either. */
+export function provenVip(kind: VipKind | null): VipKind | null {
+  return kind && process.env[PASSES[kind].env]?.trim() ? kind : null;
 }

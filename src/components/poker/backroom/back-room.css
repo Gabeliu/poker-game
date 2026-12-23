@@ -376,7 +376,8 @@
   .br-plate p, .br-tell { font-size: 12px; line-height: 1.3; }
   .br-plate em { margin-top: 4px; font-size: 11px; }
   .br-tagline { display: none; }
-  .br-wall { grid-auto-rows: minmax(84px, 1fr); gap: 11px 12px; }
+  /* Four rows, and Play still on screen beside them. */
+  .br-wall { grid-auto-rows: minmax(60px, 1fr); gap: 11px 12px; }
   .br-tile-name { font-size: 11px; padding: 3px 7px 4px; }
   .br-stamp { font-size: 9px; padding: 2px 4px; border-width: 2px; }
   .br-bar { gap: 8px; padding-bottom: 6px; justify-items: stretch; }

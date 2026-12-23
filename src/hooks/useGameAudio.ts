@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { ClientRoomView, HandPhase } from "@/lib/types";
+import type { ClientRoomView, HandPhase, PublicPlayer } from "@/lib/types";
+import { isRegular, type RegularId } from "@/lib/characters";
 import { audioManager } from "@/audio/AudioManager";
 import { panForPlayer } from "@/lib/seatLayout";
 import { boardResultKey } from "@/lib/resultKey";
@@ -20,6 +21,14 @@ function playStreet(street: "flop" | "turn" | "river" | "showdown", runout: bool
   if (runout && street === "flop") return audioManager.play("runout-flop");
   audioManager.play(street);
   if (runout && street === "river") audioManager.play("river-peel", { delaySeconds: PEEL_REVEAL_MS / 1000 });
+}
+
+/** Whose notes someone sits down to: their Regular's, unless a hand is being
+ * played (it's a table, not a stage) or they have an entrance of their own
+ * (club/TableOverlay.tsx plays those). */
+function arrivesTo(p: PublicPlayer, room: ClientRoomView): RegularId | null {
+  const quiet = room.hand.phase === "waiting" || room.hand.phase === "hand-complete";
+  return quiet && !p.vip && isRegular(p.character) ? p.character : null;
 }
 
 interface PlayerSnapshot {
@@ -111,7 +120,7 @@ export function useGameAudio(room: ClientRoomView | null): void {
     }
 
     for (const p of room.players) {
-      if (p.id !== meId && !prevPlayers.has(p.id)) audioManager.play("player-join");
+      if (p.id !== meId && !prevPlayers.has(p.id)) audioManager.playArrival(arrivesTo(p, room));
     }
     for (const id of prevPlayers.keys()) {
       if (id !== meId && !nextPlayers.has(id)) audioManager.play("player-leave");

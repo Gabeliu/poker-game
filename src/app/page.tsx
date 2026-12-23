@@ -28,9 +28,11 @@ import "./landing-hero.css";
 import { LoadingExperience } from "@/components/poker/LoadingExperience";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
+import { SafeImg } from "@/components/poker/SafeImg";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { useProgress } from "@/hooks/useBackRoom";
 import { STAGES, gamesWon } from "@/lib/backRoom";
+import { GAME_NAME } from "@/lib/brand";
 
 // The sound toggle reflects a device preference read from local storage.
 const SoundControl = dynamic(() => import("@/components/poker/SoundControl").then((m) => m.SoundControl), {
@@ -87,7 +89,8 @@ export default function Home() {
     router.push(`/table/${roomId}`);
   }
 
-  const gamesTaken = gamesWon(useProgress());
+  const progress = useProgress();
+  const gamesTaken = gamesWon(progress);
   const gate = useRegularGate();
   const handleCreate = async () => {
     if (creating || !name.trim() || hasBlindErrors(blindErrors)) return;
@@ -147,7 +150,7 @@ export default function Home() {
         </nav>
       </header>
 
-      <h1 className="opening-title"><span className="sr-only">Felt Poker</span></h1>
+      <h1 className="opening-title"><span className="sr-only">{GAME_NAME}</span></h1>
 
       <section className="opening-menu" aria-label={t.home.playPoker}>
         {vip && getVipPass(vip) ? (
@@ -267,6 +270,8 @@ export default function Home() {
           onClick={() => { menuSound(); router.push("/back-room"); }}
         >
           <DoorOpen strokeWidth={2.8} /> {t.backRoom.title}
+          {/* The owner's seal: only for beating the last game alone. */}
+          {progress.seal && <SafeImg className="opening-seal" src="/characters/tycoon/seal.svg" />}
           <small>{gamesTaken > 0 ? t.backRoom.progress(gamesTaken, STAGES.length) : t.backRoom.solo}</small>
         </button>
       </section>

@@ -44,12 +44,12 @@ export function getProgress(): Progress {
 
 let counted: string | null = null;
 /** Writes a finished game down, once per game. */
-export function recordResult(roomId: string, id: Stage["id"], won: boolean, hands: number): void {
+export function recordResult(roomId: string, id: Stage["id"], won: boolean, hands: number, helped = false): void {
   if ((counted ?? load(COUNTED_KEY)) === roomId) return;
   counted = roomId;
   save(COUNTED_KEY, roomId);
   if (load(TABLE_KEY) === roomId) save(TABLE_KEY, null);
-  setProgress(withResult(getProgress(), id, won, hands));
+  setProgress(withResult(getProgress(), id, won, hands, helped));
   void syncTicket();
 }
 

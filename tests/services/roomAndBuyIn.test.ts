@@ -48,6 +48,41 @@ describe("room + buy-in lifecycle", () => {
     expect(room.players.find((p) => p.id === carolId)!.chips).toBe(1000);
   });
 
+  it("shows the host, and nobody else, what everyone has bought in for", () => {
+    const { room, playerId: hostId } = createRoom("Gabriel", { smallBlind: 5, bigBlind: 10 });
+    const { playerId: bobId } = joinRoom(room.id, "Bob");
+    takeSeat(room, bobId, 3);
+    const buy = (id: string, amount: number, type: "initial" | "topup") => {
+      requestBuyIn(room, id, amount, type);
+      resolveBuyInRequest(room, room.buyInRequests.at(-1)!.id, true);
+    };
+    buy(hostId, 2000, "initial");
+    buy(bobId, 1000, "initial");
+    requestBuyIn(room, bobId, 9999, "topup"); // turned down: never counted
+    resolveBuyInRequest(room, room.buyInRequests.at(-1)!.id, false);
+    const sheet = () => buildClientView(room, hostId).buyIns!;
+    expect(sheet().find((b) => b.playerId === bobId)).toEqual({ playerId: bobId, name: "Bob", amounts: [1000], total: 1000, stack: 1000 });
+
+    startHand(room, new Deck());
+    expect(sheet().map((b) => b.stack)).toEqual([2000, 1000]); // the blinds are still theirs, for now
+    buy(bobId, 500, "topup"); // added at the next deal
+    expect(sheet().find((b) => b.playerId === bobId)).toMatchObject({ amounts: [1000, 500], total: 1500, stack: 1500 });
+    submitAction(room, new Deck(), room.hand.activePlayerId!, { action: "fold" });
+    const total = (key: "total" | "stack") => sheet().reduce((s, b) => s + b[key], 0);
+    expect([total("total"), total("stack")]).toEqual([3500, 3500]);
+
+    // Bob can't see it, nor can anyone watching.
+    expect(buildClientView(room, bobId).buyIns).toBeUndefined();
+    expect(buildClientView(room, null).buyIns).toBeUndefined();
+
+    // Gone, but still on the sheet.
+    const bobs = room.players.find((p) => p.id === bobId)!;
+    const leftWith = bobs.chips + (bobs.pendingChipTopUp ?? 0);
+    removePlayer(room, bobId);
+    expect(sheet().find((b) => b.playerId === bobId)).toMatchObject({ name: "Bob", left: true, total: 1500, stack: leftWith });
+    expect(JSON.stringify(buildClientView(room, null))).not.toContain("departed");
+  });
+
   it("reconnects a player to their existing seat using their token instead of creating a duplicate", () => {
     const { room, playerToken } = createRoom("Gabriel", {});
     const before = room.players.length;

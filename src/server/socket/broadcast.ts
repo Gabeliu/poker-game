@@ -8,7 +8,10 @@ import { getStartHandError } from "@/server/engine/seats";
 import { settleClub } from "@/server/services/clubService";
 import { logFinishedHand } from "@/server/services/playLog";
 import { tidyBots } from "@/server/ai/botService";
+import { syncAssist } from "@/server/services/assistant";
 import { syncBackRoom } from "@/server/services/backRoom";
+import { forgetSeatChanges, nextSeatChange, settleSeats } from "@/server/services/seatService";
+import { announceRemoval } from "./removal";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
@@ -27,9 +30,13 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   if (!room) return;
   // A Back Room game takes note of a finished hand: blinds, won, lost.
   syncBackRoom(room);
+  // Seats the host has changed, once the hand they were waiting on is over.
+  syncSeats(io, roomId);
   // AI players that have to go (out of chips, or asked to) leave the table
   // once nothing of theirs is in play. No AI players, nothing happens.
   tidyBots(room);
+  // G-Money's strategist, if it's out, only while everyone's still fine with it.
+  syncAssist(room);
   // Every change to a room is broadcast, so this is where a finished hand
   // (or a newly eligible table) starts its countdown to the next deal.
   syncAutoDeal(io, roomId);
@@ -53,6 +60,30 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
     if (!loc || loc.roomId !== roomId) continue;
     socket.emit("room:state", buildClientView(room, loc.playerId));
   }
+}
+
+const seatTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Makes the seat changes that are due, and comes back for any that aren't
+ * yet. Called with `dealing` just before a hand is dealt, whoever deals it:
+ * the button and blinds then go by where everyone is now. */
+export function syncSeats(io: AppServer, roomId: string, dealing = false): void {
+  clearTimeout(seatTimers.get(roomId));
+  seatTimers.delete(roomId);
+  const room = roomStore.get(roomId);
+  if (!room) return forgetSeatChanges(roomId);
+  const claims = room.seatClaims ?? [];
+  for (const gone of settleSeats(room, Date.now(), dealing)) {
+    announceRemoval(io, roomId, gone, claims.filter((c) => c.playerId === gone.id));
+  }
+  const due = nextSeatChange(room);
+  if (due === null) return;
+  const timer = setTimeout(() => {
+    seatTimers.delete(roomId);
+    void broadcastRoomState(io, roomId);
+  }, Math.max(0, due - Date.now()));
+  timer.unref?.();
+  seatTimers.set(roomId, timer);
 }
 
 /** Throws pour in, from several players at once. The first is sent straight
@@ -109,6 +140,7 @@ function syncAutoDeal(io: AppServer, roomId: string): void {
     const current = roomStore.get(roomId);
     // Dealt by hand in the meantime, or no longer wanted: nothing to do.
     if (!current || current.hand.handNumber !== handNumber || current.hand.phase !== "hand-complete") return;
+    syncSeats(io, roomId, true);
     if (!current.settings.autoDeal || getStartHandError(current.players) !== null) {
       current.hand.nextHandAt = null;
       void broadcastRoomState(io, roomId);

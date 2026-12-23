@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Card, ClientRoomView, HandResult, SeatNumber } from "@/lib/types";
 import { isTopCenterPosition, playerAtSeat, ringSeatPositions } from "@/lib/seatLayout";
 import { copyInviteLink } from "@/lib/invite";
@@ -35,6 +35,8 @@ import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AddBotMenu } from "./AddBotMenu";
 import { HostPlayerMenu } from "./HostPlayerMenu";
+import { LeavingNotice, PlacingBar, SeatAskCard, SeatsEmptied } from "./SeatChanges";
+import { useSeatPlacing } from "@/hooks/useSeatPlacing";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CharacterId } from "@/lib/characters";
 
@@ -66,6 +68,36 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
   };
   const me = room.players.find((p) => p.id === room.you.playerId);
   const mySeat = me?.seat ?? null;
+
+  // The host choosing someone's new seat, on the table itself. It's put
+  // away when their turn comes round (one they start during it carries on),
+  // when they stop being the host, or when whoever it was for has gone.
+  const { playerId: placingId, stop: stopPlacing } = useSeatPlacing();
+  const moveSeat = useRoomStore((s) => s.moveSeat);
+  const placing = isHost && !room.run
+    ? room.players.find((p) => p.id === placingId && !p.leaving && !p.bot?.leaving) : undefined;
+  const placingOver = placingId !== null && !placing;
+  useEffect(() => {
+    if (placingOver) stopPlacing();
+  }, [placingOver, stopPlacing]);
+  const myTurn = room.hand.activePlayerId === room.you.playerId;
+  useEffect(() => {
+    if (myTurn) stopPlacing();
+  }, [myTurn, stopPlacing]);
+  useEffect(() => stopPlacing, [stopPlacing]);
+  const place = async (player: { id: string; displayName: string }, seat: SeatNumber) => {
+    stopPlacing();
+    const res = await moveSeat(player.id, seat);
+    if (!res.ok) toast.error(res.error);
+    else if (res.how === "asked") toast(t.seats.asked(player.displayName));
+    else if (res.how === "queued") toast(t.seats.queued(player.displayName));
+  };
+  /** An open seat someone's about to have, as far as this player knows. */
+  const keptSeat = (seat: SeatNumber): { by: "you" | "other"; label: string } | undefined => {
+    if (me && (me.seatAsk === seat || me.movingTo === seat)) return { by: "you", label: me.movingTo === seat ? t.seats.yours : t.seats.thisOne };
+    const other = room.players.find((p) => p.movingTo === seat || p.seatAsk === seat);
+    return other && { by: "other", label: t.seats.keptFor(other.displayName) };
+  };
   const canSit = Boolean(me) && mySeat === null;
   const handInProgress = room.hand.phase !== "waiting" && room.hand.phase !== "hand-complete";
   const ringSeats = ringSeatPositions(mySeat);
@@ -265,6 +297,8 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
               canSit={canSit}
               canMove={mySeat !== null}
               moveBlocked={room.status === "in-hand"}
+              kept={keptSeat(seat)}
+              placing={placing && { name: placing.displayName, onPlace: () => void place(placing, seat) }}
               onSit={() => onSit(seat)}
               canInvite={!canSit}
               onInvite={() => copyInviteLink(room.id)}
@@ -275,6 +309,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
           );
         })}
 
+        {!room.run && <SeatsEmptied key={"gone" + session} players={room.players} ring={ringSeats} />}
         <TableMotion key={session} room={room} />
         <TableOverlay room={room} />
         {me &&
@@ -300,6 +335,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                   illustrated
                   character={me.character}
                   expression={allWinnerIds.has(me.id) ? "win" : isLoser(me.id) ? "lose" : "neutral"}
+                  arrives
                 />
                 <AvatarFx room={room} playerId={me.id} />
               </div>
@@ -314,6 +350,9 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
           </div>
         ))}
       </div>
+      {placing
+        ? <PlacingBar player={placing} isSelf={placing.id === me?.id} onStop={stopPlacing} />
+        : me && !room.run && (me.leaving ? <LeavingNotice /> : <SeatAskCard room={room} me={me} />)}
     </div>
   );
 }

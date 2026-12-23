@@ -501,12 +501,15 @@ test.describe("every Regular, on the same clock", () => {
     }
     console.log(JSON.stringify(results));
     for (const sequence of ["raise", "allin", "win-showdown"]) {
-      const [a, ...others] = ready.map((c) => ({ c, ...results[`${c}-${sequence}`] }));
-      expect(a.readable, `${sequence}: name readable for most of the move`).toBeGreaterThan(a.shown * (sequence === "raise" ? 0.45 : 0.25));
-      // Everyone within about three frames of the first.
-      for (const b of others) {
-        expect(Math.abs(a.shown - b.shown), `${sequence}: ${b.c} on screen as long as ${a.c}`).toBeLessThanOrEqual(50);
-        expect(Math.abs(a.readable - b.readable), `${sequence}: ${b.c}'s name readable as long as ${a.c}'s`).toBeLessThanOrEqual(50);
+      const all = ready.map((c) => ({ c, ...results[`${c}-${sequence}`] }));
+      const middle = (of: "shown" | "readable") => all.map((x) => x[of]).sort((a, b) => a - b)[all.length >> 1];
+      const usual = { shown: middle("shown"), readable: middle("readable") };
+      expect(usual.readable, `${sequence}: name readable for most of the move`).toBeGreaterThan(usual.shown * (sequence === "raise" ? 0.45 : 0.25));
+      // Everyone within about three frames of the usual (not of any one of
+      // them: a dropped frame of theirs would count against all the others).
+      for (const b of all) {
+        expect(Math.abs(usual.shown - b.shown), `${sequence}: ${b.c} on screen as long as the others`).toBeLessThanOrEqual(50);
+        expect(Math.abs(usual.readable - b.readable), `${sequence}: ${b.c}'s name readable as long as the others'`).toBeLessThanOrEqual(50);
       }
     }
   });

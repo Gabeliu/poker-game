@@ -3,7 +3,7 @@
 import { Component, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Character } from "@/lib/characters";
-import { abilityBeat, abilityHold, abilityLength, abilityRest, stretchHold, type AbilityKind, type AbilityPlan, type AbilityVariant } from "@/lib/abilityDirector";
+import { abilityBeat, abilityExit, abilityHold, abilityLength, abilityRest, stretchHold, type AbilityKind, type AbilityPlan, type AbilityVariant } from "@/lib/abilityDirector";
 import { LAYOUT_QUERIES, bannerRect, captionFit, findAbilitySpot, spotSizes, type Rect, type Spot, type TableLayout } from "@/lib/abilityPlacement";
 import { characterFontVars } from "@/lib/characterFonts";
 import { CharacterFx, Lettering } from "./characterMoves";
@@ -240,7 +240,11 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
     if (!placed || !el.current || stretched.current) return;
     stretched.current = true;
     try {
-      stretchHold(el.current.getAnimations({ subtree: true }), placed.beat, placed.ms, abilityHold(cue.kind, placed.variant), abilityRest(cue.kind, placed.variant) * (cue.timeScale ?? 1));
+      const scale = cue.timeScale ?? 1;
+      stretchHold(el.current.getAnimations({ subtree: true }), placed.beat, placed.ms, abilityHold(cue.kind, placed.variant), {
+        rest: abilityRest(cue.kind, placed.variant) * scale,
+        exit: abilityExit(placed.variant) * scale,
+      });
     } catch {
       // Unstretched is still a whole performance, just a shorter one.
     }
@@ -385,7 +389,9 @@ export function AbilityShow({ cue, stage, leaving, onDone: finish }: {
             </div>
           )}
           <Smears />
-          <ArtImage className="ab-art" src={`/characters/${c.id}/${ART[cue.kind]}${art === "right" && c.written?.includes(ART[cue.kind]) ? "-right" : ""}.svg`} />
+          <div className="ab-alive">
+            <ArtImage className="ab-art" src={`/characters/${c.id}/${ART[cue.kind]}${art === "right" && c.written?.includes(ART[cue.kind]) ? "-right" : ""}.svg`} />
+          </div>
           <CharacterFx character={c.id} kind={cue.kind} variant={variant} />
           <div className="ab-title">
             <Lettering character={c.id} text={move.name} />

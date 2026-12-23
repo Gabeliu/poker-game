@@ -1,8 +1,9 @@
 import type { Player, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
 import { REGULARS, characterById, isPlayableCharacter, isRegular, type CharacterId, type RegularId } from "@/lib/characters";
-import { botBuyInFor, isBotDifficulty } from "@/lib/bots";
-import { RoomServiceError, characterHolder, setPlayerCharacter } from "@/server/services/roomService";
+import { SECOND_CASE } from "@/lib/backRoom";
+import { botBuyInFor, isBotDifficulty, type BotInfo } from "@/lib/bots";
+import { RoomServiceError, characterHolder, dealtIn as inThisHand, dropPlayer, seatKeptFor, setPlayerCharacter } from "@/server/services/roomService";
 import { postSystemMessage } from "@/server/services/chatService";
 import { logAiEvent } from "@/server/services/playLog";
 import { generatePlayerId, generateRequestId } from "@/server/utils/ids";
@@ -22,12 +23,16 @@ export const BOT_DEPARTURE_MS = 5_000;
  * its empty stack this long after the hand, then buys back in. Shorter than
  * the wait before the next hand is dealt by itself, so it's dealt in. */
 export const BOT_REBUY_MS = 2_500;
+/** ...and, in the Back Room, before the owner opens the second case: once the
+ * winner's own show is over, so the two are never on screen together. */
+export const CASE_OPENS_MS = 4_600;
+const rebuyAfter = (room: RoomState) => (room.run ? CASE_OPENS_MS : BOT_REBUY_MS);
 
 const randomPick = <T>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
 
 function freeSeat(room: RoomState): SeatNumber | null {
   for (let s = 0; s < MAX_SEATS; s++) {
-    if (!room.players.some((p) => p.seat === s)) return s as SeatNumber;
+    if (!room.players.some((p) => p.seat === s) && !seatKeptFor(room, s)) return s as SeatNumber;
   }
   return null;
 }
@@ -67,6 +72,7 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
     const n = Number(options.seat);
     if (!Number.isInteger(n) || n < 0 || n >= MAX_SEATS) throw new RoomServiceError("That seat doesn't exist.");
     if (room.players.some((p) => p.seat === n)) throw new RoomServiceError("That seat is already taken.");
+    if (seatKeptFor(room, n)) throw new RoomServiceError("That seat is being kept for someone else.");
     seat = n as SeatNumber;
   }
   if (seat === null) throw new RoomServiceError("This table is full.");
@@ -85,6 +91,21 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
     character = options.character;
   }
 
+  const bot = placeBot(room, seat, character, { difficulty: options.difficulty });
+  postSystemMessage(room, `${bot.displayName} sat down as an AI player`);
+  logAiEvent(room, options.difficulty, "seated");
+  return bot;
+}
+
+/** The Back Room's last opponent, in the seat across the table. Only the
+ * Back Room itself calls this: nobody can ask for it. */
+export function seatBoss(room: RoomState, seat: SeatNumber): Player {
+  const bot = placeBot(room, seat, "tycoon", { difficulty: "hard", boss: true });
+  logAiEvent(room, "hard", "seated");
+  return bot;
+}
+
+function placeBot(room: RoomState, seat: SeatNumber, character: CharacterId, info: BotInfo): Player {
   const chips = botBuyIn(room);
   const bot: Player = {
     id: generatePlayerId(),
@@ -104,7 +125,7 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
     holeCardsRevealed: false,
     handHistory: [],
     character,
-    bot: { difficulty: options.difficulty },
+    bot: info,
   };
   room.players.push(bot);
   room.ledger.push({
@@ -116,8 +137,6 @@ export function addBot(room: RoomState, options: AddBotOptions): Player {
     createdAt: Date.now(),
     note: "AI player",
   });
-  postSystemMessage(room, `${bot.displayName} sat down as an AI player`);
-  logAiEvent(room, options.difficulty, "seated");
   return bot;
 }
 
@@ -183,16 +202,9 @@ function makeWay(room: RoomState, bot: Player, person: Player, wanted: Character
   postSystemMessage(room, `${oldName} is now ${bot.displayName}, so ${person.displayName} can be ${wantedName}`);
 }
 
-/** Dealt into the hand being played: its cards and chips are part of it. */
-function inThisHand(room: RoomState, player: Player): boolean {
-  return (
-    room.status === "in-hand" &&
-    (player.handStatus === "active" || player.handStatus === "all-in" || player.handStatus === "folded")
-  );
-}
-
 function unseat(room: RoomState, botId: string): void {
-  room.players = room.players.filter((p) => p.id !== botId);
+  const bot = room.players.find((p) => p.id === botId);
+  if (bot) dropPlayer(room, bot);
   if (room.seatClaims) room.seatClaims = room.seatClaims.filter((c) => c.playerId !== botId);
 }
 
@@ -206,6 +218,7 @@ export function removeBot(room: RoomState, botId: string): "removed" | "leaving"
   if (inThisHand(room, bot)) {
     if (!bot.bot.leaving) {
       bot.bot.leaving = true;
+      bot.movingTo = undefined;
       postSystemMessage(room, `${bot.displayName} will leave after this hand`);
     }
     return "leaving";
@@ -221,20 +234,24 @@ const handEnds = new Map<string, { hand: number; at: number }>();
 
 const outOfChips = (bot: Player) => bot.chips <= 0 && !(bot.pendingChipTopUp && bot.pendingChipTopUp > 0);
 
-/** Out of chips, at a table whose host has AI players buy back in. */
+/** AI players who run out don't leave: the host has them buy back in, or
+ * it's the Back Room's boss with a case still to open. */
+const comesBack = (room: RoomState) => Boolean(room.settings.botRebuy) || (room.run?.cases ?? 0) > 0;
+
 function rebuying(room: RoomState, bot: Player): boolean {
-  return Boolean(room.settings.botRebuy) && !bot.bot?.leaving && outOfChips(bot);
+  return comesBack(room) && !bot.bot?.leaving && outOfChips(bot);
 }
 
 function departing(room: RoomState, bot: Player): boolean {
-  return Boolean(bot.bot?.leaving) || (outOfChips(bot) && !room.settings.botRebuy);
+  return Boolean(bot.bot?.leaving) || (outOfChips(bot) && !comesBack(room));
 }
 
 /** Buys a busted AI player back in, as a person's approved buy-in would: on
  * its stack between hands, or (should a hand be on already, dealt without
  * it) from the next deal. */
 function rebuy(room: RoomState, bot: Player): void {
-  const amount = botBuyIn(room);
+  const { run } = room;
+  const amount = run ? SECOND_CASE : botBuyIn(room);
   const later = room.status === "in-hand";
   if (later) bot.pendingChipTopUp = (bot.pendingChipTopUp ?? 0) + amount;
   else bot.chips += amount;
@@ -249,6 +266,11 @@ function rebuy(room: RoomState, bot: Player): void {
     note: "AI player rebuy",
   });
   if (bot.bot) logAiEvent(room, bot.bot.difficulty, "rebuys");
+  if (run) {
+    run.cases = Math.max(0, (run.cases ?? 1) - 1);
+    postSystemMessage(room, `${bot.displayName} opens the second case: ${amount.toLocaleString()} more`);
+    return;
+  }
   postSystemMessage(room, `${bot.displayName} is out of chips and bought back in for ${amount.toLocaleString()} chips`);
 }
 
@@ -280,7 +302,7 @@ export function tidyBots(room: RoomState, now: number = Date.now()): void {
   for (const bot of bots) {
     if (inThisHand(room, bot)) continue;
     if (rebuying(room, bot)) {
-      if (room.hand.phase === "hand-complete" && now < (handEnds.get(room.id)?.at ?? now) + BOT_REBUY_MS) continue;
+      if (room.hand.phase === "hand-complete" && now < (handEnds.get(room.id)?.at ?? now) + rebuyAfter(room)) continue;
       rebuy(room, bot);
       continue;
     }
@@ -304,7 +326,7 @@ export function nextBotDeparture(room: RoomState): number | null {
   const ended = handEnds.get(room.id);
   if (!ended || ended.hand !== room.hand.handNumber) return null;
   const waiting = room.players.filter((p) => p.bot && !inThisHand(room, p));
-  if (waiting.some((p) => rebuying(room, p))) return ended.at + BOT_REBUY_MS;
+  if (waiting.some((p) => rebuying(room, p))) return ended.at + rebuyAfter(room);
   return waiting.some((p) => departing(room, p)) ? ended.at + BOT_DEPARTURE_MS : null;
 }
 

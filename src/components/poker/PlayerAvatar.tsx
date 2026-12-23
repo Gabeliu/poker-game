@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { SafeImg } from "./SafeImg";
 import { cn } from "@/lib/utils";
 import { characterById, type CharacterId } from "@/lib/characters";
@@ -39,6 +39,20 @@ const SIZE_CLASSES = {
   table: "h-8 w-8 text-[11px] sm:h-10 sm:w-10 sm:text-xs md:h-11 md:w-11 md:text-sm",
 } as const;
 
+/** How long a character takes to come in to their seat (app/abilities.css). */
+const ARRIVE_MS = 900;
+
+/** True for a moment after someone first shows up as this character. */
+function useArriving(character: string | null): boolean {
+  const [settled, setSettled] = useState<string | null>(null);
+  useEffect(() => {
+    if (!character) return;
+    const timer = setTimeout(() => setSettled(character), ARRIVE_MS);
+    return () => clearTimeout(timer);
+  }, [character]);
+  return character !== null && settled !== character;
+}
+
 interface PlayerAvatarProps {
   name: string;
   size?: keyof typeof SIZE_CLASSES;
@@ -50,11 +64,14 @@ interface PlayerAvatarProps {
   character?: CharacterId | null;
   /** Taken from the hand's public result only — never from anything private. */
   expression?: "neutral" | "win" | "lose";
+  /** At a seat: they make an entrance as they sit down, each in their own way. */
+  arrives?: boolean;
 }
 
-export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className, character, expression = "neutral" }: PlayerAvatarProps) {
+export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className, character, expression = "neutral", arrives }: PlayerAvatarProps) {
   const seed = avatarSeed(name);
   const regular = characterById(character);
+  const arriving = useArriving(arrives && regular?.ready ? regular.id : null);
   if (regular?.ready) {
     const file = expression === "neutral" ? "head" : `head-${expression}`;
     return (
@@ -62,6 +79,7 @@ export function PlayerAvatar({ name, size = "md", dimmed, illustrated, className
         className={cn(SIZE_CLASSES[size], "seat-character", dimmed && "opacity-50 grayscale", className)}
         data-character={regular.id}
         data-expression={expression}
+        data-arriving={arriving || undefined}
         style={{ "--c": regular.color, "--d": regular.deep } as CSSProperties}
         aria-hidden
       >

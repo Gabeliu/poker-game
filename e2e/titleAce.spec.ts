@@ -50,11 +50,12 @@ test.describe("Ace on the title screen", () => {
     const sign = page.locator(".ace-sign-click");
     await expect(sign).toBeVisible();
     await expect(page.locator(".ace-sign-tap")).toBeHidden();
-    const s = (await sign.boundingBox())!;
-    const c = (await page.getByRole("button", { name: "Play Find the Ace" }).boundingBox())!;
-    expect(s.x + s.width / 2).toBeGreaterThan(c.x);
-    expect(s.x + s.width / 2).toBeLessThan(c.x + c.width);
-    expect(s.y + s.height / 2).toBeLessThan(c.y + c.height * 0.25);
+    // Both at one moment: he's still coming in when the page opens.
+    const card = await page.getByRole("button", { name: "Play Find the Ace" }).elementHandle();
+    await expect.poll(() => sign.evaluate((el, over) => {
+      const s = el.getBoundingClientRect(), c = over!.getBoundingClientRect(), x = s.x + s.width / 2;
+      return x > c.x && x < c.right && s.y + s.height / 2 < c.y + c.height * 0.25;
+    }, card)).toBe(true);
     await startTrick(page);
     const game = page.getByTestId("find-the-ace");
     await expect(game).toBeVisible();

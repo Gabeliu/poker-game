@@ -65,7 +65,7 @@ Jinx's, Ghost's, Monarch's and Gremlin's are synthesised from scratch in the sam
 
 Tycoon's (the premium character's four phrases and the longer entrance) are synthesised from scratch too, sample by sample in plain JavaScript, with no samples and no presets: a guzheng as a plucked-string model (Karplus-Strong, with a body and left-hand bends), war drums and a wooden rim, a gong of detuned partials, detuned-saw horns, small gold bells, a formant "roar", and filtered-noise cracks, splinters and doors.
 
-The notes were sequenced and mixed offline in Chrome's `OfflineAudioContext`, with a light compressor and a small generated room reverb, then encoded to 128 kbps MP3. Each skill, all-in and win phrase runs as long as its move is on screen (1.7, 2.8 and 4.0 seconds): the opening hits land with the move, a quieter groove or held note carries the hold, and a closing hit lands as the panel leaves (for a win, half a second before, and it rings out).
+The notes were sequenced and mixed offline in Chrome's `OfflineAudioContext`, with a light compressor and a small generated room reverb, then encoded to 128 kbps MP3. Each skill, all-in and win phrase is written to its move (1.8, 2.9 and 4.0 seconds on screen): the opening hits land with the move, a quieter groove or held note carries the hold, and a closing hit lands just before the panel leaves (for a win, half a second before). The last notes then ring out for a second or two; nothing is cut off.
 
 They don't quote or imitate any existing melody or drum part. The pitched phrases are short minor-pentatonic figures in E; Riot's are short tom fills into a crash; Jinx's are stumbling D minor seventh and ninth stabs; Ghost's are slow E major ninth chords under a falling celesta line; Monarch's are plain G minor chords after a knight-shaped pizzicato figure; Gremlin's are F seventh (sharp nine) stabs; Tycoon's are D major pentatonic runs and open chords, written for these moves. The win phrases use the same instruments and keys: a walking bass line that slides down for Ace's bow and walks back up into E; a sax note for each chip on Shark's stack, rising through the scale; a straight party beat for Riot; a galloping ninth-chord vamp for Zip; a rising stab on each of Jinx's jokers; three filtered-noise hushes for Ghost; rising ticks and a G minor chord turning to G major for Monarch; and marker squeaks, stitch-pop chips and a bit-crushed cackle for Gremlin.
 
@@ -79,6 +79,12 @@ They don't quote or imitate any existing melody or drum part. The pitched phrase
 CC0 needs no credit, but the game credits these libraries in Sound settings anyway.
 
 The MP3 encoder used offline, lamejs (LGPL-3.0), isn't shipped with the game.
+
+## The owner's music and scenes: `public/audio/boss/`
+
+`the-owners-table.mp3` and `the-second-case.mp3` (the two pieces played in Tycoon's own Back Room game), and `second-case.mp3`, `deed.mp3` and `doors-shut.mp3` (its three scenes), are **original** and written for this game, so they can live in this repository. They're made by the same instruments as Tycoon's phrases above: synthesised sample by sample in plain JavaScript, with no samples and no presets.
+
+Both pieces are in B minor pentatonic, the relative minor of Tycoon's phrases, on one eight-bar motif: "The Owner's Table" at 84 beats a minute, and "The Second Case" at 104 with war drums and horns. They don't quote or imitate any existing melody.
 
 ## Other game sounds
 

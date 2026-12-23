@@ -15,10 +15,12 @@ import { CoatCheck } from "@/components/poker/backroom/CoatCheck";
 import { StageFigure, stageColours, stageName, stageRole } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 import "@/components/poker/backroom/back-room.css";
+import "@/components/poker/backroom/boss.css";
+import { Door } from "@/components/poker/club/TycoonEntrance";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { openTable, syncTicket, useProgress } from "@/hooks/useBackRoom";
 import { useRoomStore } from "@/hooks/useRoomStore";
-import { STAGES, knowsTell, openStage, type Stage } from "@/lib/backRoom";
+import { BOSS, SECOND_CASE, STAGES, hasTell, knowsTell, openStage, type Stage } from "@/lib/backRoom";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
 import { formatChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -35,8 +37,8 @@ const SoundControl = dynamic(() => import("@/components/poker/SoundControl").the
 
 const click = () => audioManager.play("ui-click", { gain: 0.7 });
 
-/** The wall: nine portraits, lit as far as this device has got, and whoever's
- * picked out standing in front of it. */
+/** The wall: nine portraits, lit as far as this device has got, the owner's
+ * door under them, and whoever's picked out standing in front of it. */
 export function BackRoomBoard() {
   const t = useT();
   const words = t.backRoom;
@@ -84,7 +86,9 @@ export function BackRoomBoard() {
     run.begin(at, typed || "Player");
   };
 
-  const label = stageName(stage.id, t);
+  // Nobody knows who the owner is until the door's open.
+  const nameOf = (s: Stage, shut: boolean) => (s === BOSS && shut ? words.boss.owner : stageName(s.id, t));
+  const label = nameOf(stage, locked);
   const best = progress.best[stage.id];
 
   return (
@@ -111,30 +115,33 @@ export function BackRoomBoard() {
       <section className="br-info" aria-live="polite">
         <p className="br-game">{words.game(at + 1)}</p>
         <h2 className="br-name" data-char={stage.id}>{label}</h2>
-        <p className="br-role">{stageRole(stage.id, t)}</p>
+        <p className="br-role">{stage === BOSS ? (locked ? words.boss.door : words.boss.owner) : stageRole(stage.id, t)}</p>
         <blockquote className="br-says">{words.lines[stage.id].before}</blockquote>
         <div className="br-plate">
           <small>{words.houseRule}</small>
           <strong>{words.rules[stage.rule].name}</strong>
           <p>{words.rules[stage.rule].line}</p>
-          <em>{(stage.id === "house" ? words.stacksEach : words.stacks)(formatChips(stage.yours), formatChips(stage.theirs))}</em>
+          <em>{stage === BOSS
+            ? words.stacksTwice(formatChips(stage.yours), formatChips(SECOND_CASE))
+            : (stage.id === "house" ? words.stacksEach : words.stacks)(formatChips(stage.yours), formatChips(stage.theirs))}</em>
         </div>
-        <TellLine id={stage.id} known={stage.id !== "house" && knowsTell(progress, stage.id)} />
+        <TellLine id={stage.id} known={hasTell(stage.id) && knowsTell(progress, stage.id)} />
         {best !== undefined && <p className="br-best">{words.best(best)}</p>}
       </section>
 
       <section className="br-side">
-        <p className="br-tagline">{words.tagline}</p>
+        <p className="br-tagline">{progress.best[BOSS.id] === undefined ? words.tagline : words.newOwner}</p>
         <ol className="br-wall">
           {STAGES.map((s, i) => {
             const beaten = progress.best[s.id] !== undefined;
             const shut = i > open;
-            const who = stageName(s.id, t);
+            const who = nameOf(s, shut);
+            const door = s === BOSS;
             return (
-              <li key={s.id}>
+              <li key={s.id} className={door ? "is-door" : undefined}>
                 <button
                   type="button"
-                  className="br-tile"
+                  className={cn("br-tile", door && "br-door")}
                   data-testid={`stage-${s.id}`}
                   data-state={beaten ? "beaten" : shut ? "locked" : "open"}
                   aria-pressed={i === at}
@@ -142,7 +149,12 @@ export function BackRoomBoard() {
                   style={stageColours(s.id)}
                   onClick={() => { click(); setPicked(i); }}
                 >
-                  <span className="br-frame"><TileArt id={s.id} beaten={beaten} /></span>
+                  <span className="br-frame">
+                    {(!door || !shut) && <TileArt id={s.id} beaten={beaten} />}
+                    {door && <><Door side="l" /><Door side="r" /></>}
+                    {door && shut && <span className="br-plaque">{words.boss.door}</span>}
+                    {door && progress.seal && <SafeImg className="br-seal" src="/characters/tycoon/seal.svg" />}
+                  </span>
                   <span className="br-tile-no">{i + 1}</span>
                   <span className="br-tile-name">{who}</span>
                   {beaten && <span className="br-stamp">{words.beaten}</span>}
@@ -178,7 +190,7 @@ export function BackRoomBoard() {
         {vipPass.field}
         <button className="opening-action br-play" disabled={locked || run.starting || vipPass.checking} data-testid="back-room-play">
           {locked
-            ? words.lockedLine(stageName(STAGES[at - 1].id, t))
+            ? (STAGES[at - 1].id === "house" ? words.lockedHouse : words.lockedLine(stageName(STAGES[at - 1].id, t)))
             : best !== undefined
               ? words.again(label)
               : stage.id === "house" ? words.playEveryone : words.play(label)}
@@ -200,7 +212,7 @@ export function BackRoomBoard() {
 /** What gives them away, once it's been worked out. */
 function TellLine({ id, known }: { id: Stage["id"]; known: boolean }) {
   const words = useT().backRoom;
-  if (id === "house") return <p className="br-tell">{words.hintHouse}</p>;
+  if (!hasTell(id)) return <p className="br-tell">{id === "house" ? words.hintHouse : words.boss.noTell}</p>;
   if (!known) return <p className="br-tell">{words.unknownTell}</p>;
   return (
     <p className="br-tell is-known">

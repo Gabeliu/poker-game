@@ -1,0 +1,355 @@
+/* The last game of the Back Room (Boss.tsx): the owner's own screens, the
+   second case, and what the table looks like with the owner at it. Red
+   lacquer, gold and a pair of palace doors, like Tycoon's own show
+   (app/tycoon.css), whose doors, foil and stepped plate these borrow. */
+
+.boss-screen.boss-screen {
+  --go: 4.6s;
+  --foil: linear-gradient(104deg, #b3731c 0%, #f6c445 18%, #fff3c4 34%, #f0b232 48%, #ffdf86 62%, #d08a22 78%, #fbe3a0 90%, #b3731c 100%);
+  --c: #f6c445; --d: #7d1511;
+  display: block; container-type: size; isolation: isolate; overflow: hidden;
+  background: radial-gradient(80% 90% at 69% 50%, #b1301f, #6d1012 44%, #2b0508 82%, #170304);
+}
+.boss-screen .br-game { background: #f6c445; color: #1a0406; }
+
+/* ---------- the hall behind the doors ---------- */
+.boss-hall { position: absolute; inset: 0; z-index: -1; }
+.boss-fret { position: absolute; left: 0; right: 0; height: 22px; background: url("/characters/tycoon/fret.svg") 0 50% / auto 22px repeat-x; opacity: .75; }
+.boss-fret.is-top { top: 8px; }
+.boss-fret.is-foot { bottom: 8px; }
+.boss-gate { position: absolute; left: 70%; top: 50%; width: min(52cqw, 96cqh); aspect-ratio: 1; translate: -50% -50%; }
+.boss-moon {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #fff1c0, #ffcf62 26%, #ee8a2c 52%, #b1301f 82%);
+  box-shadow: 0 0 0 1cqh #1a0406, 0 0 0 2.6cqh #f6c445, 0 0 0 3.2cqh #1a0406, 0 0 14cqh 5cqh #ff9a3d59;
+}
+.boss-rays {
+  position: absolute; inset: -62%; border-radius: 50%;
+  background: repeating-conic-gradient(from 3deg, #ffe09640 0 4deg, transparent 4deg 11deg, #ffe0961f 11deg 13deg, transparent 13deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 92%); mask: radial-gradient(closest-side, #000 40%, transparent 92%);
+}
+.boss-owner { position: absolute; left: 50%; bottom: calc(50% - 50cqh); height: 99cqh; max-width: none; translate: -50% 0; filter: drop-shadow(1.2cqh 1.2cqh 0 #1a0406b0); }
+.boss-lantern { position: absolute; top: 0; width: clamp(38px, 5cqw, 74px); transform-origin: 50% 0; filter: drop-shadow(0 0 18px #ff7a3a80); }
+.boss-lantern:nth-of-type(1) { left: 44%; }
+.boss-lantern:nth-of-type(2) { right: 1.5%; }
+
+/* ---------- the doors ---------- */
+.boss-doors { position: absolute; inset: 0; z-index: 3; pointer-events: none; perspective: 1500px; overflow: hidden; }
+.boss-doors .ty-door { animation: none; border-width: 4px; }
+.boss-doors .ty-door.l { transform: rotateY(-86deg); }
+.boss-doors .ty-door.r { transform: rotateY(86deg); }
+.boss-doors .ty-studs { inset: 4% 8%; background-size: 25% 16.66%; }
+.boss-doors .ty-knocker { width: clamp(56px, 9cqw, 130px); }
+.boss-doors .ty-door.l .ty-knocker { right: 5%; }
+.boss-doors .ty-door.r .ty-knocker { left: 5%; }
+.boss-seam { display: none; }
+
+/* ---------- lettering ---------- */
+.boss-foil { position: relative; margin: 0; isolation: isolate; font: 400 clamp(60px, 10.4cqw, 168px)/1 var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif; white-space: nowrap; }
+.boss-foil::before { content: attr(data-word); position: absolute; left: 0; top: 0; z-index: -1; color: #1a0406; -webkit-text-stroke: .13em #1a0406; }
+.boss-foil span { display: inline-block; background: linear-gradient(100deg, #f6c445 0%, #fff8dc 14%, #f6c445 28%, #ffdf86 42%, #e2a12c 52%, #fff3c4 60%, #f0b232 72%, #ffe9a8 86%, #f6c445 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:lang(zh) h1.boss-foil { font-weight: 900; letter-spacing: .04em; }
+
+/* ---------- the side with the words ---------- */
+.boss-side {
+  position: absolute; z-index: 2; left: clamp(26px, 5cqw, 96px); top: 0; bottom: 0; width: min(43cqw, 600px); padding: 30px 0;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: safe center; gap: clamp(12px, 2.3cqh, 22px); overflow: visible;
+}
+.boss-title .br-game { margin-bottom: 1.4cqh; }
+.boss-says { display: grid; align-items: end; justify-items: start; min-height: 62px; }
+.boss-says .br-says { grid-area: 1 / 1; font-size: clamp(16px, 1.6cqw, 23px); }
+.boss-says .br-says::after { left: auto; right: -9px; border-width: 3px 3px 0 0; transform: rotate(38deg) skewX(14deg); }
+.boss-says .br-says:not([data-line="last"]) { opacity: 0; }
+.boss-rule { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; width: 100%; padding: 13px 20px 14px 14px; background: #170304f0; border: 2px solid #f6c445; box-shadow: 6px 6px 0 #1a0406; }
+.boss-rule small { display: block; font: 800 10px/1.2 var(--font-geist-mono), monospace; letter-spacing: .14em; text-transform: uppercase; color: #f6c445; }
+.boss-rule strong { display: block; margin-top: 4px; font: italic 900 21px/1.08 var(--font-geist-sans), sans-serif; letter-spacing: -.02em; }
+.boss-rule p { margin: 5px 0 0; font-size: 14px; line-height: 1.38; color: #f0dfc0; text-wrap: pretty; }
+.boss-rule em { display: block; margin-top: 7px; font: 700 12px/1.2 var(--font-geist-mono), monospace; font-style: normal; color: #f6c445; }
+.boss-cases { display: flex; }
+.boss-cases .case-art { width: 82px; }
+.boss-cases .case-art + .case-art { margin-left: -16px; translate: 0 9px; }
+.boss-me { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 12px 0 0; background: #170304; border: 2px solid var(--paper); }
+.boss-me img { width: 44px; height: 44px; background: var(--mine, #2a3336); }
+.boss-me b { padding-left: 10px; font: italic 900 17px/1.1 var(--font-geist-sans), sans-serif; overflow-wrap: anywhere; }
+.boss-me img + b { padding-left: 0; }
+.boss-me span { font: 800 14px/1 var(--font-geist-mono), monospace; color: var(--acid); }
+.boss-screen .vs-deal { min-width: min(300px, 100%); font-size: clamp(22px, 2.3cqw, 32px); }
+.boss-versus .vs-back { z-index: 4; }
+
+/* ---------- a case of chips ---------- */
+.case-art { display: block; overflow: visible; }
+.case-art[data-look="shut"] :is(.case-lid, .case-chips) { display: none; }
+.case-art:not([data-look="shut"]) .case-handle { display: none; }
+
+/* ---------- won: the deed ---------- */
+.boss-won.boss-won { background: radial-gradient(90% 100% at 70% 46%, #ffe7a4, #f3a13b 34%, #a8301c 72%, #52090d); }
+.boss-won .boss-owner { height: min(82cqh, 58cqw); }
+.boss-won .boss-foil { font-size: clamp(40px, 4.9cqw, 80px); }
+.boss-lost .boss-foil { font-size: clamp(34px, 4cqw, 60px); }
+.boss-deed {
+  position: relative; width: 100%; padding: 22px 26px 20px; background: linear-gradient(#fff9e8, #f6e6c2); color: #1a0406;
+  border: 3px solid #1a0406; outline: 2px solid #c0761a; outline-offset: -11px; box-shadow: 9px 10px 0 #1a0406a0; rotate: -1.3deg;
+}
+.boss-deed h2 { margin: 2px 0 8px; font: 400 clamp(24px, 2.6cqw, 36px)/1.05 var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif; color: #8f1c14; }
+:lang(zh) .boss-deed h2 { font-weight: 900; letter-spacing: .1em; }
+.boss-deed p { margin: 0; font-size: 15px; line-height: 1.42; font-weight: 550; text-wrap: pretty; }
+.boss-deed > strong { display: block; margin: 7px 128px 7px 0; padding-bottom: 5px; border-bottom: 2px solid #1a0406; font: italic 950 clamp(25px, 3cqw, 44px)/1.08 var(--font-geist-sans), sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.boss-deed .boss-hands { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-right: 128px; font: 800 13px/1.2 var(--font-geist-mono), monospace; }
+.boss-hands b { padding: 4px 7px; background: #1a0406; color: #f6c445; }
+.boss-deed footer { display: flex; align-items: center; gap: 11px; margin: 13px 128px 0 0; }
+.boss-deed footer img { flex: none; width: 54px; height: 54px; background: radial-gradient(#b1301f, #52090d); border: 2px solid #1a0406; }
+.boss-deed blockquote { margin: 0; font: italic 700 15px/1.3 Georgia, "Songti SC", serif; text-wrap: balance; }
+:lang(zh) .boss-deed blockquote { font-style: normal; }
+.boss-seal { position: absolute; right: 20px; bottom: 58px; width: 112px; aspect-ratio: 1; rotate: -8deg; }
+.boss-seal img { width: 100%; }
+.boss-seal[data-helped] { border: 3px dashed #1a040666; }
+.boss-deed .boss-sealed { margin-top: 14px; font-size: 13px; font-weight: 650; color: #6d1012; }
+.boss-leaves { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.boss-leaves i { position: absolute; left: var(--x); top: -30px; width: calc(17px * var(--s)); height: calc(11px * var(--s)); background: linear-gradient(120deg, #fff3c4, #f6c445 55%, #c0761a); clip-path: polygon(12% 0, 74% 8%, 100% 46%, 82% 100%, 28% 86%, 0 42%); opacity: 0; }
+
+/* ---------- lost: shut out ---------- */
+.boss-lost.boss-lost { background: #170304; }
+.boss-lost .boss-doors { z-index: 0; }
+.boss-lost .boss-doors .ty-door { transform: none; }
+/* Two bars across, and the slot they look at you through. */
+.boss-bar { position: absolute; left: -2%; right: -2%; bottom: 13%; height: clamp(26px, 6.4cqh, 58px); background: linear-gradient(#5a3a1c, #3a2210 60%, #24140a); border: solid #1a0406; border-width: 4px 0; box-shadow: 0 6px 0 #0006; }
+.boss-bar::before, .boss-bar::after { content: ""; position: absolute; top: -9px; bottom: -9px; width: clamp(26px, 4cqw, 56px); background: linear-gradient(90deg, #a4600f, #ffdf86 40%, #c0761a); border: 3px solid #1a0406; }
+.boss-bar::before { left: 27%; }
+.boss-bar::after { right: 27%; }
+.boss-slot { position: absolute; z-index: 1; left: 74.5%; top: 34%; width: min(35cqw, 70cqh); aspect-ratio: 800 / 270; translate: -50% -50%; overflow: hidden; background: #050102; border: 1cqh solid #f6c445; box-shadow: 0 0 0 .5cqh #1a0406, inset 0 0 0 .5cqh #1a0406, 0 1.4cqh 0 .5cqh #1a040699; }
+.boss-slot img { position: absolute; left: 0; top: -9%; width: 100%; }
+.boss-lost .boss-slot-says { position: absolute; z-index: 2; left: 74.5%; top: calc(34% + min(8cqw, 16cqh)); translate: -50% 0; width: max-content; max-width: min(34cqw, 40ch); text-align: center; font-size: clamp(16px, 1.7cqw, 24px); }
+.boss-lost .boss-slot-says::after { left: 50%; bottom: auto; top: -10px; border-width: 3px 0 0 3px; transform: rotate(45deg); }
+.boss-lost .boss-side { justify-content: center; }
+.boss-plaque { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: clamp(9px, 1.8cqh, 16px); padding: 20px 24px 22px; background: #170304f5; border: 3px solid #f6c445; box-shadow: 0 0 0 4px #1a0406, 10px 12px 0 #1a040699; }
+.boss-lost .boss-rule { padding: 0; background: none; border: 0; box-shadow: none; }
+.boss-peak span { font-size: 13.5px; }
+.boss-peak i { position: relative; display: block; height: 9px; margin-top: 7px; background: #4d090b; }
+.boss-peak i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--got) * 100%); background: var(--foil); }
+.boss-lost .oc-hint { padding-top: 11px; border-top: 1px solid #f6c44555; color: #f0dfc0; }
+
+/* ---------- the owner's door, last on the wall ---------- */
+.br-name[data-char="tycoon"] { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; }
+.br-wall li.is-door { grid-column: 1 / -1; }
+.br-door .br-frame { background: radial-gradient(60% 130% at 50% 50%, #fff1c0, #ffb347 34%, #b1301f 78%); perspective: 700px; }
+.br-door .br-frame > .ty-door { animation: none; border-width: 3px; }
+.br-door .br-frame > .ty-door .ty-studs { inset: 12% 5%; background-size: 11.11% 50%; }
+.br-door .br-frame > .ty-door .ty-knocker { top: 14%; width: auto; height: 72%; }
+.br-door .br-frame > .ty-door.l .ty-knocker { right: 2.5%; }
+.br-door .br-frame > .ty-door.r .ty-knocker { left: 2.5%; }
+.br-door[data-state="open"] .br-frame > .ty-door.l { transform: rotateY(44deg); }
+.br-door[data-state="open"] .br-frame > .ty-door.r { transform: rotateY(-44deg); }
+.br-door[data-state="beaten"] .br-frame > .ty-door.l { transform: rotateY(68deg); }
+.br-door[data-state="beaten"] .br-frame > .ty-door.r { transform: rotateY(-68deg); }
+.br-door .br-frame > img:nth-child(n) { left: 50%; height: 150%; bottom: -34%; z-index: auto; }
+.br-door[data-state="locked"] .br-frame > .ty-door { filter: grayscale(.75) brightness(.55); }
+.br-door[data-state="beaten"] .br-frame { filter: none; }
+.br-door .br-plaque { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; padding: 5px 13px 6px; background: linear-gradient(104deg, #7a4a14, #c89a3c 40%, #8a5516); border: 2px solid #1a0406; color: #1a0406; font: 800 12px/1 var(--font-geist-mono), monospace; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+.br-door .br-frame > .br-seal:nth-child(n) { left: 19%; top: 50%; bottom: auto; height: 74%; translate: -50% -50%; rotate: -8deg; }
+.br-door[aria-pressed="true"] { transform: scale(1.012); }
+@media (hover: hover) { .br-door:hover { transform: translateY(-3px); } }
+.back-room[data-char="tycoon"] .br-bg i { background: radial-gradient(#3a070b80 1.6px, transparent 2.1px) 0 0 / 10px 10px, linear-gradient(120deg, #6d1012, #b1301f 60%); }
+.back-room[data-char="tycoon"] .br-stand { background: radial-gradient(50% 50% at 50% 48%, #ffcf6266, transparent 70%); }
+
+/* ---------- the owner's table ---------- */
+.game-client .table-stage[data-rule="vault"] {
+  background: radial-gradient(circle, #f6c4451c 1px, transparent 1.3px) 0 0 / 9px 9px, radial-gradient(ellipse at 50% 45%, #5c0d10, #230507 62%, #120203);
+}
+.table-stage[data-rule="vault"] .stage-decor b:is(:nth-of-type(1), :nth-of-type(2)) { background: linear-gradient(135deg, #8f1c1499, #5c0d10b3), url("/characters/tycoon/fret.svg") 0 0 / 44px 26px, #7d1511; opacity: 1; }
+.table-stage[data-rule="vault"] .stage-decor b:nth-of-type(3) { background: #f6c445; }
+.table-stage[data-rule="vault"] .stage-decor b:nth-of-type(4) { background: #ffdf86; }
+.table-stage[data-rule="vault"] .stage-decor i { color: #f6c445; opacity: .08; }
+.table-stage[data-rule="vault"] .poker-table { --felt: #6a1417; --felt-deep: #3a080c; --felt-line: #f6c44580; }
+.table-stage[data-rule="vault"] .poker-table > .table-dome-surface::before {
+  background: radial-gradient(circle, #0c11132b 1.2px, transparent 1.5px) 0 0 / 7px 7px, radial-gradient(ellipse at 50% 42%, #8d2220, var(--felt) 50%, var(--felt-deep));
+}
+.table-stage[data-rule="vault"] .poker-table > .table-dome-rim { background: linear-gradient(104deg, #c0761a, #ffdf86 30%, #f6c445 55%, #a4600f); }
+.table-stage[data-rule="vault"] .poker-table > .table-shadow { background: var(--halftone), #7d1511; }
+.table-stage[data-rule="vault"] .poker-table .felt-print i { background: #f6c445; opacity: .2; }
+/* Down to the last case: the light comes up from under the table. */
+.table-stage[data-final] .stage-decor::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(70% 62% at 50% 52%, #ff9a3d8c, #f0572a45 52%, transparent 78%);
+}
+
+/* ---------- the second case (over the table) ---------- */
+.ty-entrance.is-case { --go: 3.4s; }
+.case-scene .case-art { position: relative; }
+.case-scene { position: relative; width: min(52cqw, 56cqh, 330px); }
+.case-light { position: absolute; left: 50%; top: 42%; width: 190%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #fff6d2, #ffce5ad9 24%, #d65a1c66 58%, transparent); }
+.is-case .ty-line { margin-top: calc(min(52cqw, 56cqh, 330px) * -.07); text-align: center; }
+.is-case .ty-line small { position: relative; display: block; margin-top: 5px; font: 800 clamp(12px, 2.6cqw, 16px)/1.1 var(--font-geist-mono), monospace; color: #ffe9a8; }
+
+/* ---------- moving ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .boss-rays { animation: boss-turn 90s linear infinite; }
+  .boss-lantern { animation: boss-sway 5.5s ease-in-out infinite alternate; }
+  .boss-lantern:nth-of-type(2) { animation-duration: 6.7s; animation-delay: -3s; }
+
+  /* Let in: the doors keep the entrance's clock (its sound is the same):
+     shut with a slam at .575s, thrown open from 1.15s, the name at 1.84s. */
+  .boss-versus .ty-door.l { animation: boss-in-l var(--go) linear both; }
+  .boss-versus .ty-door.r { animation: boss-in-r var(--go) linear both; }
+  .boss-versus .boss-seam { display: block; animation: ty-seam-in var(--go) linear both; }
+  .boss-versus .boss-owner { animation: boss-step 1s 1.2s cubic-bezier(.15, .9, .2, 1.04) backwards; }
+  .boss-versus .boss-foil { animation: boss-strike .5s 1.68s backwards; transform-origin: 0 60%; }
+  .boss-versus .boss-says .br-says { animation: boss-line 2.1s linear both; }
+  .boss-versus .boss-says .br-says[data-line="0"] { animation-delay: 2.05s; }
+  .boss-versus .boss-says .br-says[data-line="1"] { animation-delay: 4.2s; }
+  .boss-versus .boss-says .br-says[data-line="last"] { animation: br-pop .3s 6.3s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .boss-versus .boss-rule { animation: vs-up .4s 2.1s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+  .boss-versus .boss-me { animation: vs-up .4s 2.25s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+  .boss-versus.is-parting { opacity: 0; transform: scale(1.07); transition: opacity .42s, transform .42s; }
+
+  .boss-won .ty-door.l { animation: boss-open-l 1.25s cubic-bezier(.5, 0, .2, 1) both; }
+  .boss-won .ty-door.r { animation: boss-open-r 1.25s cubic-bezier(.5, 0, .2, 1) both; }
+  .boss-won .boss-owner { animation: boss-step .9s .75s cubic-bezier(.15, .9, .2, 1.04) backwards; }
+  .boss-won .boss-foil { animation: boss-strike .45s .95s backwards; transform-origin: 0 60%; }
+  /* Unrolled at 1.3s; the seal comes down on it at 2.3s. */
+  .boss-deed { animation: boss-paper .5s 1.12s cubic-bezier(.2, 1.1, .3, 1) backwards, boss-jolt .3s 2.3s; }
+  .boss-seal img { animation: boss-stamp .5s 2.06s both; }
+  .boss-deed .boss-sealed { animation: br-pop .3s 2.6s backwards; }
+  .boss-won .oc-keys { animation: vs-up .4s 1.5s backwards; }
+  .boss-leaves i { opacity: 1; animation: boss-leaf var(--t) var(--w) linear infinite; }
+
+  .boss-lost .ty-door.l { animation: boss-shut-l 1.5s linear both; }
+  .boss-lost .ty-door.r { animation: boss-shut-r 1.5s linear both; }
+  .boss-bar { animation: boss-bar .22s 1.1s cubic-bezier(.6, 0, .9, .6) backwards; }
+  .boss-slot { animation: boss-slot .24s 1.75s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+  .boss-slot img { animation: boss-peer 7s 2.2s ease-in-out infinite; transform-origin: 50% 46%; }
+  .boss-lost .boss-slot-says { animation: br-pop .3s 1.95s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .boss-plaque { animation: vs-up .4s 1.25s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+
+  .br-door[data-state="open"] .br-frame > .ty-door { transition: transform .5s cubic-bezier(.2, 1.2, .3, 1); }
+  .table-stage[data-final] .stage-decor::after { animation: boss-glow 2.6s ease-in-out infinite alternate; }
+
+  /* The case, on its sound's clock: down at .12s, a latch at .62s and one at
+     .86s, open at 1.05s, the words at 1.5s, gone by 3.4s. */
+  .is-case .case-scene { animation: case-down var(--go) linear both; }
+  .is-case .case-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: case-lid var(--go) linear both; }
+  .is-case .case-handle.case-handle { display: inline; animation: case-handle var(--go) linear both; }
+  .is-case .case-chips { animation: case-chips var(--go) linear both; }
+  .is-case .case-latch { transform-box: fill-box; transform-origin: 50% 100%; animation: case-latch-l var(--go) linear both; }
+  .is-case .case-latch:last-child { animation-name: case-latch-r; }
+  .is-case .case-light { animation: case-light var(--go) linear both; }
+  .is-case:not(.is-small) .ty-line { animation-name: case-line; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-screen { animation: club-fade .3s both; animation-name: boss-fade; }
+  .boss-says .br-says:not([data-line="last"]), .boss-leaves { display: none; }
+}
+
+@keyframes boss-fade { from { opacity: 0; } }
+@keyframes boss-turn { to { transform: rotate(360deg); } }
+@keyframes boss-sway { from { rotate: -3.5deg; } to { rotate: 3.5deg; } }
+@keyframes boss-in-l {
+  0%, 3% { transform: translateX(-100%); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  12.5%, 25% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  41%, 100% { transform: rotateY(-86deg); }
+}
+@keyframes boss-in-r {
+  0%, 3% { transform: translateX(100%); animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  12.5%, 25% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  41%, 100% { transform: rotateY(86deg); }
+}
+.boss-seam { position: absolute; left: calc(50% - 6px); top: 0; width: 12px; height: 100%; background: linear-gradient(90deg, transparent, #ffce5ae6 30%, #fffdf0 50%, #ffce5ae6 70%, transparent); box-shadow: 0 0 40px 10px #ffc446cc; mix-blend-mode: screen; transform-origin: 50% 0; }
+@keyframes boss-open-l { 0%, 12% { transform: none; } 100% { transform: rotateY(-86deg); } }
+@keyframes boss-open-r { 0%, 12% { transform: none; } 100% { transform: rotateY(86deg); } }
+@keyframes boss-shut-l { 0% { transform: rotateY(-86deg); animation-timing-function: cubic-bezier(.7, 0, 1, .8); } 60% { transform: none; } 63% { transform: translateX(-5px); } 66%, 85% { transform: none; } 88% { transform: translateX(-3px); } 91%, 100% { transform: none; } }
+@keyframes boss-shut-r { 0% { transform: rotateY(86deg); animation-timing-function: cubic-bezier(.7, 0, 1, .8); } 60% { transform: none; } 63% { transform: translateX(5px); } 66%, 85% { transform: none; } 88% { transform: translateX(3px); } 91%, 100% { transform: none; } }
+@keyframes boss-step { from { opacity: 0; transform: translateY(5%) scale(.86); } }
+@keyframes boss-strike { 0% { opacity: 0; transform: scale(1.9); } 34% { opacity: 1; transform: scale(.96); } 60% { transform: scale(1.015); } 100% { transform: none; } }
+@keyframes boss-line { 0% { opacity: 0; transform: scale(.5); } 9% { opacity: 1; transform: scale(1.03); } 13%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes boss-paper { from { opacity: 0; transform: translateY(60px) rotate(5deg); } }
+@keyframes boss-jolt { 30% { transform: translate(-2px, 5px) rotate(.5deg); } 60% { transform: translate(1px, -2px); } }
+@keyframes boss-stamp { 0% { opacity: 0; transform: scale(3) rotate(16deg); animation-timing-function: cubic-bezier(.7, 0, .9, .5); } 48% { opacity: 1; transform: scale(.94); } 72% { transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes boss-leaf {
+  0% { opacity: 0; transform: none; } 6%, 90% { opacity: 1; }
+  34% { transform: translate(var(--sway), 34cqh) rotate(200deg) rotateX(260deg); }
+  68% { transform: translate(calc(var(--sway) * -.5), 70cqh) rotate(420deg) rotateX(560deg); }
+  100% { opacity: 0; transform: translate(calc(var(--sway) * .5), calc(100cqh + 50px)) rotate(640deg) rotateX(900deg); }
+}
+@keyframes boss-bar { from { transform: translateY(-70cqh); } }
+@keyframes boss-slot { from { transform: scaleY(.02); } }
+@keyframes boss-peer { 0%, 34%, 40%, 100% { transform: none; } 37% { transform: scaleY(.04); } 55%, 74% { transform: translateX(-3%); } }
+@keyframes boss-glow { from { opacity: .35; } to { opacity: .85; } }
+@keyframes case-down {
+  0% { transform: translateY(-46cqh) rotate(-5deg); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, .9, .6); }
+  1.500% { opacity: 1; }
+  3.500% { transform: translateY(5px) scale(1.04, .95); } 6% { transform: translateY(-3px); } 8.500%, 100% { transform: none; }
+}
+@keyframes case-lid { 0%, 30.500% { transform: scaleY(0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 35% { transform: scaleY(1.14); } 38% { transform: scaleY(.95); } 41%, 100% { transform: none; } }
+@keyframes case-handle { 0%, 30.500% { opacity: 1; } 31%, 100% { opacity: 0; } }
+@keyframes case-chips { 0%, 31% { transform: translateY(34px); animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 39% { transform: translateY(-5px); } 43%, 100% { transform: none; } }
+@keyframes case-latch-l { 0%, 18% { transform: none; } 20%, 100% { transform: rotateX(180deg); } }
+@keyframes case-latch-r { 0%, 25% { transform: none; } 27%, 100% { transform: rotateX(180deg); } }
+@keyframes case-light { 0%, 30% { opacity: 0; transform: scale(.2); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 37% { opacity: 1; transform: scale(1.1); } 45%, 100% { opacity: .85; transform: none; } }
+@keyframes case-line { 0%, 40% { transform: scale(2.2); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 43% { opacity: 1; } 44.500% { transform: scale(.95); } 47% { transform: scale(1.02); } 50%, 100% { transform: none; opacity: 1; } }
+
+/* ---------- upright ---------- */
+@media (max-aspect-ratio: 11/10) {
+  .boss-gate { left: 50%; top: 25%; width: min(82cqw, 42cqh); }
+  .boss-owner { bottom: -4%; height: 118%; -webkit-mask: linear-gradient(#000 82%, transparent 98%); mask: linear-gradient(#000 82%, transparent 98%); }
+  .boss-doors .ty-studs { inset: 3% 9%; background-size: 33.33% 8.333%; }
+  .boss-lantern:nth-of-type(1) { left: 4%; }
+  .boss-lantern:nth-of-type(2) { right: 4%; }
+  .boss-side { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 100%; padding: 60px 18px max(20px, env(safe-area-inset-bottom)); justify-content: flex-end; gap: 12px; overflow-y: auto; background: linear-gradient(transparent, #2b0508e0 26%, #1c0406); }
+  .boss-foil { font-size: clamp(54px, 18cqw, 120px); }
+  .boss-title .br-game { margin-bottom: 6px; }
+  .boss-says { min-height: 0; }
+  .boss-says .br-says { font-size: 16px; }
+  .boss-rule { gap: 12px; padding: 10px 14px 11px 10px; }
+  .boss-cases .case-art { width: 62px; }
+  .boss-rule strong { font-size: 18px; }
+  .boss-rule p { font-size: 13px; }
+  .boss-me img { width: 36px; height: 36px; }
+  .boss-screen .vs-deal { width: 100%; justify-content: center; }
+
+  .boss-won .boss-gate { top: 20%; width: min(76cqw, 34cqh); }
+  .boss-won .boss-owner { height: 108%; bottom: -2%; }
+  .boss-won .boss-foil { font-size: clamp(30px, 9.2cqw, 76px); }
+  .boss-lost .boss-foil { font-size: clamp(25px, 7.7cqw, 64px); }
+  .boss-deed { padding: 19px 20px 17px; }
+  .boss-deed > strong, .boss-deed .boss-hands, .boss-deed footer { margin-right: 96px; }
+  .boss-seal { width: 88px; right: 17px; bottom: 62px; }
+  .boss-deed blockquote { font-size: 14px; }
+
+  .boss-slot { left: 50%; top: 15%; width: min(80cqw, 44cqh); }
+  .boss-lost .boss-slot-says { left: 50%; top: calc(15% + min(17cqw, 9.400cqh)); max-width: 86cqw; font-size: 16px; }
+  .boss-bar { bottom: 58%; }
+  .boss-lost .boss-side { background: none; padding-top: 34cqh; justify-content: flex-start; bottom: 0; top: 0; }
+  .boss-plaque { padding: 16px 17px 18px; }
+}
+/* ---------- a phone on its side ---------- */
+@media (min-aspect-ratio: 11/10) and (max-height: 560px) {
+  .boss-side { gap: 8px; padding: 10px 0; width: 48cqw; left: 70px; }
+  .boss-foil { font-size: 58px; }
+  .boss-title .br-game { margin-bottom: 3px; padding: 4px 7px; font-size: 11px; }
+  .boss-says { min-height: 44px; }
+  .boss-says .br-says { font-size: 14px; padding: 6px 11px 7px; }
+  .boss-rule { padding: 7px 12px 8px 8px; gap: 10px; }
+  .boss-cases .case-art { width: 50px; }
+  .boss-cases .case-art + .case-art { margin-left: -10px; translate: 0 5px; }
+  .boss-rule strong { font-size: 16px; margin-top: 2px; }
+  .boss-rule p { font-size: 12px; line-height: 1.28; margin-top: 2px; }
+  .boss-rule em { margin-top: 3px; font-size: 11px; }
+  .boss-versus .boss-me { display: none; }
+  .boss-screen .opening-action { min-height: 40px; font-size: 19px; }
+  .boss-won .boss-foil, .boss-lost .boss-foil { font-size: 32px; }
+  .boss-won .boss-side, .boss-lost .boss-side { left: 40px; width: 54cqw; justify-content: safe center; }
+  .boss-deed { padding: 13px 18px 12px; }
+  .boss-deed h2 { margin-bottom: 3px; font-size: 20px; }
+  .boss-deed p { font-size: 12.500px; }
+  .boss-deed > strong { margin: 2px 96px 3px 0; font-size: 22px; }
+  .boss-deed .boss-hands { margin-right: 96px; font-size: 11px; }
+  .boss-deed footer { margin: 5px 96px 0 0; }
+  .boss-deed footer img { width: 34px; height: 34px; }
+  .boss-deed blockquote { font-size: 13px; }
+  .boss-seal { width: 78px; bottom: 34px; }
+  .boss-deed .boss-sealed { margin-top: 6px; font-size: 11px; }
+  .boss-plaque { gap: 6px; padding: 9px 14px 11px; }
+  .boss-lost .oc-hint { padding-top: 6px; font-size: 12px; line-height: 1.3; }
+  .boss-lost .oc-hands { display: none; }
+  .boss-slot { left: 80%; width: 34cqw; }
+  .boss-lost .boss-slot-says { left: 80%; font-size: 14px; }
+}

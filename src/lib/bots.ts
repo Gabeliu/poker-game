@@ -14,6 +14,9 @@ export type BotDifficulty = (typeof BOT_DIFFICULTIES)[number];
 
 export interface BotInfo {
   difficulty: BotDifficulty;
+  /** The Back Room's last opponent: thinks with the solver
+   * (src/server/ai/solver), and never at an ordinary table. */
+  boss?: boolean;
   /** The host asked it to go while it was in a hand: it plays that hand
    * out and leaves once it's over. */
   leaving?: boolean;

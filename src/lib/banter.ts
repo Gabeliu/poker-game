@@ -1,4 +1,4 @@
-import type { RegularId } from "./characters";
+import type { HouseId } from "./characters";
 import type { Lang } from "./i18n";
 
 /**
@@ -49,7 +49,7 @@ export interface Banter {
   id: string;
   /** The AI player speaking. */
   from: string;
-  character: RegularId;
+  character: HouseId;
   kind: BanterKind;
   /** Which of its lines for this. */
   n: number;
@@ -59,7 +59,7 @@ export interface Banter {
 type Line = readonly [en: string, zh: string];
 type Lines = Record<BanterKind, readonly Line[]>;
 
-const LINES: Record<RegularId, Lines> = {
+const LINES: Record<HouseId, Lines> = {
   ace: {
     sit: [["Ladies and gentlemen: me.", "女士们先生们，我来了。"], ["Is that light on me? Good.", "聚光灯打在我身上？很好。"]],
     win: [["Hold your applause. No, don't.", "掌声先留着。算了，别留。"], ["And that's the show, folks!", "今晚的压轴，献给各位！"]],
@@ -188,10 +188,26 @@ const LINES: Record<RegularId, Lines> = {
     bust: [["Back in the walls I go.", "我回墙里去了。"], ["I'm taking the light bulbs.", "灯泡我带走了。"]],
     rebuy: [["Found more under the sofa!", "沙发底下又翻出来一把！"], ["These aren't yours. Promise.", "这些不是你的，我保证。"]],
   },
+  tycoon: {
+    sit: [["You came a long way for this chair.", "为了坐上这把椅子，你走了很远。"], ["Everything you've won tonight was mine.", "你今晚赢的，本来都是我的。"]],
+    win: [["Nothing personal. Never is.", "生意而已，从不针对谁。"], ["Put it with the rest.", "跟其他的放一起吧。"]],
+    steal: [["Sensible. Expensive, but sensible.", "明智。贵了点，但明智。"], ["You'll never know. That's what it costs.", "你永远不会知道。这就是代价。"]],
+    lose: [["Good. I was getting bored.", "很好，我正嫌无聊。"], ["Broken things are worth more. Watch.", "碎过的东西更值钱。等着瞧。"]],
+    allin: [["Name a number. That's the number.", "报个数。就这个数。"], ["All of it. I can afford to be wrong.", "全部。我错得起。"]],
+    hit: [["Send me the cleaning bill.", "清洗费记我账上。"], ["I own the tomatoes, too.", "番茄也是我家的。"]],
+    gift: [["Generous. I'll remember.", "大方。我记住了。"], ["Nobody gives me things. They sell them.", "没人送我东西，都是卖给我。"]],
+    ice: [["I bought the winter once.", "冬天我都买下来过。"], ["Pleasant.", "舒服。"]],
+    steaming: [["No.", "不会的。"], ["I don't lose my temper. I lose interest.", "我不发火，我只会没兴趣。"]],
+    merry: [["One glass. It's a very large glass.", "就一杯。杯子有点大。"], ["Pour for everyone.", "给大家都满上。"]],
+    shown: [["Honest of you. Costly habit.", "挺坦诚。这习惯可不便宜。"], ["Thank you. That was worth the pot.", "谢谢。这一眼，值一个底池。"]],
+    back: [["Your change.", "找你的零钱。"], ["Keep it. I insist.", "收着吧，别客气。"]],
+    bust: [["So it can be done.", "原来真有人做得到。"], ["Keep the chair. You've earned it.", "椅子归你。你配得上。"]],
+    rebuy: [["That was the small case.", "刚才那只，是小箱子。"], ["Nine times broke. This makes ten.", "破产九次。加上这回，十次。"]],
+  },
 };
 
 /** How many lines a Regular has for something. */
-export function banterCount(character: RegularId, kind: BanterKind): number {
+export function banterCount(character: HouseId, kind: BanterKind): number {
   return LINES[character][kind].length;
 }
 

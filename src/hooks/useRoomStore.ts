@@ -45,6 +45,9 @@ interface RoomStoreState {
    * already has it — the cue to offer "that's me, ask for my seat back". */
   nameTaken: string | null;
   seatClaim: SeatClaimState;
+  /** This player was just taken off a table (the host removed them, or their
+   * seat went to another device): why, for the page to say. */
+  removed: { roomId: string; reason: string } | null;
   toasts: { id: number; message: string; variant?: "default" | "success" | "error" }[];
   /** Bumped every time a resync (as opposed to a normal room:state push)
    * lands — presentation code (e.g. the transient status-pill labels) uses
@@ -68,10 +71,12 @@ interface RoomStoreState {
   joinRoom: (roomId: string, displayName: string) => Promise<Ack>;
   /** Whether this device's passcode opens a special name (lib/vip.ts). The
    * error stays in the server's English, for the form to translate. */
-  checkVip: (displayName: string) => Promise<Ack>;
-  /** The premium characters that check said are this player's, for a picker
-   * that opens before there's a table (at one, room.you.unlocks). */
+  checkVip: (displayName: string) => Promise<Ack & { note?: string }>;
+  /** What that check said this player has unlocked, for a picker that opens
+   * before there's a table (at one, room.you.unlocks). It goes with the name
+   * that was checked: another name typed in, or leaving a table, clears it. */
   unlocks: Entitlement[];
+  forgetUnlocks: () => void;
   /** Walks away from the current table: tells the server (so the seat shows
    * as away instead of staying "connected") and drops the local copy of the
    * room. The stored token is kept, so coming back resumes the same seat. */
@@ -92,7 +97,13 @@ interface RoomStoreState {
   resolveBuyIn: (requestId: string, approve: boolean) => Promise<Ack>;
   updateSettings: (settings: Partial<RoomSettings>) => Promise<Ack>;
   startHand: () => Promise<Ack>;
-  removePlayer: (playerId: string) => Promise<Ack>;
+  /** `leaving`: they go once the hand they're in is over. */
+  removePlayer: (playerId: string) => Promise<Ack & { leaving?: boolean }>;
+  keepPlayer: (playerId: string) => Promise<Ack>;
+  /** Host only: a seat for someone (null calls it off). See host:moveSeat. */
+  moveSeat: (playerId: string, seat: SeatNumber | null) => Promise<Ack & { how?: "moved" | "queued" | "asked" | "cancelled" }>;
+  /** This player's answer when the host asks them to move. */
+  answerSeat: (accept: boolean) => Promise<Ack>;
   transferOwnership: (playerId: string) => Promise<Ack>;
   /** Host only: seat an AI player (at `seat`, or the first open one). */
   addBot: (difficulty: BotDifficulty, character: CharacterId | null, seat?: SeatNumber) => Promise<Ack>;
@@ -102,6 +113,11 @@ interface RoomStoreState {
   submitAction: (action: ActionRequest) => Promise<Ack>;
   chooseRunIt: (choice: RunItChoice) => Promise<Ack>;
   sendChat: (text: string) => Promise<Ack>;
+  /** G-Money's strategist (lib/assist.ts): in (which asks the others at the
+   * table first), or away. */
+  setAssist: (on: boolean) => Promise<Ack & { how?: "on" | "asked" | "off" }>;
+  /** Anyone else's yes or no to it. */
+  answerAssist: (agree: boolean) => Promise<Ack>;
   /** The club (lib/club.ts) — cosmetic, never chips. */
   makeCall: (kind: CallKind, pick: string) => Promise<Ack>;
   throwAt: (targetId: string, item: ThrowItem) => Promise<Ack>;
@@ -140,6 +156,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   joinError: null,
   nameTaken: null,
   seatClaim: NO_SEAT_CLAIM,
+  removed: null,
   toasts: [],
   resyncNonce: 0,
   appliedStateVersion: -1,
@@ -201,18 +218,13 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       set((s) => ({ toasts: [...s.toasts, { id, message: payload.reason, variant: "error" }] }));
     });
     socket.on("you:removed", (payload) => {
-      const id = ++toastCounter;
       const roomId = get().room?.id;
       if (roomId) clearStoredToken(roomId);
       // Reset back to a clean, unjoined state — without this, the page kept
       // showing the (now-broken) table view: `room.you.playerId` stayed set
       // to an id that no longer matched any player, so every control tied
       // to "me" silently vanished with no way to rejoin or buy back in.
-      set((s) => ({
-        room: null,
-        myPlayerId: null,
-        toasts: [...s.toasts, { id, message: payload.reason, variant: "error" }],
-      }));
+      set({ room: null, myPlayerId: null, removed: roomId ? { roomId, reason: payload.reason } : null });
     });
     socket.on("toast", (payload) => {
       const id = ++toastCounter;
@@ -305,7 +317,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         if (joinInFlight?.promise === promise) joinInFlight = null;
         if (res.ok) {
           storeToken(roomId, res.playerToken);
-          set({ myPlayerId: res.playerId, joinError: null, nameTaken: null });
+          set({ myPlayerId: res.playerId, joinError: null, nameTaken: null, removed: null });
           resolve({ ok: true });
         } else {
           set({ joinError: res.error, nameTaken: res.code === "name-taken" ? displayName.trim() : null });
@@ -321,7 +333,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     const roomId = get().room?.id ?? expectedRoomId;
     expectedRoomId = null;
     joinInFlight = null;
-    set({ room: null, myPlayerId: null, joinError: null, nameTaken: null, seatClaim: NO_SEAT_CLAIM, appliedStateVersion: -1 });
+    set({ room: null, myPlayerId: null, joinError: null, nameTaken: null, seatClaim: NO_SEAT_CLAIM, removed: null, appliedStateVersion: -1, unlocks: [] });
     if (roomId) getSocket().emit("room:leave", { roomId }, () => {});
   },
 
@@ -370,6 +382,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     emitWithAck("host:updateSettings", { roomId: get().room!.id, settings }),
   startHand: () => emitWithAck("host:startHand", { roomId: get().room!.id }),
   removePlayer: (playerId) => emitWithAck("host:removePlayer", { roomId: get().room!.id, playerId }),
+  keepPlayer: (playerId) => emitWithAck("host:keepPlayer", { roomId: get().room!.id, playerId }),
+  moveSeat: (playerId, seat) => emitWithAck("host:moveSeat", { roomId: get().room!.id, playerId, seat }),
+  answerSeat: (accept) => emitWithAck("seat:answer", { roomId: get().room!.id, accept }),
   transferOwnership: (playerId) => emitWithAck("host:transferOwnership", { roomId: get().room!.id, playerId }),
   addBot: (difficulty, character, seat) => emitWithAck("host:addBot", { roomId: get().room!.id, difficulty, character, seat }),
   removeBot: (playerId) => emitWithAck("host:removeBot", { roomId: get().room!.id, playerId }),
@@ -378,6 +393,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   submitAction: (action) => emitWithAck("action:submit", { roomId: get().room!.id, action }),
   chooseRunIt: (choice) => emitWithAck("runIt:choose", { roomId: get().room!.id, choice }),
   sendChat: (text) => emitWithAck("chat:send", { roomId: get().room!.id, text }),
+  setAssist: (on) => emitWithAck("assist:set", { roomId: get().room!.id, on }),
+  answerAssist: (agree) => emitWithAck("assist:answer", { roomId: get().room!.id, agree }),
   makeCall: (kind, pick) => emitWithAck("club:call", { roomId: get().room!.id, kind, pick }),
   throwAt: (targetId, item) => emitWithAck("club:throw", { roomId: get().room!.id, targetId, item }),
   showCards: () => emitWithAck("club:show", { roomId: get().room!.id }),
@@ -395,18 +412,20 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   checkVip: (displayName) =>
     new Promise((resolve) => {
       const vip = vipOf(displayName);
-      if (!vip) {
-        set({ unlocks: [] });
-        return resolve({ ok: true });
-      }
+      // Nothing carries over from whoever was checked last.
+      get().forgetUnlocks();
+      if (!vip) return resolve({ ok: true });
       // No answer in time: carry on, the server checks again at the table.
       const timer = setTimeout(() => resolve({ ok: true }), 5000);
       getSocket().emit("vip:check", { displayName, vipPass: getVipPass(vip) }, (res) => {
         clearTimeout(timer);
-        set({ unlocks: res.ok ? res.unlocks : [] });
+        if (res.ok) set({ unlocks: res.unlocks });
         resolve(res);
       });
     }),
+  forgetUnlocks: () => {
+    if (get().unlocks.length) set({ unlocks: [] });
+  },
   peekCharacters: (roomId) =>
     new Promise((resolve) => {
       // Best effort and quick: the server checks again when they join.
@@ -424,7 +443,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
 /** What this player has unlocked: as their table says, or before there is
  * one, as checking their name did. */
-export const myUnlocks = (s: Pick<RoomStoreState, "room" | "unlocks">) => s.room?.you.unlocks ?? s.unlocks;
+export const myUnlocks = (s: Pick<RoomStoreState, "room" | "unlocks">) => (s.room ? s.room.you.unlocks : s.unlocks);
 
 function emitWithAck<K extends string, P>(event: K, payload: P): Promise<Ack> {
   return new Promise((resolve) => {

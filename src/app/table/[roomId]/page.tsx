@@ -27,12 +27,15 @@ import { SeatClaimRequests } from "@/components/poker/SeatClaimRequests";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
+import { DoorOpen } from "lucide-react";
+import "@/components/poker/seat-changes.css";
 import { vipOf } from "@/lib/vip";
 import { useVipPass } from "@/components/poker/VipPassField";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { translateMessage } from "@/lib/i18n/messages";
-import { STAGES } from "@/lib/backRoom";
+import { STAGES, bossMusic } from "@/lib/backRoom";
+import { GAME_NAME } from "@/lib/brand";
 import { roomTint } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 
@@ -41,6 +44,10 @@ const BackRoomLayer = dynamic(() => import("@/components/poker/backroom/BackRoom
   ssr: false,
   loading: () => <div className="fixed inset-0 z-[70] bg-[#0c1113]" />,
 });
+// G-Money's strategist, and what everyone else is asked about it: only where it's out.
+const Strategist = dynamic(() => import("@/components/poker/assist/Strategist"), { ssr: false });
+const Reasoning = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.Reasoning), { ssr: false });
+const PracticeNotice = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.PracticeNotice), { ssr: false });
 const TellNotes = dynamic(() => import("@/components/poker/backroom/TellNotes").then((m) => m.TellNotes), { ssr: false });
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -58,6 +65,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   const joinError = useRoomStore((s) => s.joinError);
   const nameTaken = useRoomStore((s) => s.nameTaken);
   const seatClaim = useRoomStore((s) => s.seatClaim);
+  const removed = useRoomStore((s) => s.removed);
   const toasts = useRoomStore((s) => s.toasts);
   const dismissToast = useRoomStore((s) => s.dismissToast);
   const {
@@ -157,7 +165,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   if (isJoined && joining) setJoining(false);
 
   useGameAudio(isJoined ? room : null);
-  useMusicMood(isJoined ? "table" : "home");
+  useMusicMood(isJoined ? (bossMusic(room.run) ?? "table") : "home");
   // The Regulars sitting here: their stingers are fetched ahead of their
   // first move (a few small files), so a raise never waits on the network.
   const castKey = isJoined
@@ -225,10 +233,19 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
         {gate.picker}
         <LanguageToggle />
         <LoadingExperience show={joining || seatClaim.status === "approved"} text={t.entry.takingSeat} />
-        <div className="table-wordmark" role="img" aria-label="Felt Poker" />
+        <div className="table-wordmark" role="img" aria-label={GAME_NAME} />
 
         <div className="opening-dialog entry-slip">
           <DocumentFlag name="opening" />
+          {removed?.roomId === roomId && (
+            <div role="alert" className="removed-note" data-testid="removed-note">
+              <DoorOpen aria-hidden />
+              <div>
+                <strong>{t.seats.removedTitle}</strong>
+                <p>{translateMessage(removed.reason, lang)}</p>
+              </div>
+            </div>
+          )}
           <h1 className="mb-2">{t.common.joinTable}</h1>
           <p className="mb-4">
             {t.common.roomCode}{" "}
@@ -365,6 +382,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
         <AppShell
           left={
             <>
+              {room.assist?.by === room.you.playerId && <Reasoning room={room} />}
               <HandHistoryPanel entries={room.you.handHistory} />
               <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} />
               {run ? <TellNotes room={room} /> : <ClubBoard room={room} />}
@@ -373,17 +391,19 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
         >
           {/* The Back Room takes on the colour of whoever's in it. */}
-          <div className="table-stage" data-rule={run ? STAGES[run.stage].rule : undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
+          <div className="table-stage" data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
             {/* Cut-paper blocks and giant printed suits around the table. */}
             <div className="stage-decor" aria-hidden>
               <b /><b /><b /><b /><i /><i />
             </div>
             <HostDisconnectedBanner room={room} />
             <DareTicket room={room} />
+            {room.assist && <PracticeNotice room={room} />}
             <PokerTable room={room} isHost={isHost} onSit={handleSit} onStartHand={startHand} />
           </div>
 
           <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
+            {room.assist?.by === room.you.playerId && <Strategist room={room} />}
             <ActionDock
               room={room}
               isHost={isHost}

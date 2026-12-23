@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { Server } from "socket.io";
 import { io as connect, type Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { STAGES } from "@/lib/backRoom";
+import { BOSS, STAGES } from "@/lib/backRoom";
 import { CHARACTERS, PREMIUM_IDS, REGULARS, isRegular } from "@/lib/characters";
 import { ENTITLEMENTS, canPlay, isLocked } from "@/lib/entitlements";
 import type { ClientRoomView } from "@/lib/types";
@@ -68,7 +68,7 @@ describe("who can play Tycoon", () => {
     const boss = player();
     const { roomId } = await opened(boss, { displayName: "g-money", vipPass: "goldfish", character: "tycoon" });
     await vi.waitFor(() => expect(boss.me()?.character).toBe("tycoon"));
-    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon"]);
+    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant"]);
 
     const host = player();
     const theirs = await opened(host, {});
@@ -82,7 +82,7 @@ describe("who can play Tycoon", () => {
     // Everyone sees who they are; only they see what they've unlocked.
     await vi.waitFor(() => expect(host.room()?.players.find((p) => p.vip)?.character).toBe("tycoon"));
     expect(host.room()?.you.unlocks ?? []).toEqual([]);
-    expect(JSON.stringify(host.room())).not.toContain("character:tycoon");
+    expect(JSON.stringify(host.room())).not.toMatch(/character:tycoon|feature:/);
     expect(roomId).not.toBe(theirs.roomId);
   });
 
@@ -123,13 +123,30 @@ describe("who can play Tycoon", () => {
     expect(await who.ask("seatClaim:request", { roomId, displayName: "G-Money", vipPass: "goldfish" })).toEqual({ ok: true });
   });
 
+  it("on a server with no passcode set, not even G-Money: the name proves nothing", async () => {
+    vi.stubEnv("OWNER_KEY", "");
+    const who = player();
+    const { roomId } = await opened(who, { displayName: "G-Money", vipPass: "goldfish", character: "tycoon" });
+    await vi.waitFor(() => expect(who.me()?.vip).toBe("gmoney")); // the look, on a developer's machine
+    expect(who.me()?.character ?? null).toBeNull();
+    expect(who.room()?.you.unlocks).toEqual([]);
+    expect((await who.ask("player:setCharacter", { roomId, character: "tycoon" })).ok).toBe(false);
+  });
+
   it("the Back Room holds to it too, and has a full table for someone playing as Tycoon", async () => {
-    const run = STAGES.length - 1;
+    const run = STAGES.findIndex((s) => s.id === "house");
     const boss = player();
     await boss.ask("room:create", { displayName: "G-Money", vipPass: "goldfish", settings: {}, run, character: "tycoon" });
     await vi.waitFor(() => expect(boss.me()?.character).toBe("tycoon"));
     expect(boss.room()!.players).toHaveLength(8);
     expect(new Set(boss.room()!.players.map((p) => p.seat)).size).toBe(8);
+
+    // In the owner's own game there's one Tycoon at the table, and it's the owner.
+    const across = player();
+    await across.ask("room:create", { displayName: "G-Money", vipPass: "goldfish", settings: {}, run: STAGES.indexOf(BOSS), character: "tycoon" });
+    await vi.waitFor(() => expect(across.room()?.players).toHaveLength(2));
+    expect(across.me()?.character ?? null).toBeNull();
+    expect(across.room()!.players.filter((p) => p.character === "tycoon").map((p) => Boolean(p.bot))).toEqual([true]);
 
     const bea = player();
     await bea.ask("room:create", { displayName: "Bea", settings: {}, run: 0, character: "tycoon" });
@@ -144,17 +161,17 @@ describe("who can play Tycoon", () => {
     const back = player();
     expect(await back.ask("room:join", { roomId: made.roomId, displayName: "G-Money", vipPass: "goldfish", playerToken: made.playerToken })).toMatchObject({ ok: true, playerId: made.playerId });
     await vi.waitFor(() => expect(back.me()?.character).toBe("tycoon"));
-    expect(back.room()?.you.unlocks).toEqual(["character:tycoon"]);
+    expect(back.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant"]);
   });
 });
 
 describe("premium characters in general", () => {
-  it("are apart from the Regulars: never an AI player, never a dare or a game in the Back Room", () => {
+  it("are apart from the Regulars: never an AI player at a table, and in the Back Room only as its owner", () => {
     expect(PREMIUM_IDS).toEqual(["tycoon"]);
     expect(REGULARS).toHaveLength(8);
     expect(CHARACTERS).toHaveLength(9);
     expect(PREMIUM_IDS.some(isRegular)).toBe(false);
-    expect(STAGES.some((s) => (PREMIUM_IDS as readonly string[]).includes(s.id))).toBe(false);
+    expect(STAGES.filter((s) => (PREMIUM_IDS as readonly string[]).includes(s.id))).toEqual([BOSS]);
     const { room } = createRoom("Host", { maxPlayers: 9 });
     expect(() => addBot(room, { difficulty: "easy", character: "tycoon" })).toThrow();
     for (let i = 0; i < 7; i++) expect(isRegular(addBot(room, { difficulty: "easy" }).character)).toBe(true);

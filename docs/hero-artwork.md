@@ -1,4 +1,4 @@
-# Felt Poker title screen
+# Noirante title screen
 
 The title screen is a single poster with three arrangements. Wide displays put the menu beside Ace. Portrait displays put Ace above the menu, and short landscape displays have their own sizing.
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ABILITY_MS } from "@/lib/abilityDirector";
-import { STINGERS } from "@/audio/music";
+import { STINGER_CLOSE_S, STINGERS } from "@/audio/music";
 
 /** Length of a constant- or variable-bitrate MPEG-1 Layer III file, by
  * walking its frames (each one 1152 samples). */
@@ -26,20 +26,29 @@ function mp3Seconds(file: string): number {
   return (frames * 1152) / rate;
 }
 
-describe("a Regular's instrument lasts as long as their move is on screen", () => {
+describe("a character's phrase lasts as long as their move, then rings out", () => {
   const stingers = Object.entries(STINGERS);
 
-  it("covers every Regular", () => {
+  it("covers every character", () => {
     expect(stingers.length).toBe(9);
+  });
+
+  it("puts the closing hit just before the move leaves", () => {
+    for (const kind of ["skill", "ultimate", "win"] as const) {
+      const left = ABILITY_MS[kind].full / 1000 - STINGER_CLOSE_S[kind];
+      expect(left).toBeGreaterThan(0.05);
+      expect(left).toBeLessThan(0.6);
+    }
   });
 
   for (const [id, set] of stingers) {
     for (const kind of ["skill", "ultimate", "win"] as const) {
-      it(`${id}'s ${kind} runs the full ${ABILITY_MS[kind].full}ms, and no longer`, () => {
+      it(`${id}'s ${kind} closes with the ${ABILITY_MS[kind].full}ms move and has time to die away`, () => {
         const seconds = mp3Seconds(path.join("public", set![kind]));
-        // Never ends before the move does; any extra is the encoder's tail.
-        expect(seconds).toBeGreaterThanOrEqual(ABILITY_MS[kind].full / 1000);
-        expect(seconds).toBeLessThan(ABILITY_MS[kind].full / 1000 + 0.25);
+        // The last hit is left at least a second to fade by itself (cut
+        // sooner, it's heard as a mistake), and no phrase drags on.
+        expect(seconds - STINGER_CLOSE_S[kind]).toBeGreaterThan(1);
+        expect(seconds - STINGER_CLOSE_S[kind]).toBeLessThan(2.1);
       });
     }
   }

@@ -4,7 +4,7 @@ import type { CharacterId } from "@/lib/characters";
 import type { Entitlement } from "@/lib/entitlements";
 import { RoomServiceError, createRoom, setPlayerCharacter } from "./roomService";
 import { postSystemMessage } from "./chatService";
-import { addBot } from "@/server/ai/botService";
+import { addBot, seatBoss } from "@/server/ai/botService";
 import { chooseRunIt } from "@/server/engine/handEngine";
 import { generateRequestId } from "@/server/utils/ids";
 
@@ -45,13 +45,14 @@ export function createBackRoom(displayName: string, stageIndex: unknown, charact
     // An unknown Regular, or one they haven't unlocked: the table asks for another.
   }
   opponentsAt(stage, me.character).forEach((id, i) => {
-    const bot = addBot(room, { seat: ACROSS[i], difficulty: stage.difficulty, character: id });
+    const bot = id === "tycoon" ? seatBoss(room, ACROSS[i]) : addBot(room, { seat: ACROSS[i], difficulty: stage.difficulty, character: id });
     room.ledger = room.ledger.filter((e) => e.playerId !== bot.id);
     seatWith(room, bot, stage.theirs);
   });
   // Who sat down is on screen already.
   room.chatMessages = [];
   room.run = { stage: stageIndex, status: "ready", level: 0, handsLeft: stage.every, hands: 0 };
+  if (stage.rule === "vault") room.run.cases = 1;
   if (stage.rule === "wild") drawWildBlinds(room, Math.random);
   return made;
 }
@@ -103,11 +104,13 @@ export function syncBackRoom(room: RoomState, random: () => number = Math.random
 
   run.hands = room.hand.handNumber;
   const me = room.players.find((p) => !p.bot);
+  if (me && stage.rule === "vault") run.peak = Math.max(run.peak ?? stage.yours, me.chips);
   if (!me || me.chips <= 0) {
     run.status = "lost";
     return;
   }
-  if (room.players.every((p) => !p.bot || p.chips <= 0)) {
+  // (The owner has another case: tidyBots has it opened.)
+  if (room.players.every((p) => !p.bot || p.chips <= 0) && !run.cases) {
     run.status = "won";
     return;
   }

@@ -6,12 +6,16 @@
  *
  * The Regulars are the house's own people as well: the server plays them as
  * AI players and in the Back Room, so everything about how they play and
- * talk goes by RegularId. A premium character is only ever a person. */
+ * talk goes by RegularId. A premium character is a person, or the boss at
+ * the end of the Back Room (HouseId). */
 export const REGULAR_IDS = ["ace", "shark", "jinx", "ghost", "riot", "monarch", "zip", "gremlin"] as const;
 export type RegularId = (typeof REGULAR_IDS)[number];
 export const PREMIUM_IDS = ["tycoon"] as const;
 export type PremiumId = (typeof PREMIUM_IDS)[number];
 export type CharacterId = RegularId | PremiumId;
+/** Everyone the server can play: the Regulars, anywhere, and Tycoon, in the
+ * Back Room's last game only. */
+export type HouseId = RegularId | "tycoon";
 
 export interface Character {
   id: CharacterId;
@@ -142,7 +146,12 @@ export function isRegular(id: unknown): id is RegularId {
   return REGULAR_IDS.some((r) => r === id);
 }
 
-/** Which Regular an AI player is (they're never anyone else). */
+/** Who an AI player is: a Regular, or the Back Room's boss. */
+export function whoPlays(bot: { character?: CharacterId | null }): HouseId {
+  return bot.character === "tycoon" ? "tycoon" : regularOf(bot);
+}
+
+/** Which Regular an AI player is, for what only they have (tells). */
 export function regularOf(bot: { character?: CharacterId | null }): RegularId {
   return isRegular(bot.character) ? bot.character : "ace";
 }

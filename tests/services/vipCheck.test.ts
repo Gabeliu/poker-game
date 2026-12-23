@@ -33,12 +33,20 @@ describe("vip:check", () => {
     expect(await check({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
     expect(await check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true, unlocks: [] });
     // Tycoon is G-Money's, and only on the strength of the passcode.
-    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon"] });
+    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant"] });
     expect(await check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
     expect(await check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
     expect(await check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });
     expect(await check({})).toEqual({ ok: true, unlocks: [] });
     expect(roomStore.size()).toBe(tables);
+  });
+
+  it("with no passcode on the server, the name lets a developer in but unlocks nothing", async () => {
+    vi.stubEnv("OWNER_KEY", "");
+    const res = await connect()({ displayName: "G-Money", vipPass: "anything" });
+    expect(res).toMatchObject({ ok: true, unlocks: [], note: expect.stringContaining("OWNER_KEY") });
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await connect()({ displayName: "G-Money", vipPass: "anything" })).ok).toBe(false);
   });
 
   it("is no way around the limit on guesses", async () => {

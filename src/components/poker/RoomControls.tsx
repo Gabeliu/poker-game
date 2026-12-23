@@ -14,7 +14,9 @@ import { toast } from "sonner";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RegularPickerButton } from "./RegularPickerButton";
 import { SoundControl } from "./SoundControl";
+import { StrategistButton } from "./assist/StrategistButton";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { GAME_NAME } from "@/lib/brand";
 
 interface RoomControlsProps {
   room: ClientRoomView;
@@ -54,7 +56,7 @@ export function RoomControls({
     <header className="room-header relative flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <Spade className="h-4 w-4 shrink-0 text-[var(--accent-lime)] md:hidden" fill="currentColor" />
-        <div className="table-wordmark hidden md:block" role="img" aria-label="Felt Poker" />
+        <div className="table-wordmark hidden md:block" role="img" aria-label={GAME_NAME} />
       </div>
 
       <div className="room-title">
@@ -100,9 +102,11 @@ export function RoomControls({
           <span className="hidden sm:inline">{t.room.invite}</span>
         </Button>}
 
-        {me && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} />}
+        {me && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} buyIns={isHost ? room.buyIns : undefined} meId={me.id} />}
 
         {isHost && !run && <HostRequestsPanel requests={room.buyInRequests} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
+
+        <StrategistButton room={room} />
 
         <SoundControl />
 
@@ -110,6 +114,7 @@ export function RoomControls({
           <HostSettingsDialog
             settings={room.settings}
             players={room.players}
+            buyIns={room.buyIns}
             hostPlayerId={room.hostPlayerId}
             onUpdateSettings={onUpdateSettings}
             onRemovePlayer={onRemovePlayer}

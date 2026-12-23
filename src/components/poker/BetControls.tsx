@@ -21,6 +21,8 @@ interface BetControlsProps {
   playerCurrentBet: number;
   /** How much the − / + buttons move the amount (the big blind). */
   step: number;
+  /** What to start on, instead of the smallest there is. */
+  startAt?: number;
   onConfirm: (amount: number) => void;
   onCancel: () => void;
 }
@@ -35,6 +37,7 @@ export function BetControls({
   playerChips,
   playerCurrentBet,
   step,
+  startAt,
   onConfirm,
   onCancel,
 }: BetControlsProps) {
@@ -44,7 +47,7 @@ export function BetControls({
   const confirmWord = actionLabel === "Raise" ? t.bet.raiseTo : actionWord;
   const presetWord = (label: string) =>
     label.replace("All-in", t.actions.allIn).replace("Pot", t.bet.presetPot).replace("Min", t.bet.presetMin);
-  const [amount, setAmount] = useState(minAmount);
+  const [amount, setAmount] = useState(startAt === undefined ? minAmount : Math.min(maxAmount, Math.max(minAmount, startAt)));
   // What's being typed in the amount field, kept separate from `amount` so a
   // player can freely type/clear digits without every keystroke being clamped
   // from under them — null while the field isn't focused, and clamping only

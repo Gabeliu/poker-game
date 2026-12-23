@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BLIND_LEVELS, NO_PROGRESS, STAGES, TELLS, WILD_BLINDS, gamesWon, knowsTell, openStage, opponentsAt, parseProgress, withResult } from "@/lib/backRoom";
+import { BLIND_LEVELS, BOSS, NO_PROGRESS, SECOND_CASE, STAGES, TELLS, WILD_BLINDS, bossMusic, gamesWon, hasTell, knowsTell, mergeProgress, openStage, opponentsAt, parseProgress, withResult } from "@/lib/backRoom";
 import { REGULAR_IDS } from "@/lib/characters";
 import type { Card, RoomState } from "@/lib/types";
 import { Deck } from "@/server/engine/deck";
 import { startHand, submitAction, continueRunout } from "@/server/engine/handEngine";
 import { slips } from "@/server/ai/tells";
-import { tidyBots } from "@/server/ai/botService";
+import { CASE_OPENS_MS, nextBotDeparture, tidyBots } from "@/server/ai/botService";
 import { assertOpenTable, assertRegularFree, createBackRoom, syncBackRoom } from "@/server/services/backRoom";
 import { buildClientView, joinRoom } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
@@ -46,9 +46,10 @@ afterEach(() => {
 });
 
 describe("the Back Room", () => {
-  it("has a game for every Regular, then everyone at once", () => {
-    expect(STAGES.map((s) => s.id).sort()).toEqual([...REGULAR_IDS, "house"].sort());
-    expect(STAGES.at(-1)!.id).toBe("house");
+  it("has a game for every Regular, then everyone at once, then the owner", () => {
+    expect(STAGES.map((s) => s.id).sort()).toEqual([...REGULAR_IDS, "house", "tycoon"].sort());
+    expect(STAGES.slice(-2).map((s) => s.id)).toEqual(["house", "tycoon"]);
+    expect(BOSS).toBe(STAGES.at(-1));
     expect(new Set(STAGES.map((s) => s.rule)).size).toBe(STAGES.length);
   });
 
@@ -91,7 +92,7 @@ describe("the Back Room", () => {
   });
 
   it("refuses a game that doesn't exist", () => {
-    for (const bad of [-1, 9, 1.5, "0", null, undefined]) expect(() => createBackRoom("Pat", bad, "ace")).toThrow();
+    for (const bad of [-1, STAGES.length, 1.5, "0", null, undefined]) expect(() => createBackRoom("Pat", bad, "ace")).toThrow();
   });
 
   it("puts the blinds up after the set number of hands, once each", () => {
@@ -159,6 +160,111 @@ describe("the Back Room", () => {
     const total = 2 * STAGES[at("ace")].yours;
     for (let i = 0; i < 30 && room.status === "in-hand"; i++) continueRunout(room, d);
     expect(chips(room)).toBe(total);
+  });
+});
+
+describe("the owner's game", () => {
+  /** Seat 0 (the player) is dealt `mine`, the owner `theirs`; all the chips go in. */
+  function allIn(room: RoomState, mine: string, theirs: string) {
+    const first = room.players[0].seat === 0 ? `${mine} ${theirs}` : `${theirs} ${mine}`;
+    // Whoever's dealt first moves on with the button: try both ways round.
+    for (const cards of [first, `${theirs} ${mine}`]) {
+      const probe = structuredClone(room);
+      startHand(probe, deck(`${cards} Kd Qc 9s 4h 3c`));
+      const me = probe.players[0].holeCards.map((c) => c.rank).join("");
+      if (me !== mine.split(" ").map((c) => c.slice(0, -1)).join("")) continue;
+      startHand(room, deck(`${cards} Kd Qc 9s 4h 3c`));
+      syncBackRoom(room);
+      while (room.status === "in-hand") submitAction(room, deck("Kd Qc 9s 4h 3c"), room.hand.activePlayerId!, { action: "all-in" });
+      syncBackRoom(room);
+      return;
+    }
+    throw new Error("nobody was dealt those cards");
+  }
+  const boss = () => game("tycoon");
+
+  it("seats Tycoon with a second case, as nobody else is", () => {
+    const { room, me, them } = boss();
+    expect(them).toMatchObject({ character: "tycoon", displayName: "Tycoon", chips: BOSS.theirs, bot: { boss: true } });
+    expect(me.chips).toBe(BOSS.yours);
+    expect(room.run).toMatchObject({ stage: STAGES.length - 1, status: "ready", cases: 1 });
+    // Not someone playing as them, and not someone who may (G-Money).
+    expect(() => assertRegularFree(room, me.id, "tycoon")).toThrow(/playing against/);
+    const asTycoon = createBackRoom("Pat", STAGES.length - 1, "tycoon");
+    rooms.push(asTycoon.room.id);
+    expect(asTycoon.room.players[0].character).toBeNull();
+    // No other game has one.
+    for (const { id } of STAGES.slice(0, -1)) {
+      const other = game(id);
+      expect(other.room.run!.cases).toBeUndefined();
+      expect(other.room.players.some((p) => p.character === "tycoon")).toBe(false);
+    }
+  });
+
+  it("isn't won with the first stack: the second case comes out, once, after the winner's show", () => {
+    const { room, me, them } = boss();
+    allIn(room, "As Ah", "7c 2d");
+    expect(them.chips).toBe(0);
+    expect(room.run!.status).toBe("playing");
+    const now = Date.now();
+    tidyBots(room, now);
+    expect(them.chips).toBe(0);
+    expect(nextBotDeparture(room)! - now).toBeGreaterThan(4_000);
+    tidyBots(room, now + CASE_OPENS_MS + 1);
+    // As much as the player has now: level again.
+    expect(them.chips).toBe(SECOND_CASE);
+    expect(them.chips).toBe(me.chips);
+    expect(room.run!.cases).toBe(0);
+    expect(room.chatMessages.at(-1)!.text).toBe("Tycoon opens the second case: 16,000 more");
+    expect(room.run!.peak).toBe(BOSS.yours + BOSS.theirs);
+    // Broadcast again, nothing more comes out of it.
+    tidyBots(room, now + 60_000);
+    expect(chips(room)).toBe(BOSS.yours + BOSS.theirs + SECOND_CASE);
+    // And that one's the last.
+    allIn(room, "As Ah", "7c 2d");
+    expect(them.chips).toBe(0);
+    expect(room.run!.status).toBe("won");
+    tidyBots(room, now + 120_000);
+    expect(them.chips).toBe(0);
+    expect(me.chips).toBe(BOSS.yours + BOSS.theirs + SECOND_CASE);
+    // The ledger agrees.
+    expect(room.ledger.filter((e) => e.playerId === them.id && /buy-in/.test(e.type)).map((e) => e.amount)).toEqual([BOSS.theirs, SECOND_CASE]);
+  });
+
+  it("is lost like any other", () => {
+    const { room } = boss();
+    allIn(room, "7c 2d", "As Ah");
+    expect(room.run).toMatchObject({ status: "lost", cases: 1, peak: BOSS.yours });
+  });
+
+  it("has its own music, and nothing else does", () => {
+    const run = { stage: STAGES.length - 1, status: "playing" as const, level: 0, handsLeft: 1, hands: 0 };
+    expect(bossMusic({ ...run, cases: 1 })).toBe("boss");
+    expect(bossMusic({ ...run, cases: 0 })).toBe("boss-final");
+    expect(bossMusic({ ...run, cases: 0, status: "won" })).toBe("home");
+    expect(bossMusic({ ...run, stage: 0 })).toBeNull();
+    expect(bossMusic(undefined)).toBeNull();
+  });
+
+  it("gives its seal only to someone who won it alone, and never takes it back", () => {
+    const helped = withResult(NO_PROGRESS, "tycoon", true, 40, true);
+    expect(helped.best.tycoon).toBe(40);
+    expect(helped.seal).toBeUndefined();
+    const alone = withResult(helped, "tycoon", true, 55);
+    expect(alone).toMatchObject({ seal: true, best: { tycoon: 40 } });
+    expect(withResult(alone, "tycoon", true, 30, true).seal).toBe(true);
+    // Nor for beating anyone else.
+    expect(withResult(NO_PROGRESS, "house", true, 5).seal).toBeUndefined();
+    // It goes with the coat check ticket, and only alongside a win.
+    expect(mergeProgress(NO_PROGRESS, alone).seal).toBe(true);
+    expect(parseProgress(JSON.stringify(alone))).toEqual(alone);
+    expect(parseProgress('{"best":{"zip":3},"losses":{},"seal":true}').seal).toBeUndefined();
+  });
+
+  it("has no tell to learn", () => {
+    expect(hasTell("tycoon")).toBe(false);
+    expect(hasTell("house")).toBe(false);
+    expect(REGULAR_IDS.every(hasTell)).toBe(true);
   });
 });
 

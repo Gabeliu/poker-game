@@ -8,7 +8,6 @@ import {
   createRoom,
   getRoomOrThrow,
   joinRoom,
-  removePlayer,
   takeSeat,
   takenCharacters,
   transferOwnership,
@@ -27,15 +26,18 @@ import {
 import { generatePlayerToken } from "@/server/utils/ids";
 import { postChatMessage, postSystemMessage } from "@/server/services/chatService";
 import { chooseRunIt, HandEngineError, startHand, submitAction } from "@/server/engine/handEngine";
-import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer } from "./broadcast";
+import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurnTimer, syncSeats } from "./broadcast";
+import { announceRemoval, evictPlayerSockets } from "./removal";
+import { answerSeatAsk, cancelMove, keepPlayer, moveSeat, seeOff } from "@/server/services/seatService";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
+import { advise, answerAssist, startAssist, stopAssist } from "@/server/services/assistant";
 import { onThrown } from "./regularsTalk";
 import { assertOpenTable, assertRegularFree, createBackRoom } from "@/server/services/backRoom";
 import type { TicketError } from "@/lib/backRoomTicket";
 import { TicketRefused, handInTicket, printTicket } from "@/server/services/backRoomSaves";
 import { logArrived, logLeft, logVisit } from "@/server/services/playLog";
 import { clientIp, readConnection } from "@/server/connection";
-import { grantVip } from "@/server/vipPass";
+import { grantVip, provenVip } from "@/server/vipPass";
 import { unlocksFor } from "@/server/entitlements";
 import { addBot, pickRegular, removeBot } from "@/server/ai/botService";
 import { startBotDriver } from "./botDriver";
@@ -80,7 +82,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("room:create", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const unlocks = await unlocksFor({ vip });
+      const unlocks = await unlocksFor({ vip: provenVip(vip) });
       if (!socket.connected) return; // gone while we looked that up
       const solo = payload.run !== undefined;
       const { room, playerId, playerToken } = solo
@@ -108,7 +110,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("room:join", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const unlocks = await unlocksFor({ vip });
+      const unlocks = await unlocksFor({ vip: provenVip(vip) });
       if (!socket.connected) return; // gone while we looked that up
       const { room, playerId, playerToken, reconnected } = joinRoom(
         payload.roomId,
@@ -156,7 +158,12 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("vip:check", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      ack({ ok: true, unlocks: await unlocksFor({ vip }) });
+      const proven = provenVip(vip);
+      ack({
+        ok: true,
+        unlocks: await unlocksFor({ vip: proven }),
+        ...(vip === "gmoney" && !proven && { note: "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon and the assistant stay locked." }),
+      });
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
     }
@@ -321,8 +328,16 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         throw new RoomServiceError("A hand is already in progress.");
       }
       roomStore.clearRevealTimer(room.id);
+      const seats = room.players.map((p) => p.seat).join();
+      syncSeats(io, room.id, true);
       const deck = roomStore.replaceDeck(room.id);
-      startHand(room, deck, { paced: true });
+      try {
+        startHand(room, deck, { paced: true });
+      } catch (err) {
+        // Nobody left to deal to, say: the table still has to see who moved.
+        if (room.players.map((p) => p.seat).join() !== seats) void broadcastRoomState(io, room.id);
+        throw err;
+      }
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
       scheduleTurnTimer(io, room.id);
@@ -338,36 +353,69 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const playerId = requirePlayerId(socket);
       assertHost(room, playerId);
       assertOpenTable(room);
-      const removedName = room.players.find((p) => p.id === payload.playerId)?.displayName;
-      const claimsOnSeat = (room.seatClaims ?? []).filter((c) => c.playerId === payload.playerId);
-      removePlayer(room, payload.playerId);
-      if (removedName) postSystemMessage(room, `${removedName} left the table`);
-
-      // The removed player's own connection stays open (they weren't
-      // disconnected) but must stop being treated as a player who no
-      // longer exists here — otherwise their client keeps a stale
-      // `you.playerId`, looks "still joined," and every action they take
-      // (including trying to buy back in) silently fails server-side with
-      // "Player not found," leaving them stuck with no way back in.
-      evictPlayerSockets(io, room.id, payload.playerId, "The host removed you from this table.");
-
-      // Anyone who was asking for that seat: it no longer exists, but the
-      // name is free again.
-      for (const claim of claimsOnSeat) {
-        const askerSocketId = roomStore.unlinkClaim(claim.id);
-        if (askerSocketId) {
-          io.to(askerSocketId).emit("seatClaim:rejected", {
-            roomId: room.id,
-            reason: "That seat was removed from the table — you can join under that name now.",
-          });
-        }
-      }
-
-      ack({ ok: true });
+      const leaver = room.players.find((p) => p.id === payload.playerId);
+      const claims = (room.seatClaims ?? []).filter((c) => c.playerId === payload.playerId);
+      const how = seeOff(room, payload.playerId);
+      if (how === "removed" && leaver) announceRemoval(io, room.id, leaver, claims);
+      ack({ ok: true, leaving: how === "leaving" });
       void broadcastRoomState(io, room.id);
       scheduleTurnTimer(io, room.id);
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  socket.on("host:keepPlayer", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      assertHost(room, requirePlayerId(socket));
+      assertOpenTable(room);
+      keepPlayer(room, payload.playerId);
+      ack({ ok: true });
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  socket.on("host:moveSeat", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      const playerId = requirePlayerId(socket);
+      assertHost(room, playerId);
+      assertOpenTable(room);
+      if (payload.seat === null) {
+        cancelMove(room, payload.playerId);
+        ack({ ok: true, how: "cancelled" });
+      } else {
+        ack({ ok: true, how: moveSeat(room, playerId, payload.playerId, payload.seat) });
+      }
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+
+  socket.on("seat:answer", (payload, ack) => {
+    const roomId = payload.roomId;
+    try {
+      const room = getRoomOrThrow(roomId);
+      const playerId = requirePlayerId(socket);
+      assertOpenTable(room);
+      const player = room.players.find((p) => p.id === playerId);
+      const asked = player?.seatAsk !== undefined;
+      const how = answerSeatAsk(room, playerId, payload.accept === true);
+      ack({ ok: true, how });
+      // A yes shows itself (in the chat, and on the table); a no wouldn't.
+      if (how === "declined" && asked) {
+        for (const socketId of roomStore.socketsForPlayer(room.id, room.hostPlayerId)) {
+          io.to(socketId).emit("toast", { message: `${player?.displayName} would rather stay put.` });
+        }
+      }
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+      void broadcastRoomState(io, roomId);
     }
   });
 
@@ -594,6 +642,37 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         ack({ ok: false, error: errorMessage(err) });
       }
     };
+  // G-Money's strategist: the service checks who's asking, every time.
+  socket.on("assist:set", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      const playerId = requirePlayerId(socket);
+      if (payload.on === true) ack({ ok: true, how: startAssist(room, playerId) });
+      else {
+        stopAssist(room, playerId);
+        ack({ ok: true, how: "off" });
+      }
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+  socket.on("assist:answer", (payload, ack) => {
+    try {
+      const room = getRoomOrThrow(payload.roomId);
+      ack({ ok: true, how: answerAssist(room, requirePlayerId(socket), payload.agree === true) });
+      void broadcastRoomState(io, room.id);
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+  socket.on("assist:advise", async (payload, ack) => {
+    try {
+      ack({ ok: true, answer: await advise(getRoomOrThrow(payload.roomId), requirePlayerId(socket), payload.glance === true) });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
   socket.on("club:call", clubCommand((room, playerId, p) => makeCall(room, playerId, p.kind, p.pick)));
   socket.on("club:throw", (payload, ack) => {
     try {
@@ -710,22 +789,6 @@ function dropClaimForSocket(io: AppServer, socket: AppSocket): void {
   roomStore.unlinkClaim(pending.claimId);
   const room = roomStore.get(pending.roomId);
   if (room && removeSeatClaim(room, pending.claimId)) void broadcastRoomState(io, room.id);
-}
-
-/** Cuts every connection currently acting as a player loose from them
- * (their sockets stay open, but are nobody at this table any more) and tells
- * each one why. */
-function evictPlayerSockets(io: AppServer, roomId: string, playerId: string, reason: string): void {
-  for (const socketId of roomStore.unlinkPlayer(roomId, playerId)) {
-    const evicted = io.sockets.sockets.get(socketId);
-    if (!evicted) continue;
-    void evicted.leave(roomId);
-    evicted.data.roomId = undefined;
-    evicted.data.playerId = undefined;
-    evicted.data.playerToken = undefined;
-    evicted.emit("you:removed", { reason });
-  }
-  logLeft(roomId, playerId);
 }
 
 function requirePlayerId(socket: AppSocket): string {

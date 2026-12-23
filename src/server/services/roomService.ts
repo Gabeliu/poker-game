@@ -1,4 +1,4 @@
-import type { ClientRoomView, Player, PublicPlayer, RoomSettings, RoomState, SeatNumber } from "@/lib/types";
+import type { BuyInSummary, ClientRoomView, Player, PublicPlayer, RoomSettings, RoomState, SeatNumber } from "@/lib/types";
 import { MAX_SEATS } from "@/lib/types";
 import { characterById, isPlayableCharacter, type CharacterId } from "@/lib/characters";
 import { isLocked } from "@/lib/entitlements";
@@ -205,6 +205,17 @@ export function joinRoom(
   return { room, playerId, playerToken: token, reconnected: false };
 }
 
+/** Dealt into the hand being played, still in it or not: their seat, cards
+ * and chips are part of it until it's over. */
+export function dealtIn(room: RoomState, player: Player): boolean {
+  return room.status === "in-hand" && (player.handStatus === "active" || player.handStatus === "all-in" || player.handStatus === "folded");
+}
+
+/** Whoever a free seat is being kept for: they move there when the hand's over. */
+export function seatKeptFor(room: RoomState, seat: number, exceptId?: string): Player | undefined {
+  return room.players.find((p) => p.movingTo === seat && p.id !== exceptId);
+}
+
 /** Seats a player at a specific, empty seat, or moves them there from the one
  * they have: between hands only, since the blinds and the order of play in a
  * running hand go by seat. Fully server-validated — the client only ever
@@ -226,7 +237,11 @@ export function takeSeat(room: RoomState, playerId: string, seat: SeatNumber): "
   if (taken) {
     throw new RoomServiceError("That seat is already taken.");
   }
+  if (seatKeptFor(room, seat, playerId)) throw new RoomServiceError("That seat is being kept for someone else.");
   player.seat = seat;
+  // Where they wanted to be, whatever else was on the way.
+  player.movingTo = undefined;
+  player.seatAsk = undefined;
   return moving ? "moved" : "seated";
 }
 
@@ -269,10 +284,7 @@ export function setPlayerCharacter(room: RoomState, playerId: string, character:
   if (character !== null && characterHolder(room, character, playerId)) {
     throw new RoomServiceError(`${characterById(character)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");
   }
-  const dealtIn =
-    room.status === "in-hand" &&
-    (player.handStatus === "active" || player.handStatus === "all-in" || player.handStatus === "folded");
-  if (dealtIn) {
+  if (dealtIn(room, player)) {
     player.pendingCharacter = character === (player.character ?? null) ? undefined : character;
   } else {
     player.character = character;
@@ -294,9 +306,11 @@ export function assertHost(room: RoomState, playerId: string): void {
 
 export function toPublicPlayer(player: Player, revealTo: "self" | "everyone" | "none"): PublicPlayer {
   const shouldRevealCards = revealTo === "everyone" || revealTo === "self" || player.holeCardsRevealed;
-  const { holeCards, handHistory: _handHistory, pendingCharacter, unlocks: _unlocks, ...rest } = player;
+  const { holeCards, handHistory: _handHistory, pendingCharacter, unlocks: _unlocks, seatAsk, ...rest } = player;
   return {
     ...rest,
+    // A question between them and the host (buildClientView adds the host).
+    ...(revealTo === "self" && seatAsk !== undefined ? { seatAsk } : {}),
     // A pick waiting for the next deal is the picker's own business.
     ...(revealTo === "self" && pendingCharacter ? { pendingCharacter } : {}),
     holeCards: shouldRevealCards ? holeCards : [],
@@ -313,8 +327,35 @@ function inTheDark(room: RoomState, player: Player): boolean {
   );
 }
 
+/** Everyone's buy-ins, from the ledger, for the host: those at the table by
+ * seat, then those who've left. */
+export function buyInSummary(room: RoomState): BuyInSummary[] {
+  const row = (playerId: string, name: string, stack: number): BuyInSummary => {
+    const amounts = room.ledger
+      .filter((e) => e.playerId === playerId && (e.type === "initial-buy-in" || e.type === "additional-buy-in"))
+      .map((e) => e.amount);
+    return { playerId, name, amounts, total: amounts.reduce((s, a) => s + a, 0), stack };
+  };
+  return [
+    ...[...room.players].sort((a, b) => (a.seat ?? MAX_SEATS) - (b.seat ?? MAX_SEATS)).map((p) => ({
+      ...row(p.id, p.displayName, p.chips + (p.pendingChipTopUp ?? 0) + (room.status === "in-hand" ? p.totalCommittedThisHand : 0)),
+      ...(p.bot && { bot: true }),
+    })),
+    ...(room.departed ?? []).map((d) => ({ ...row(d.playerId, d.name, d.chips), left: true, ...(d.bot && { bot: true }) })),
+  ];
+}
+
+/** Takes a player out of the room, keeping what the buy-in sheet needs. */
+export function dropPlayer(room: RoomState, player: Player): void {
+  room.players = room.players.filter((p) => p.id !== player.id);
+  if (player.hasBoughtIn) {
+    const { id, displayName, chips, pendingChipTopUp = 0, bot } = player;
+    (room.departed ??= []).push({ playerId: id, name: displayName, chips: chips + pendingChipTopUp, ...(bot && { bot: true }) });
+  }
+}
+
 export function buildClientView(room: RoomState, viewerPlayerId: string | null): ClientRoomView {
-  const { players, ...rest } = room;
+  const { players, departed: _departed, ...rest } = room;
   const viewer = viewerPlayerId ? players.find((p) => p.id === viewerPlayerId) : undefined;
   const seen = !viewer ? [] : inTheDark(room, viewer) ? viewer.holeCards.slice(0, 1) : viewer.holeCards;
   return {
@@ -322,8 +363,13 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
     // Only their own: the ledger gains a line per player every hand, and
     // the whole table's would make every update bigger as the night goes on.
     ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
+    ...(viewer?.id === room.hostPlayerId && !room.run && { buyIns: buyInSummary(room) }),
     players: players.map((p) =>
-      p.id === viewerPlayerId ? { ...toPublicPlayer(p, "self"), holeCards: seen } : toPublicPlayer(p, "none")
+      p.id === viewerPlayerId
+        ? { ...toPublicPlayer(p, "self"), holeCards: seen }
+        : viewerPlayerId === room.hostPlayerId && p.seatAsk !== undefined
+          ? { ...toPublicPlayer(p, "none"), seatAsk: p.seatAsk }
+          : toPublicPlayer(p, "none")
     ),
     you: {
       playerId: viewerPlayerId,
@@ -360,21 +406,20 @@ export function transferOwnership(room: RoomState, toPlayerId: string): void {
 }
 
 /**
- * Removes a player from the room. Never allowed mid-hand — a kick is a
- * disruptive, host-only action, and a mid-hand removal would either corrupt
- * a pot an all-in player is still eligible to win, or force-fold an active
- * player out from under them without any warning. The host can always kick
- * once the current hand finishes.
+ * Removes a player from the room. Never one who's in the hand being played:
+ * that would either corrupt a pot an all-in player is still eligible to win,
+ * or force-fold an active player out from under them without any warning.
+ * seeOff (seatService.ts) has them go once it's over instead.
  */
 export function removePlayer(room: RoomState, playerId: string): void {
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("Player not found in this room.");
 
-  if (room.status === "in-hand") {
+  if (dealtIn(room, player)) {
     throw new RoomServiceError("Can't remove a player while a hand is in progress — wait until the hand finishes.");
   }
 
-  room.players = room.players.filter((p) => p.id !== playerId);
+  dropPlayer(room, player);
   room.buyInRequests = room.buyInRequests.filter((r) => r.playerId !== playerId || r.status !== "pending");
   if (room.seatClaims) room.seatClaims = room.seatClaims.filter((c) => c.playerId !== playerId);
 

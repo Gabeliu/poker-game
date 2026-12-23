@@ -1,6 +1,6 @@
 import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
-import { isRegular, regularOf } from "@/lib/characters";
+import { isRegular, regularOf, whoPlays } from "@/lib/characters";
 import type { ActionRequest, Card, ClientRoomView, RoomState, RunItChoice } from "@/lib/types";
 import { buildClientView } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
@@ -12,7 +12,11 @@ import { decideAction, decideRunIt } from "@/server/ai/decide";
 import { forgetTable, observeTable, tableNotes } from "@/server/ai/observer";
 import { forgetBotDepartures, nextBotDeparture } from "@/server/ai/botService";
 import { moodedPersonality } from "@/server/ai/moods";
+import { forgetAssist } from "@/server/services/assistant";
 import { backRoomSelf, slips } from "@/server/ai/tells";
+import { spotFrom, type Spot } from "@/server/ai/solver/spot";
+import { forgetThoughts, think, wakeSolver } from "@/server/ai/solver/thinker";
+import { BOSS_LIMITS, bossPause, offhand, playAdvice } from "@/server/ai/tycoon";
 import { Deck } from "@/server/engine/deck";
 import { generateRequestId } from "@/server/utils/ids";
 import { broadcastRoomState, scheduleHandFlowTimer, scheduleTurnTimer, watchBroadcasts } from "./broadcast";
@@ -37,6 +41,11 @@ type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerE
  * spot, so an AI player can never act twice or out of turn. Should it fail
  * to act at all, the table's ordinary turn timer still checks or folds it,
  * as it would anyone. Tables without AI players are never touched.
+ *
+ * The Back Room's boss works its moves out on another thread (solver/), so
+ * its answer comes a little later. What it would do off the cuff is ready
+ * before that: a slow or missing answer costs it quality, never the table
+ * time.
  */
 
 /** Shortest and longest pause before an AI player acts (ms). */
@@ -55,6 +64,8 @@ const AFTER_SHOW_QUICK_MS = 650;
  * it acts, and never acts sooner than it takes to be noticed. */
 const TELL_LEAD_MS = 1_000;
 const TELL_THINK_MS = 1_500;
+/** How long the boss waits for its own answer before it goes with its gut. */
+const BOSS_PATIENCE_MS = 5_000;
 /** With no person left in the hand to play against, only AI players, the
  * rest of it goes this much quicker: whoever's at the table is waiting on
  * the next deal, not reading anyone. */
@@ -95,6 +106,8 @@ interface Pending {
 const pending = new Map<string, Pending>();
 const departures = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
 const tablesWithBots = new Set<string>();
+/** Tables with someone at them the solver thinks for. */
+const solverTables = new Set<string>();
 
 let started = false;
 /** Hooks the driver into every table broadcast. Safe to call more than once. */
@@ -131,6 +144,8 @@ export function forgetBots(roomId: string): void {
   if (d) clearTimeout(d.timer);
   departures.delete(roomId);
   tablesWithBots.delete(roomId);
+  if (solverTables.delete(roomId)) forgetThoughts(roomId);
+  forgetAssist(roomId);
   forgetTable(roomId);
   forgetTalk(roomId);
   forgetBotDepartures(roomId);
@@ -159,13 +174,21 @@ export function syncBots(io: AppServer, roomId: string): void {
     if (tablesWithBots.has(roomId)) forgetBots(roomId);
     return;
   }
-  if (!room.players.some((p) => p.bot)) {
+  const bots = room.players.some((p) => p.bot);
+  // (G-Money's strategist watches a table without AI players too, while it's on.)
+  if (!bots && !room.assist) {
     if (tablesWithBots.has(roomId)) forgetBots(roomId);
     return;
   }
   tablesWithBots.add(roomId);
+  if (!solverTables.has(roomId) && (room.assist || room.players.some((p) => p.bot?.boss))) {
+    // Ready by the time the first hand is dealt.
+    solverTables.add(roomId);
+    wakeSolver();
+  }
   // What anyone watching just saw: no hole cards but those turned over.
   observeTable(buildClientView(room, null));
+  if (!bots) return;
   syncTalk(io, room);
   scheduleDeparture(io, room);
 
@@ -177,12 +200,13 @@ export function syncBots(io: AppServer, roomId: string): void {
   try {
     if (turn.kind === "runit") {
       const bot = room.players.find((p) => p.id === turn.botId)!;
-      const { choice, thinkMs } = decideRunIt(PERSONALITIES[regularOf(bot)], Math.random);
+      const { choice, thinkMs } = decideRunIt(PERSONALITIES[whoPlays(bot)], Math.random);
       const deadline = room.hand.runItDecision!.deadline;
       const delay = clampDelay(thinkMs, deadline - Date.now());
       arm(roomId, turn.key, delay, () => playRunIt(io, roomId, turn.key, turn.botId, choice));
       return;
     }
+    if (room.players.some((p) => p.id === turn.botId && p.bot?.boss) && planBoss(io, room, turn.key, turn.botId)) return;
     const decision = planMove(room, turn.botId);
     if (!decision) return;
     if (decision.slips) letSlip(io, roomId, turn.key, turn.botId, decision.delay - TELL_LEAD_MS);
@@ -232,7 +256,7 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
   const notes = tableNotes(room.id);
   const view = buildClientView(room, botId);
   const blind = view.you.holeCards.length === 1;
-  const usual = PERSONALITIES[regularOf(bot)];
+  const usual = PERSONALITIES[whoPlays(bot)];
   const decision = decideAction(
     blind ? guessInTheDark(view, Math.random) : view,
     botId,
@@ -262,8 +286,34 @@ function planMove(room: RoomState, botId: string): { action: ActionRequest; dela
     Math.random
   );
   // (With a card it can't see, it has nothing to give away.)
-  const slip = Boolean(room.run) && !blind && slips(regularOf(bot), decision.action.action, decision.holding, Math.random);
+  const slip = Boolean(room.run) && !blind && !bot.bot.boss && slips(regularOf(bot), decision.action.action, decision.holding, Math.random);
   return { action: decision.action, delay: slip ? clampDelay(Math.max(delay, TELL_THINK_MS), (room.hand.turnDeadline ?? Date.now()) - Date.now()) : delay, slips: slip };
+}
+
+/** The boss's turn: asks the solver, and plays its answer when the pause is
+ * over. False if the hand can't be put to it (then it plays like anyone). */
+function planBoss(io: AppServer, room: RoomState, key: string, botId: string): boolean {
+  const spot: Spot | null = spotFrom(buildClientView(room, botId), tableNotes(room.id), botId);
+  if (!spot) return false;
+  const roomId = room.id, asked = Date.now();
+  const timeLeft = (room.hand.turnDeadline ?? asked) - asked;
+  const inHand = room.players.filter((p) => p.handStatus === "active");
+  const pause = clampDelay(bossPause(spot, inHand.every((p) => !p.hasActedThisStreet), Math.random), timeLeft);
+  arm(roomId, key, clampDelay(BOSS_PATIENCE_MS, timeLeft), () => {
+    const move = offhand(spot, Math.random) ?? (roomStore.get(roomId) && planMove(room, botId)?.action);
+    if (move) playMove(io, roomId, key, botId, move);
+  });
+  think(spot, BOSS_LIMITS).then(
+    (advice) => {
+      // The game has moved on, or the gut answered first.
+      if (pending.get(roomId)?.key !== key) return;
+      disarm(roomId);
+      const action = playAdvice(advice, spot, Math.random);
+      arm(roomId, key, Math.max(0, pause - (Date.now() - asked)), () => playMove(io, roomId, key, botId, action));
+    },
+    (err) => console.error("[boss] no answer from the solver:", err)
+  );
+  return true;
 }
 
 /** After a move: what the action:submit handler does after a person's. */

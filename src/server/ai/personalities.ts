@@ -1,5 +1,5 @@
 import type { BotDifficulty } from "@/lib/bots";
-import type { RegularId } from "@/lib/characters";
+import type { HouseId } from "@/lib/characters";
 
 /**
  * How each Regular plays when the server plays them. Every number is a
@@ -34,7 +34,7 @@ export interface Personality {
   runTwice: number;
 }
 
-export const PERSONALITIES: Record<RegularId, Personality> = {
+export const PERSONALITIES: Record<HouseId, Personality> = {
   // The showman: plays plenty of hands, bets big and theatrically.
   ace: { vpip: 0.34, pfr: 0.22, aggression: 0.66, bluff: 0.3, stickiness: 0.32, trap: 0.15, sizing: 0.85, sizingSpread: 0.25, shove: 0.25, chaos: 0.12, tempo: 1.05, runTwice: 0.8 },
   // The patient one: few hands, punishing raises, and the odd trap.
@@ -51,6 +51,9 @@ export const PERSONALITIES: Record<RegularId, Personality> = {
   zip: { vpip: 0.45, pfr: 0.16, aggression: 0.45, bluff: 0.15, stickiness: 0.6, trap: 0.08, sizing: 0.55, sizingSpread: 0.2, shove: 0.35, chaos: 0.12, tempo: 0.55, runTwice: 0.65 },
   // The pest: bluffs far more than it should.
   gremlin: { vpip: 0.38, pfr: 0.26, aggression: 0.6, bluff: 0.56, stickiness: 0.25, trap: 0.1, sizing: 0.75, sizingSpread: 0.35, shove: 0.2, chaos: 0.2, tempo: 0.85, runTwice: 0.7 },
+  // The owner: the solver decides (solver/brain.ts). This is only for the
+  // hand it can't, and for the pause before each move, always the same.
+  tycoon: { vpip: 0.3, pfr: 0.24, aggression: 0.7, bluff: 0.24, stickiness: 0.28, trap: 0.15, sizing: 0.7, sizingSpread: 0.15, shove: 0.12, chaos: 0, tempo: 1.1, runTwice: 0.5 },
 };
 
 /** What each difficulty is allowed to work with, and how cleanly. */

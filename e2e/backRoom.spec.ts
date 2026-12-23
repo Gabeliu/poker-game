@@ -2,11 +2,11 @@ import { test, expect, type Page } from "./fixtures";
 
 /**
  * The Back Room (src/lib/backRoom.ts): from the title page, one person plays
- * the Regulars one at a time, each with a house rule; what's been won is
- * kept on the device, and the next game opens.
+ * the Regulars one at a time, each with a house rule, then all of them, then
+ * the owner; what's been won is kept on the device, and the next game opens.
  */
 
-const IDS = ["zip", "gremlin", "riot", "ace", "jinx", "ghost", "shark", "monarch", "house"];
+const IDS = ["zip", "gremlin", "riot", "ace", "jinx", "ghost", "shark", "monarch", "house", "tycoon"];
 const wonUpTo = (n: number) => ({ best: Object.fromEntries(IDS.slice(0, n).map((id) => [id, 12])), losses: {} });
 
 async function open(page: Page, opts: { won?: number; regular?: string } = {}): Promise<void> {
@@ -16,7 +16,7 @@ async function open(page: Page, opts: { won?: number; regular?: string } = {}): 
     if (localStorage.getItem("felt:character") === null) localStorage.setItem("felt:character", regular);
   }, [JSON.stringify(wonUpTo(opts.won ?? 0)), opts.regular ?? "ace"]);
   await page.goto("/back-room");
-  await expect(page.getByTestId("back-room-progress")).toHaveText(`${opts.won ?? 0}/9`);
+  await expect(page.getByTestId("back-room-progress")).toHaveText(`${opts.won ?? 0}/${IDS.length}`);
 }
 
 /** Sits down against someone and has the first hand dealt. */
@@ -151,14 +151,14 @@ test.describe("The Back Room", () => {
     const phone = await (await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })).newPage();
     await phone.addInitScript(() => { if (!localStorage.getItem("felt:back-room")) localStorage.setItem("felt:back-room", JSON.stringify({ best: { zip: 30 }, losses: { gremlin: 1 } })); });
     await phone.goto("/back-room");
-    await expect(phone.getByTestId("back-room-progress")).toHaveText("1/9");
+    await expect(phone.getByTestId("back-room-progress")).toHaveText("1/10");
     await phone.getByTestId("coat-check").tap();
     await phone.getByTestId("coat-input").fill("nope 1234");
     await phone.getByTestId("coat-hand-in").tap();
     await expect(phone.getByTestId("coat-said")).toHaveText("No ticket like that. Check the letters and numbers.");
     await phone.getByTestId("coat-input").fill(ticket.toLowerCase());
     await phone.getByTestId("coat-hand-in").tap();
-    await expect(phone.getByTestId("coat-said")).toHaveText("Here you go. 2 of 9 games won.");
+    await expect(phone.getByTestId("coat-said")).toHaveText("Here you go. 2 of 10 games won.");
     await expect(phone.getByTestId("coat-code")).toHaveText(ticket);
     expect(await phone.evaluate(() => JSON.parse(localStorage.getItem("felt:back-room")!))).toEqual({ best: { zip: 12, gremlin: 12 }, losses: { gremlin: 1 } });
     await phone.getByRole("button", { name: "Close" }).tap();
@@ -167,10 +167,10 @@ test.describe("The Back Room", () => {
     // Won on the phone since: there on the first device the next time it looks.
     await phone.evaluate(() => localStorage.setItem("felt:back-room", JSON.stringify({ best: { zip: 12, gremlin: 12, riot: 8 }, losses: {} })));
     await phone.reload();
-    await expect(phone.getByTestId("back-room-progress")).toHaveText("3/9");
+    await expect(phone.getByTestId("back-room-progress")).toHaveText("3/10");
     await expect(async () => {
       await page.reload();
-      await expect(page.getByTestId("back-room-progress")).toHaveText("3/9", { timeout: 1500 });
+      await expect(page.getByTestId("back-room-progress")).toHaveText("3/10", { timeout: 1500 });
     }).toPass({ timeout: 12_000 });
   });
 
@@ -233,12 +233,53 @@ test.describe("The Back Room", () => {
     await expect(page.locator('[data-testid="player-seat"][data-character="riot"]')).toBeVisible();
   });
 
-  test("everyone at once, for the last game", async ({ page }) => {
+  test("everyone at once, for the ninth game", async ({ page }) => {
     await open(page, { won: 8, regular: "jinx" });
     await play(page, "house");
     await expect(page.getByTestId("player-seat")).toHaveCount(7);
     await expect(page.locator('[data-testid="player-seat"][data-character="jinx"]')).toHaveCount(0);
     await expect(page.locator(".room-title")).toContainText("Everyone");
+  });
+
+  test("the owner's game: shut until everyone's been beaten, then doors, a hall and music of its own", async ({ page }) => {
+    test.setTimeout(120_000);
+    await open(page, { won: 8, regular: "jinx" });
+    await page.getByTestId("stage-tycoon").click();
+    await expect(page.getByTestId("stage-tycoon")).toHaveAttribute("data-state", "locked");
+    await expect(page.getByTestId("back-room-play")).toBeDisabled();
+
+    await page.evaluate((won) => localStorage.setItem("felt:back-room", won), JSON.stringify(wonUpTo(9)));
+    await page.reload();
+    await expect(page.getByTestId("stage-tycoon")).toHaveAttribute("data-state", "open");
+    await page.getByTestId("stage-tycoon").click();
+    await page.getByTestId("back-room-play").click();
+    const versus = page.getByTestId("versus");
+    await expect(versus).toBeVisible({ timeout: 20_000 });
+    await expect(versus).toHaveAttribute("data-boss", /./);
+    await expect(versus).toContainText("Tycoon");
+    // Nothing to wait for: it can be dealt from the first moment.
+    await expect(page.getByTestId("versus-deal")).toBeEnabled();
+    await page.getByTestId("versus-deal").click();
+    await expect(versus).toHaveCount(0, { timeout: 10_000 });
+
+    await expect(page.getByTestId("player-seat")).toHaveCount(1);
+    const owner = page.locator('[data-testid="player-seat"][data-character="tycoon"]');
+    await expect(owner).toBeVisible();
+    await expect(page.locator(".room-title")).toContainText("Game 10");
+    // Its hand goes on: the owner answers in good time, on every street it gets to.
+    await expect(async () => {
+      for (const id of ["action-check", "action-call"]) if (await visible(page, id)) { await page.getByTestId(id).click({ timeout: 1000 }); break; }
+      expect(await page.getByTestId("hand-result-summary").isVisible()).toBe(true);
+    }).toPass({ timeout: 80_000, intervals: [200] });
+  });
+
+  test("beating the owner is on the wall and the title page from then on", async ({ page }) => {
+    await page.addInitScript((saved) => localStorage.setItem("felt:back-room", saved), JSON.stringify({ ...wonUpTo(10), seal: true }));
+    await page.goto("/back-room");
+    await expect(page.getByTestId("back-room-progress")).toHaveText("10/10");
+    await expect(page.getByTestId("stage-tycoon")).toHaveAttribute("data-state", "beaten");
+    await page.goto("/");
+    await expect(page.locator(".opening-seal")).toBeVisible();
   });
 
   for (const [name, width, height] of [["a phone", 390, 844], ["a small phone", 360, 640], ["a phone on its side", 844, 390], ["a laptop", 1280, 720], ["a big screen", 1920, 1080]] as const) {
@@ -247,10 +288,10 @@ test.describe("The Back Room", () => {
         const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });
         await context.addCookies([{ name: "felt-lang", value: lang, url: baseURL! }]);
         const page = await context.newPage();
-        await open(page, { won: 8, regular: "riot" });
+        await open(page, { won: 9, regular: "riot" });
         // Everything within the window's width; every frame reachable; Play on screen.
         const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-        for (const id of ["gremlin", "monarch", "house"]) {
+        for (const id of ["gremlin", "monarch", "house", "tycoon"]) {
           await page.getByTestId(`stage-${id}`).click();
           expect(await fits()).toBe(true);
           await expect(page.getByTestId("back-room-play")).toBeInViewport({ ratio: 0.95 });

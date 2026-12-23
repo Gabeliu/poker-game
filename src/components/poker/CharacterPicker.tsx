@@ -14,6 +14,7 @@ import { useMusicMood } from "@/hooks/useAudioSettings";
 import { AbilityBoundary, AbilityShow, type AbilityCue } from "./abilities/AbilityShow";
 import { PREMIUM_ENTRANCES } from "./club/premiumEntrances";
 import { PlayingCard } from "./PlayingCard";
+import { PremiumLock } from "./PremiumLock";
 import { SafeImg } from "./SafeImg";
 import type { Card } from "@/lib/types";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -27,7 +28,7 @@ const BOARD: Card[] = [{ rank: "A", suit: "hearts" }, { rank: "A", suit: "spades
 
 const NONE: readonly Entitlement[] = [];
 
-function Portrait({ c }: { c: Character }) {
+function Portrait({ c, locked }: { c: Character; locked: boolean }) {
   const t = useT();
   const species = t.picker.chars[c.id]?.species ?? c.species;
   if (c.ready) {
@@ -36,7 +37,14 @@ function Portrait({ c }: { c: Character }) {
       <>
         <SafeImg src={src} alt={t.picker.portraitAlt(c.name, species)} />
         {/* Foil: light that passes over the character and nothing else. */}
-        {c.premium && <i className="pick-sheen" style={{ "--art": `url(${src})` } as CSSProperties} />}
+        {c.premium && !locked && <i className="pick-sheen" style={{ "--art": `url(${src})` } as CSSProperties} />}
+        {locked && (
+          <div className="pick-lock" data-testid="premium-lock">
+            <PremiumLock />
+            <strong>{t.picker.lockedShort}</strong>
+            <small>{t.picker.premiumOnly}</small>
+          </div>
+        )}
       </>
     );
   }
@@ -160,6 +168,8 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
     ) ?? current ?? last ?? "ace"
   );
   const [focus, setFocus] = useState<CharacterId>(opening);
+  /** Taps on a locked card: the lock rattles each time. */
+  const [rattle, setRattle] = useState(0);
   const [take, setTake] = useState<{ kind: PreviewKind; n: number } | null>(null);
   const roster = useRef<HTMLElement>(null);
   const prefs = usePresentationPrefs();
@@ -283,8 +293,8 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
       </header>
 
       <section className="pick-hero">
-        <div className="pick-portrait" key={c.id}>
-          <Portrait c={c} />
+        <div className="pick-portrait" key={c.id} data-locked={locked || undefined}>
+          <Portrait c={c} locked={locked} />
         </div>
 
         <div className="pick-info" key={"i" + c.id} data-premium={c.premium ? "" : undefined}>
@@ -329,19 +339,25 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
       </section>
 
       <nav className="pick-roster" aria-label={t.picker.roster} ref={roster}>
-        {CHARACTERS.map((r, i) => (
+        {CHARACTERS.map((r, i) => {
+          const shut = isLocked(r.id, unlocks);
+          return (
           <button
             type="button"
             key={r.id}
             aria-pressed={r.id === focus}
+            aria-label={shut ? `${r.name}. ${t.picker.locked(r.name)}` : undefined}
             data-ready={r.ready}
             data-taken={isTaken(r.id) || undefined}
             data-premium={r.premium ? "" : undefined}
-            data-locked={isLocked(r.id, unlocks) || undefined}
+            data-locked={shut || undefined}
             data-char={r.id}
             data-testid={`roster-${r.id}`}
             style={{ "--c": r.color, "--d": r.deep } as CSSProperties}
-            onClick={() => choose(r.id)}
+            onClick={() => {
+              if (shut) setRattle((n) => n + 1);
+              choose(r.id);
+            }}
           >
             {r.ready
               ? <SafeImg className="tile-face" src={`/characters/${r.id}/head.svg`} />
@@ -354,13 +370,15 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
                 ? <em className="tile-taken" title={taken[r.id] ? t.picker.plays(taken[r.id]!, r.name) : t.picker.taken(r.name)}>{taken[r.id] || t.picker.takenShort}</em>
                 : !current && !pending && last === r.id && <em>{t.picker.last}</em>}
             {r.premium && (
-              <span className="tile-premium" title={isLocked(r.id, unlocks) ? t.picker.locked(r.name) : undefined}>
-                {isLocked(r.id, unlocks) ? <Lock size={10} strokeWidth={3} aria-label={t.picker.lockedShort} /> : <Sparkles size={10} aria-hidden />}
+              <span className="tile-premium">
+                {shut ? <Lock size={10} strokeWidth={3} aria-hidden /> : <Sparkles size={10} aria-hidden />}
                 {t.picker.premium}
               </span>
             )}
+            {shut && <PremiumLock key={rattle} className={rattle ? "is-rattled" : ""} />}
           </button>
-        ))}
+          );
+        })}
       </nav>
       {take?.kind === "entrance" && c.premium && (
         <EntrancePreview key={take.n} c={{ ...c, premium: c.premium }} onDone={() => setTake(null)} />

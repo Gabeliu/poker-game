@@ -77,6 +77,48 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .seat-active .seat-character img { animation: face-turn .44s ease-out; }
 @keyframes face-turn { 40% { transform: rotate(-7deg) scale(1.06); } }
 
+/* Sitting down: the tile snaps in, a brush of light wipes over it, and each
+   character comes in to it their own way. All of it inside the tile, so it
+   never lies over a card or a chip. (A premium character has the whole
+   table for theirs: club/premiumEntrances.ts.) */
+.seat-character[data-arriving] { animation: arrive-tile .46s cubic-bezier(.2, 1.5, .4, 1) both; }
+.seat-character[data-arriving] img { animation: arrive-shark .72s cubic-bezier(.2, .9, .3, 1) .08s both; }
+.seat-character[data-arriving]:not([data-character="tycoon"])::after {
+  content: "";
+  position: absolute;
+  inset: -10% -40%;
+  background: linear-gradient(105deg, transparent 18%, #fff5de 30% 62%, transparent 74%);
+  animation: arrive-wipe .5s cubic-bezier(.5, 0, .3, 1) both;
+}
+.seat-character[data-arriving][data-character="ace"] img { animation-name: arrive-ace; }
+.seat-character[data-arriving][data-character="riot"] img { animation-name: arrive-riot; }
+.seat-character[data-arriving][data-character="zip"] img { animation-name: arrive-zip; animation-duration: .5s; }
+.seat-character[data-arriving][data-character="jinx"] img { animation-name: arrive-jinx; transform-origin: 50% 50%; }
+.seat-character[data-arriving][data-character="ghost"] img { animation-name: arrive-ghost; animation-duration: .8s; }
+.seat-character[data-arriving][data-character="monarch"] img { animation-name: arrive-monarch; animation-timing-function: cubic-bezier(.6, 0, .2, 1); }
+.seat-character[data-arriving][data-character="gremlin"] img { animation-name: arrive-gremlin; }
+.seat-character[data-arriving][data-character="tycoon"] img { animation-name: arrive-tycoon; }
+@keyframes arrive-tile { 0% { transform: scale(.5) rotate(-9deg); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; } }
+@keyframes arrive-wipe { 0% { transform: translateX(-90%); } 100% { transform: translateX(90%); } }
+/* Ace turns up like a card off the deck. */
+@keyframes arrive-ace { 0% { transform: translateX(-90%) rotate(-40deg); } 55% { transform: translateX(6%) rotate(8deg); } 78% { transform: rotate(-4deg); } 100% { transform: none; } }
+/* Shark surfaces. */
+@keyframes arrive-shark { 0% { transform: translateY(105%); } 100% { transform: none; } }
+/* Riot drops in, and the seat feels it. */
+@keyframes arrive-riot { 0% { transform: translateY(-120%); animation-timing-function: cubic-bezier(.5, 0, 1, .6); } 34% { transform: translateY(6%) scale(1.14, .84); } 50% { transform: scale(.95, 1.09); } 66% { transform: translateY(2%) scale(1.04, .97); } 80%, 100% { transform: none; } }
+/* Zip overshoots the chair and comes back for it. */
+@keyframes arrive-zip { 0% { transform: translateX(150%) skewX(26deg) scaleX(1.5); } 46% { transform: translateX(-22%) skewX(-14deg); } 72% { transform: translateX(5%) skewX(4deg); } 100% { transform: none; } }
+/* Jinx was never the right way up to begin with. */
+@keyframes arrive-jinx { 0%, 30% { transform: rotate(180deg); animation-timing-function: cubic-bezier(.5, 0, .3, 1.4); } 70% { transform: rotate(-12deg); } 84% { transform: rotate(6deg); } 100% { transform: none; } }
+/* Ghost was there all along. */
+@keyframes arrive-ghost { 0%, 20% { transform: translateY(8%) scale(1.06); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* Monarch takes a seat in one straight line. */
+@keyframes arrive-monarch { 0% { transform: translateX(100%); } 70%, 100% { transform: none; } }
+/* Gremlin checks that it's safe first. */
+@keyframes arrive-gremlin { 0% { transform: translateY(100%); } 24%, 46% { transform: translateY(62%) rotate(-6deg); } 62% { transform: scale(1.02, 1.12) rotate(5deg); } 78% { transform: translateY(3%) rotate(-3deg); } 100% { transform: none; } }
+/* Tycoon doesn't come to the table. The table comes to Tycoon. */
+@keyframes arrive-tycoon { 0% { transform: scale(1.9); } 60% { transform: scale(.96); } 100% { transform: none; } }
+
 /* A bet's restrained flourish: the callout wears the bettor's colour and mark. */
 .callout[data-char]:is([data-action=Raise], [data-action=Bet], [data-action="All in"]) { --badge: var(--char); }
 .callout .callout-mark {
@@ -98,7 +140,8 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .callout[data-char="riot"] .callout-mark { clip-path: polygon(62% 0, 8% 56%, 46% 56%, 24% 100%, 94% 38%, 56% 38%, 82% 0); }
 
 @media (prefers-reduced-motion: reduce) {
-  .seat-character img { animation: none !important; }
+  .seat-character, .seat-character img { animation: none !important; }
+  .seat-character::after { display: none; }
 }
 
 /* ---------------- The panel ---------------- */
@@ -136,7 +179,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 @keyframes ab-frame {
   0% { transform: scaleX(0) skewX(-14deg); }
   12% { transform: scaleX(1.05) skewX(-3deg); }
-  19%, 86% { transform: none; opacity: 1; }
+  19%, 86% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(calc(var(--dir) * 6%)) scaleX(.15) skewX(10deg); opacity: 0; }
 }
 
@@ -177,7 +220,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   0% { transform: translateX(-36cqw) skewX(16deg); opacity: 0; }
   9% { opacity: 1; }
   16% { transform: translateX(3cqw) skewX(-5deg); }
-  25%, 84% { transform: none; opacity: 1; }
+  25%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(-12cqw); opacity: 0; }
 }
 
@@ -219,7 +262,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 @keyframes ab-title {
   0%, 13% { transform: scale(1.5) rotate(-5deg); opacity: 0; }
   22% { transform: scale(.96) rotate(1deg); opacity: 1; }
-  28%, 84% { transform: none; opacity: 1; }
+  28%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(calc(var(--dir) * 10cqw)); opacity: 0; }
 }
 
@@ -1117,7 +1160,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   9% { opacity: 1; }
   15% { transform: translateX(3cqw) scale(.86, 1.12); }
   20% { transform: scale(1.04, .97); }
-  25%, 84% { transform: none; opacity: 1; }
+  25%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(16cqw) scale(1.35, .85); opacity: 0; }
 }
 .ability[data-char="zip"][data-kind="skill"] .ab-frame { animation-name: zip-frame; }
@@ -1125,7 +1168,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   0% { transform: scaleX(0) skewX(-14deg); }
   10% { transform: scaleX(1.1) skewX(-9deg); }
   15% { transform: scaleX(.97) skewX(3deg); }
-  20%, 86% { transform: none; opacity: 1; }
+  20%, 86% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(calc(var(--dir) * 6%)) scaleX(.15) skewX(10deg); opacity: 0; }
 }
 .ability[data-art="right"] .fx-zip-dash { scale: -1 1; }
@@ -1258,7 +1301,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   17% { transform: translateX(1cqw) rotate(1deg); }
   25%, 50% { transform: none; opacity: 1; }
   51% { transform: translateX(1.2cqw) skewX(-5deg); }
-  52%, 84% { transform: none; opacity: 1; }
+  52%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateX(-12cqw) rotate(-6deg); opacity: 0; }
 }
 
@@ -1424,20 +1467,20 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .ability[data-char="ghost"] .ab-frame { animation-name: ghost-frame; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
 @keyframes ghost-frame {
   0% { transform: scaleX(.6); opacity: 0; }
-  19%, 86% { transform: none; opacity: 1; }
+  19%, 86% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: scaleX(.94); opacity: 0; }
 }
 .ability[data-char="ghost"] .ab-art { animation-name: ghost-art; animation-timing-function: cubic-bezier(.3, .1, .2, 1); }
 @keyframes ghost-art {
   0% { transform: translate(-10cqw, 4cqh) scale(.94); opacity: 0; }
-  25%, 84% { transform: none; opacity: 1; }
+  25%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: translate(4cqw, -3cqh); opacity: 0; }
 }
 .ability[data-char="ghost"] .ab-title { animation-name: ghost-title; animation-timing-function: cubic-bezier(.3, .1, .3, 1); }
 @keyframes ghost-title {
   0%, 8% { transform: translateY(3cqh); opacity: 0; }
   19% { opacity: 1; }
-  28%, 84% { transform: none; opacity: 1; }
+  28%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: translateY(-2cqh); opacity: 0; }
 }
 .ability[data-char="ghost"] .ab-smears { opacity: .35; }
@@ -1520,11 +1563,13 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   64%, 100% { opacity: 0; }
 }
 .ability[data-char="ghost"][data-kind="ultimate"] .ab-art { animation-name: ghost-open; transform-origin: 26% 80%; }
-.ability[data-char="ghost"][data-kind="ultimate"][data-art="right"] .ab-art { transform-origin: 74% 80%; }
+/* Turned round, the pose is mirrored about this point too: off the middle,
+   it slid half its width and lost a wing over the edge. */
+.ability[data-char="ghost"][data-kind="ultimate"][data-art="right"] .ab-art { transform-origin: 50% 80%; }
 @keyframes ghost-open {
   0% { transform: scale(.6, .86) translateY(6cqh); opacity: 0; }
   12% { opacity: .9; }
-  25%, 84% { transform: none; opacity: 1; }
+  25%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: translateY(-4cqh) scale(.96); opacity: 0; }
 }
 .fx-ghost-lamp .puff {
@@ -1788,7 +1833,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   14% { transform: scale(.94) rotate(-1deg); opacity: .9; }
   17% { transform: scale(1.03) rotate(-4deg); opacity: .95; }
   /* fully in at 19%, with everyone else's */
-  19%, 84% { transform: rotate(-3deg); opacity: 1; }
+  19%, 84% { transform: rotate(-3deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: rotate(-3deg) translateY(5cqh); opacity: 0; }
 }
 
@@ -2002,6 +2047,119 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 /* Lite: the claws and the popping stitches over the whole (short) length. */
 .fx-gremlin-seams[data-variant="lite"] :is(.stitch, .claws path) { animation-duration: var(--dur); animation-delay: 0s; }
 
+/* ---------------- Alive through the hold ----------------
+   The entrance is over in a fifth of a second and the name stays up for
+   far longer. Nobody stands there like a photograph: everyone holds the
+   pose the way they'd hold a seat. Drawn between the landing and the exit,
+   so stretching the hold stretches this with it. It moves a wrapper round
+   the pose (.ab-alive), never the pose itself, whose own entrance and exit
+   stay as they were; Gremlin's hold is their joke (a smug freeze and one
+   twitch), and stays that way. */
+.ab-alive {
+  position: absolute;
+  inset: 0;
+  transform-origin: 24cqw 100%;
+  animation: var(--alive, none) var(--dur) ease-in-out both;
+}
+.ability[data-shape="wide"] .ab-alive { transform-origin: 18cqw 100%; }
+.ability[data-art="right"] .ab-alive { transform-origin: 76cqw 100%; }
+.ability[data-art="right"][data-shape="wide"] .ab-alive { transform-origin: 82cqw 100%; }
+/* After an all-in's eyes the hold is the second beat's. */
+.ability[data-kind="ultimate"][data-variant="full"] .ab-alive {
+  animation-duration: calc(var(--dur) * .62);
+  animation-delay: calc(var(--dur) * .38);
+}
+.ability[data-char="ace"] { --alive: alive-ace; }
+.ability[data-char="shark"] { --alive: alive-shark; }
+.ability[data-char="riot"] { --alive: alive-riot; }
+.ability[data-char="zip"] { --alive: alive-zip; }
+.ability[data-char="jinx"] { --alive: alive-jinx; }
+.ability[data-char="ghost"] { --alive: alive-ghost; }
+.ability[data-char="monarch"] { --alive: alive-monarch; }
+.ability[data-char="tycoon"] { --alive: alive-tycoon; }
+/* Ace takes his bow, and Tycoon rises, in the pose's own animation. */
+.ability[data-kind="win"]:is([data-char="ace"], [data-char="tycoon"]) { --alive: none; }
+.ability[data-kind="win"][data-char="riot"] { --alive: alive-riot-win; }
+.ability[data-kind="win"][data-char="zip"] { --alive: alive-zip-win; }
+
+/* A showman never stands square to the house. */
+@keyframes alive-ace {
+  0%, 27% { transform: none; }
+  42% { transform: rotate(calc(var(--dir) * -1.8deg)) translateY(.4cqh); }
+  57% { transform: rotate(calc(var(--dir) * 1.3deg)) translateY(-1cqh); }
+  71% { transform: rotate(calc(var(--dir) * -1.2deg)); }
+  84%, 100% { transform: rotate(calc(var(--dir) * .8deg)) translateY(-.6cqh); }
+}
+/* Closer all the time, and never in a hurry. */
+@keyframes alive-shark {
+  0%, 26% { transform: none; }
+  84%, 100% { transform: translateX(calc(var(--dir) * 1.6cqw)) scale(1.07); }
+}
+/* Head down on the beat, up between: six to a move, twice that to a win. */
+@keyframes alive-riot {
+  0%, 27%, 36.5%, 46%, 55.5%, 65%, 74.5%, 84%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, 1, .6); }
+  30.5%, 40%, 49.5%, 59%, 68.5%, 78% { transform: translateY(2.2cqh) rotate(calc(var(--dir) * 2.2deg)); animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+}
+@keyframes alive-riot-win {
+  0%, 27%, 32.7%, 38.4%, 44.1%, 49.8%, 55.5%, 61.2%, 66.9%, 72.6%, 78.3%, 84%, 100% { transform: none; animation-timing-function: cubic-bezier(.4, 0, 1, .6); }
+  29.4%, 40.8%, 52.2%, 63.6%, 75% { transform: translateY(1.8cqh) rotate(calc(var(--dir) * 2.4deg)); animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  35.1%, 46.5%, 57.9%, 69.3%, 80.7% { transform: translateY(1.8cqh) rotate(calc(var(--dir) * -2.4deg)); animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+}
+/* The engine turning over, then weight back on the heels before the off. */
+@keyframes alive-zip {
+  0%, 27% { transform: none; }
+  32%, 40%, 48%, 56%, 64% { transform: translateX(calc(var(--dir) * .45cqw)) skewX(calc(var(--dir) * -.8deg)); }
+  36%, 44%, 52%, 60%, 68% { transform: translateX(calc(var(--dir) * -.25cqw)); }
+  84%, 100% { transform: translateX(calc(var(--dir) * -2.6cqw)) skewX(calc(var(--dir) * 3deg)) scaleX(.96); }
+}
+@keyframes alive-zip-win {
+  0%, 27%, 37%, 47%, 57%, 67%, 77%, 84%, 100% { transform: none; animation-timing-function: cubic-bezier(.1, .7, .5, 1); }
+  32%, 52%, 72% { transform: translateY(-3cqh) rotate(calc(var(--dir) * 1.6deg)); animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+  42%, 62% { transform: translateY(-3cqh) rotate(calc(var(--dir) * -1.6deg)); animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
+}
+/* Never quite where you left them. */
+@keyframes alive-jinx {
+  0%, 27% { transform: none; }
+  31%, 43% { transform: rotate(calc(var(--dir) * -3deg)) translateX(-.6cqw); }
+  46%, 61% { transform: rotate(calc(var(--dir) * 2.4deg)) translateX(.5cqw); }
+  63%, 76% { transform: rotate(calc(var(--dir) * -1.4deg)) translateY(-1.4cqh); }
+  80%, 100% { transform: rotate(calc(var(--dir) * 3deg)); }
+}
+/* Nothing holds a ghost down. */
+@keyframes alive-ghost {
+  0%, 24% { transform: none; }
+  46% { transform: translateY(-2.6cqh); }
+  66% { transform: translateY(-.6cqh); }
+  84%, 100% { transform: translateY(-2.8cqh); }
+}
+/* One straight line, at one speed. */
+@keyframes alive-monarch {
+  0%, 26% { transform: none; animation-timing-function: linear; }
+  84%, 100% { transform: scale(1.05); }
+}
+/* A great weight, breathing. */
+@keyframes alive-tycoon {
+  0%, 27% { transform: none; }
+  46% { transform: scale(1.035); }
+  62% { transform: scale(1.012); }
+  84%, 100% { transform: scale(1.055); }
+}
+
+/* Light runs across the card once while the name's up. (Tycoon's lacquer
+   has a gloss of its own.) */
+.ability:not([data-char="tycoon"]) .ab-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+  background: linear-gradient(104deg, transparent 22%, rgb(255 255 255 / .28) 44% 54%, transparent 55% 60%, rgb(255 255 255 / .18) 61% 66%, transparent 67%);
+  animation: ab-sheen var(--dur) cubic-bezier(.45, 0, .5, 1) both;
+}
+.ability[data-art="right"] .ab-frame::after { inset: 0 0 0 auto; scale: -1 1; }
+@keyframes ab-sheen { 0%, 34% { transform: translateX(-130%); } 70%, 100% { transform: translateX(460%); } }
+.ability[data-kind="ultimate"][data-variant="full"]:not([data-char="tycoon"]) .ab-frame::after { animation-name: ab-sheen-late; }
+@keyframes ab-sheen-late { 0%, 58% { transform: translateX(-130%); } 80%, 100% { transform: translateX(460%); } }
+
 /* ---------------- Stamp: rapid raises ---------------- */
 
 .ab-stamp {
@@ -2066,7 +2224,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   0%, 4% { transform: scale(.2) rotate(-50deg); opacity: 0; }
   16% { transform: scale(1.06) rotate(-6deg); opacity: 1; }
   24% { transform: scale(1) rotate(0deg); opacity: 1; }
-  84% { transform: scale(1) rotate(28deg); opacity: 1; }
+  84% { transform: scale(1) rotate(28deg); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: scale(.85) rotate(34deg); opacity: 0; }
 }
 
@@ -2111,7 +2269,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   44% { transform: translateY(-2.5cqh) scale(1); }
   58% { transform: translateY(0) scale(1); }
   72% { transform: translateY(-1.5cqh) scale(1); }
-  84% { transform: translateY(0) scale(1); opacity: 1; }
+  84% { transform: translateY(0) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateY(40cqh) scale(1); opacity: 0; }
 }
 /* Ace takes his bow halfway through. */
@@ -2122,7 +2280,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   16% { transform: translateY(-3cqh) rotate(0deg); }
   24%, 40% { transform: translateY(0) rotate(0deg); }
   50%, 60% { transform: translateY(2cqh) rotate(7deg); }
-  72%, 84% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  72%, 84% { transform: translateY(0) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
   100% { transform: translateY(30cqh) rotate(0deg); opacity: 0; }
 }
 /* Shark surfaces: no bounce, no hurry. */
@@ -2130,12 +2288,15 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 @keyframes shark-surface {
   0% { transform: translateY(50cqh); opacity: 0; }
   12% { opacity: 1; }
-  26%, 84% { transform: translateY(0); opacity: 1; }
+  26%, 84% { transform: translateY(0); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .75, .7); }
   100% { transform: translateY(40cqh); opacity: 0; }
 }
 
-.ability[data-kind="win"] .fx { animation: win-fx-out var(--dur) linear both; }
-@keyframes win-fx-out { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+/* Whatever is flying about leaves with the panel: nothing hangs on in the
+   air after it. (Tycoon's own do it themselves: his furnace is blended
+   with what's behind it, which a fading group would undo.) */
+.ability:not([data-char="tycoon"]) .fx, .ability[data-kind="win"] .fx { animation: fx-out var(--dur) linear both; }
+@keyframes fx-out { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
 
 /* A chip, drawn in CSS: Shark's stack and Gremlin's strays. */
 .wchip {
@@ -2485,10 +2646,10 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   background: repeating-conic-gradient(rgb(255 245 222 / .16) 0 25%, transparent 0 50%) 0 0 / 6cqh 6cqh;
   clip-path: polygon(2% 0, 100% 0, 98.5% 100%, 0 100%);
   transform-origin: left center;
-  animation: monarch-floor var(--dur) cubic-bezier(.6, 0, .2, 1) both;
+  animation: monarch-plan-floor var(--dur) cubic-bezier(.6, 0, .2, 1) both;
 }
 .ability[data-art="right"] .fx-monarch-plan .floor { transform-origin: right center; }
-@keyframes monarch-floor {
+@keyframes monarch-plan-floor {
   0%, 10% { transform: scaleX(0); }
   24%, 100% { transform: scaleX(1); }
 }
@@ -2503,10 +2664,10 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   stroke: var(--paper);
   stroke-width: 4;
   transform-origin: 80% 100%;
-  animation: monarch-topple var(--dur) cubic-bezier(.5, 0, .6, 1) both;
+  animation: monarch-plan-topple var(--dur) cubic-bezier(.5, 0, .6, 1) both;
 }
 .ability[data-art="right"] .fx-monarch-plan .fallen { right: auto; left: 10cqw; transform-origin: 20% 100%; }
-@keyframes monarch-topple {
+@keyframes monarch-plan-topple {
   0%, 8% { transform: translateY(-20cqh) rotate(0deg); opacity: 0; }
   14% { transform: translateY(0) rotate(0deg); opacity: 1; }
   40% { transform: translateY(0) rotate(0deg); }

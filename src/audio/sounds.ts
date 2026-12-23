@@ -1,9 +1,9 @@
 import type { SoundBus, SoundEventName } from "./types";
-import type { RegularId } from "@/lib/characters";
+import type { HouseId } from "@/lib/characters";
 import { RUNOUT_FLOP_STAGGER_MS } from "@/lib/runoutReveal";
 
 /**
- * Every Felt sound is synthesized at runtime with the Web Audio API rather
+ * Every table sound is synthesized at runtime with the Web Audio API rather
  * than played from sample files — there are no licensing concerns, nothing
  * to download, and each play can be given its own small random variation
  * (pitch/timing/level) so repeated actions don't sound robotic.
@@ -256,7 +256,7 @@ interface Voice {
   peak: number;
 }
 
-const VOICES: Record<RegularId, Voice> = {
+const VOICES: Record<HouseId, Voice> = {
   ace: { low: 300, high: 460, type: "triangle", gap: 0.085, length: 0.08, syllables: [4, 6], end: 1.35, peak: 0.13 },
   shark: { low: 105, high: 135, type: "triangle", gap: 0.15, length: 0.14, syllables: [2, 3], end: 0.8, peak: 0.2 },
   jinx: { low: 320, high: 820, type: "triangle", gap: 0.07, length: 0.06, syllables: [4, 7], end: 1.6, peak: 0.1 },
@@ -265,10 +265,12 @@ const VOICES: Record<RegularId, Voice> = {
   monarch: { low: 215, high: 290, type: "triangle", gap: 0.115, length: 0.1, syllables: [3, 5], end: 0.75, peak: 0.13 },
   zip: { low: 480, high: 760, type: "triangle", gap: 0.052, length: 0.05, syllables: [5, 8], end: 1.45, peak: 0.1 },
   gremlin: { low: 620, high: 1050, type: "triangle", gap: 0.062, length: 0.052, syllables: [4, 7], end: 0.6, peak: 0.085 },
+  // Slow, and from the chest: nobody hurries the owner.
+  tycoon: { low: 118, high: 172, type: "triangle", gap: 0.19, length: 0.19, syllables: [3, 4], end: 0.72, peak: 0.21 },
 };
 
 /** A Regular saying something: short sung syllables, no words. */
-function mutter(id: RegularId): SoundDefinition {
+function mutter(id: HouseId): SoundDefinition {
   const v = VOICES[id];
   return {
     bus: "game",
@@ -296,6 +298,7 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
   "mutter-monarch": mutter("monarch"),
   "mutter-zip": mutter("zip"),
   "mutter-gremlin": mutter("gremlin"),
+  "mutter-tycoon": mutter("tycoon"),
   // A tell slipping out in the Back Room: two soft knocks and a rising
   // breath, small enough to miss if you weren't listening.
   tell: {

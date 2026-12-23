@@ -1,4 +1,4 @@
-import { REGULAR_IDS, type CharacterId, type RegularId } from "./characters";
+import { REGULAR_IDS, type CharacterId, type HouseId, type RegularId } from "./characters";
 import type { BotDifficulty } from "./bots";
 
 /**
@@ -7,7 +7,10 @@ import type { BotDifficulty } from "./bots";
  * it like any other) with fixed stacks, blinds that climb, and a house rule;
  * take every chip and the next chair is yours. Each Regular also has a tell,
  * something that slips out when they hold it or when they're lying about it.
- * Learn all eight, and use them on everyone at once in the last game.
+ * Learn all eight, and use them on everyone at once in the ninth game.
+ *
+ * Then there's the owner. Tycoon has no tell, thinks properly (the solver:
+ * src/server/ai/solver), and has a second case of chips under the table.
  *
  * Shared by the server (which runs the game) and the screens around it.
  */
@@ -30,11 +33,13 @@ export type HouseRule =
   /** The boss: twice your chips. */
   | "crown"
   /** All of them at once. */
-  | "house";
+  | "house"
+  /** The owner: out of chips, there is a second case to open. */
+  | "vault";
 
 export interface Stage {
-  /** The Regular across the table, or everyone. */
-  id: RegularId | "house";
+  /** Who's across the table: a Regular, everyone, or the owner. */
+  id: HouseId | "house";
   rule: HouseRule;
   difficulty: BotDifficulty;
   /** Starting stacks: yours, and each of theirs. */
@@ -56,7 +61,14 @@ export const STAGES: readonly Stage[] = [
   { id: "shark", rule: "deep", difficulty: "hard", yours: 8_000, theirs: 8_000, every: 10, seconds: 45 },
   { id: "monarch", rule: "crown", difficulty: "hard", yours: 4_000, theirs: 8_000, every: 9, seconds: 30 },
   { id: "house", rule: "house", difficulty: "medium", yours: 5_000, theirs: 2_500, every: 8, seconds: 25 },
+  { id: "tycoon", rule: "vault", difficulty: "hard", yours: 8_000, theirs: 8_000, every: 12, seconds: 45 },
 ];
+
+/** The last game, and the only one its winner gets to show off. */
+export const BOSS: Stage = STAGES[STAGES.length - 1];
+/** What's in the owner's second case: as much as you've got, once you've
+ * taken everything in the first. Level again: the owner has to be beaten twice. */
+export const SECOND_CASE = BOSS.yours + BOSS.theirs;
 
 /** What the blinds climb through. */
 export const BLIND_LEVELS: readonly (readonly [small: number, big: number])[] = [
@@ -85,6 +97,20 @@ export interface RunState {
   handsLeft: number;
   /** Hands finished so far. */
   hands: number;
+  /** Cases of chips the owner hasn't opened yet (the rule "vault"). */
+  cases?: number;
+  /** The most the player has had at the end of a hand (the rule "vault"). */
+  peak?: number;
+  /** The assistant has been on during this game: a win still counts, but it
+   * doesn't earn the owner's seal. */
+  helped?: boolean;
+}
+
+/** What the band plays for the owner's own game: one piece until the first
+ * case is gone, another from then on, and neither once you've won. */
+export function bossMusic(run: RunState | undefined): "boss" | "boss-final" | "home" | null {
+  if (!run || STAGES[run.stage] !== BOSS) return null;
+  return run.status === "won" ? "home" : run.cases ? "boss" : "boss-final";
 }
 
 export function isStage(n: unknown): n is number {
@@ -94,7 +120,7 @@ export function isStage(n: unknown): n is number {
 /** Who sits across from someone playing as `mine`: the stage's Regular, or
  * in the last game all of them but the player's own. Someone who isn't
  * playing one of them faces the first seven, as many as there are chairs. */
-export function opponentsAt(stage: Stage, mine: CharacterId | null | undefined): RegularId[] {
+export function opponentsAt(stage: Stage, mine: CharacterId | null | undefined): HouseId[] {
   return stage.id === "house" ? REGULAR_IDS.filter((id) => id !== mine).slice(0, 7) : [stage.id];
 }
 
@@ -130,7 +156,13 @@ export interface Tell {
 export interface Progress {
   best: Partial<Record<Stage["id"], number>>;
   losses: Partial<Record<Stage["id"], number>>;
+  /** The owner's gold seal: beat Tycoon, and with nobody's help. */
+  seal?: boolean;
 }
+
+/** Whether whoever's in this game has a tell at all: everyone at once hasn't
+ * one of their own, and the owner hasn't one. */
+export const hasTell = (id: Stage["id"]): id is RegularId => id in TELLS;
 
 export const NO_PROGRESS: Progress = { best: {}, losses: {} };
 
@@ -151,8 +183,8 @@ export function knowsTell(progress: Progress, id: RegularId): boolean {
   return progress.best[id] !== undefined || (progress.losses[id] ?? 0) >= 2;
 }
 
-export function withResult(progress: Progress, id: Stage["id"], won: boolean, hands: number): Progress {
-  if (won) return { ...progress, best: { ...progress.best, [id]: Math.min(progress.best[id] ?? Infinity, Math.max(1, hands)) } };
+export function withResult(progress: Progress, id: Stage["id"], won: boolean, hands: number, helped = false): Progress {
+  if (won) return { ...progress, ...(id === BOSS.id && !helped && { seal: true }), best: { ...progress.best, [id]: Math.min(progress.best[id] ?? Infinity, Math.max(1, hands)) } };
   return { ...progress, losses: { ...progress.losses, [id]: (progress.losses[id] ?? 0) + 1 } };
 }
 
@@ -160,19 +192,19 @@ export function withResult(progress: Progress, id: Stage["id"], won: boolean, ha
  * either (the quicker one), and the most losses. In any order and as often
  * as you like, the answer's the same. */
 export function mergeProgress(a: Progress, b: Progress): Progress {
-  const each = (key: keyof Progress, pick: (x: number, y: number) => number) =>
+  const each = (key: "best" | "losses", pick: (x: number, y: number) => number) =>
     Object.fromEntries(
       STAGES.flatMap(({ id }) => {
         const x = a[key][id], y = b[key][id];
         return x === undefined && y === undefined ? [] : [[id, x === undefined ? y : y === undefined ? x : pick(x, y)]];
       })
     );
-  return { best: each("best", Math.min), losses: each("losses", Math.max) };
+  return { best: each("best", Math.min), losses: each("losses", Math.max), ...((a.seal || b.seal) && { seal: true }) };
 }
 
 /** Whatever came in, as progress: anything that isn't ours dropped. */
 export function cleanProgress(value: unknown): Progress {
-  const saved = value && typeof value === "object" ? (value as { best?: unknown; losses?: unknown }) : {};
+  const saved = value && typeof value === "object" ? (value as { best?: unknown; losses?: unknown; seal?: unknown }) : {};
   const clean = (counts: unknown) =>
     Object.fromEntries(
       STAGES.flatMap(({ id }) => {
@@ -180,7 +212,8 @@ export function cleanProgress(value: unknown): Progress {
         return typeof n === "number" && Number.isFinite(n) && n >= 1 ? [[id, Math.min(Math.floor(n), 99_999)]] : [];
       })
     );
-  return { best: clean(saved.best), losses: clean(saved.losses) };
+  const best = clean(saved.best);
+  return { best, losses: clean(saved.losses), ...(saved.seal === true && BOSS.id in best && { seal: true }) };
 }
 
 /** Reads what was saved. */

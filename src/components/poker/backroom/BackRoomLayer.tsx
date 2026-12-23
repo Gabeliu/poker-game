@@ -5,13 +5,14 @@ import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { audioManager } from "@/audio/AudioManager";
 import { SafeImg } from "@/components/poker/SafeImg";
 import { getProgress, recordResult, useProgress } from "@/hooks/useBackRoom";
-import { STAGES, TELLS, knowsTell, type RunState } from "@/lib/backRoom";
+import { BOSS, STAGES, TELLS, hasTell, knowsTell, type RunState } from "@/lib/backRoom";
 import { characterById, type CharacterId } from "@/lib/characters";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
 import { formatChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { ClientRoomView } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BossOutcome, BossVersus, SecondCase } from "./Boss";
 import { StageFigure, stageColours, stageName } from "./StageArt";
 import "./back-room.css";
 
@@ -53,10 +54,10 @@ export function BackRoomLayer(props: LayerProps) {
   const stage = STAGES[run.stage];
   useEffect(() => {
     if (!over) return;
-    recordResult(room.id, stage.id, run.status === "won", run.hands);
+    recordResult(room.id, stage.id, run.status === "won", run.hands, run.helped);
     const timer = setTimeout(() => setOutcome(true), OUTCOME_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [over, room.id, stage.id, run.status, run.hands]);
+  }, [over, room.id, stage.id, run.status, run.hands, run.helped]);
 
   // Nothing behind a full screen can be reached from the keyboard.
   const covering = (versus && ready) || outcome;
@@ -66,10 +67,14 @@ export function BackRoomLayer(props: LayerProps) {
     return () => { table?.removeAttribute("inert"); };
   }, [covering]);
 
+  const boss = stage === BOSS;
   return (
     <>
+      {boss && <SecondCase room={room} run={run} />}
       {versus && <Versus {...props} parting={!ready} />}
-      {outcome && <Outcome {...props} before={before} />}
+      {outcome && (boss
+        ? <BossOutcome run={run} me={mineIn(room)} before={before} onLeave={props.onLeave} onPlay={() => props.onPlay(run.stage)} />
+        : <Outcome {...props} before={before} />)}
     </>
   );
 }
@@ -93,12 +98,13 @@ function Versus({ room, run, onDeal, onLeave, parting }: LayerProps & { parting:
   const [dealing, setDealing] = useState(false);
 
   useEffect(() => {
+    if (stage === BOSS) return;
     if (stage.id === "house") {
       audioManager.play("allin-showdown", { delaySeconds: 0.15, gain: 0.7 });
       return;
     }
     audioManager.play(`mutter-${stage.id}`, { delaySeconds: 0.7 });
-  }, [stage.id]);
+  }, [stage]);
 
   const deal = async () => {
     if (dealing || parting) return;
@@ -107,6 +113,8 @@ function Versus({ room, run, onDeal, onLeave, parting }: LayerProps & { parting:
     const res = await onDeal();
     if (!res.ok) setDealing(false);
   };
+
+  if (stage === BOSS) return <BossVersus run={run} me={me} parting={parting} dealing={dealing} onDeal={() => void deal()} onLeave={onLeave} />;
 
   return (
     <section
@@ -164,7 +172,7 @@ function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: 
   const lines = words.lines[stage.id];
   const best = before.best[stage.id];
   const newBest = won && best !== undefined && run.hands < best;
-  const solo = stage.id === "house" ? null : stage.id;
+  const solo = hasTell(stage.id) ? stage.id : null;
   const known = solo !== null && (won || knowsTell(progress, solo));
   const learned = known && !knowsTell(before, solo!);
 
@@ -173,16 +181,16 @@ function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: 
       if (solo) audioManager.play(`mutter-${solo}`, { delaySeconds: 0.35 });
       return;
     }
-    audioManager.play(next ? "club-dare" : "vip-fanfare", { delaySeconds: 0.15 });
+    audioManager.play(solo ? "club-dare" : "vip-fanfare", { delaySeconds: 0.15 });
     audioManager.play("pot-win", { delaySeconds: 0.5, gain: 0.8 });
-  }, [won, next, solo]);
+  }, [won, solo]);
 
   return (
     <section
       className={cn("br-outcome", characterFontVars)}
       style={{ ...stageColours(stage.id), ...sideColours(mine) }}
       data-result={run.status}
-      data-finale={(won && !next) || undefined}
+      data-finale={(won && stage.id === "house") || undefined}
       role="dialog"
       aria-modal
       aria-labelledby="br-outcome-title"
@@ -196,7 +204,7 @@ function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: 
 
       <div className="oc-body">
         <p className="br-game">{words.game(run.stage + 1)} · {name}</p>
-        <h1 id="br-outcome-title">{won ? (next ? words.won : words.wonHouse) : words.lost}</h1>
+        <h1 id="br-outcome-title">{won ? (stage.id === "house" ? words.wonHouse : words.won) : words.lost}</h1>
         <p className="oc-hands">{words.hands(run.hands)}{newBest && <b>{words.newBest}</b>}</p>
         <div className="oc-loser">
           <span className="oc-heads" aria-hidden>
@@ -216,7 +224,7 @@ function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: 
         <div className="oc-keys">
           {next ? (
             <button type="button" autoFocus className="opening-action" onClick={() => onPlay(run.stage + 1)} data-testid="outcome-next">
-              {next.id === "house" ? words.nextHouse : words.next(stageName(next.id, t))} <ArrowRight />
+              {next.id === "house" ? words.nextHouse : next === BOSS ? words.nextBoss : words.next(stageName(next.id, t))} <ArrowRight />
             </button>
           ) : (
             <button type="button" autoFocus={!won} className="opening-action" onClick={() => onPlay(run.stage)} data-testid="outcome-rematch">

@@ -1,0 +1,138 @@
+/* G-Money's strategist (Strategist.tsx): black lacquer and gold. The moves
+   keep the colours of the keys below them: coral gives up, cream keeps
+   going, lime pushes chips in. */
+
+.strategist, .reasoning { --as-gold: #f0b32a; --as-paper: #fff5de; --as-ink: #0c1113; }
+.strategist [data-kind], .reasoning [data-kind] { --k: #fff5de; }
+.strategist [data-kind="fold"], .reasoning [data-kind="fold"] { --k: #ff6a5c; }
+.strategist [data-kind="raise"], .reasoning [data-kind="raise"] { --k: #c4f450; }
+
+/* ---------- The line along the dock: one height, whatever it says ---------- */
+.strategist {
+  position: relative; display: flex; align-items: center; gap: 10px; height: 36px; margin: 0 auto 10px; padding: 0 4px 0 0; width: 100%; max-width: 760px;
+  color: var(--as-paper); background: linear-gradient(90deg, #2a1c05, #120d06 45%, #0c1113); border: 1.5px solid #f0b32a88; overflow: hidden;
+  font: 700 12.5px/1.15 var(--font-geist-sans), sans-serif;
+}
+.strategist-mark { display: grid; place-items: center; flex: none; align-self: stretch; width: 36px; color: #1a1204; background: linear-gradient(160deg, #ffe28a, #f0b32a 55%, #b97a10); }
+.strategist-mark svg { width: 20px; height: 20px; }
+.strategist[data-stage="thinking"] .strategist-mark svg, .strategist[data-stage="told"]:not([data-settled]) .strategist-mark svg { animation: fan-wave 1.1s ease-in-out infinite; transform-origin: 50% 95%; }
+@keyframes fan-wave { 50% { transform: rotate(16deg); } from, to { transform: rotate(-16deg); } }
+.strategist-says { display: flex; flex: 1; min-width: 0; align-items: center; gap: 6px; }
+.strategist-says p { min-width: 0; font-size: 12.5px; line-height: 1.15; color: #ffe6b0; overflow-wrap: anywhere; }
+.strategist[data-stage="watching"] .strategist-says p { color: #fff5dea6; }
+.strategist-says p i { display: inline-block; width: 1.4em; margin-left: 1px; text-align: left; }
+.strategist-says p i::after { content: "…"; animation: as-dots 1s steps(3) infinite; }
+@keyframes as-dots { 0% { opacity: .2; } 60% { opacity: 1; } }
+.strategist-says :is(span, button) {
+  display: inline-flex; align-items: baseline; gap: 5px; flex: none; min-height: 24px; padding: 5px 8px 4px; color: var(--k); background: transparent; border: 0; white-space: nowrap;
+  font: 800 12px/1.1 var(--font-geist-sans), sans-serif;
+}
+.strategist-says :is(span, button) small { font: 700 11px/1 var(--font-geist-mono), monospace; opacity: .85; }
+.strategist-says button { cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--k) 45%, transparent); text-underline-offset: 3px; }
+.strategist-says [data-best] { color: #0c1113; background: var(--k); font-style: italic; font-weight: 950; font-size: 13px; text-transform: uppercase; text-decoration: none; animation: as-in .18s ease-out; }
+.strategist-says button:focus-visible, .strategist-more:focus-visible { outline: 2px solid #fff5de; outline-offset: -2px; }
+@media (hover: hover) { .strategist-says button:hover { filter: brightness(1.12); } }
+@keyframes as-in { from { opacity: .3; translate: 0 5px; } }
+.strategist-odds { display: flex; flex: none; gap: 12px; font-size: 11.5px; color: #fff5deb3; white-space: nowrap; }
+.strategist-odds b { color: #ffd97a; font: 800 12.5px/1 var(--font-geist-mono), monospace; }
+.strategist-more { display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: #ffd97a; background: none; border: 0; cursor: pointer; }
+.strategist-more svg { width: 18px; height: 18px; stroke-width: 3; }
+.strategist-ribbon { position: absolute; left: 36px; right: 0; bottom: 0; display: flex; height: 3px; pointer-events: none; }
+.strategist-ribbon i { flex: 0 1 0; background: var(--k); transition: flex-grow .3s; }
+
+/* ---------- The reasoning: in the side panel, or a sheet over the table ---------- */
+.reasoning { font: 600 12px/1.35 var(--font-geist-sans), sans-serif; color: var(--as-paper); }
+.reasoning[data-past] > :not(h3, .reasoning-small) { opacity: .55; transition: opacity .3s; }
+.game-client .room-sidebar .reasoning h3, .reasoning h3 { display: flex; align-items: center; gap: 6px; }
+.reasoning h3 svg { flex: none; width: 15px; height: 15px; }
+.reasoning h4 { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0 5px; font: 800 11px/1.2 var(--font-geist-sans), sans-serif; color: #ffd97a; overflow-wrap: anywhere; }
+.reasoning h4 span { flex: none; color: #fff5de99; font-weight: 600; }
+.reasoning-best { display: inline-block; margin-top: 2px; padding: 5px 10px 4px; color: #0c1113; background: var(--k); font: italic 950 17px/1.05 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
+.reasoning-why { margin-top: 6px; font-size: 12.5px; }
+.reasoning-moves { display: grid; gap: 5px; }
+.reasoning-moves li { display: grid; grid-template-columns: minmax(0, 1fr) 34px 46px; align-items: baseline; column-gap: 6px; }
+.reasoning-moves b { color: var(--k); font-weight: 800; overflow-wrap: anywhere; }
+.reasoning-moves em { font: 700 11.5px/1 var(--font-geist-mono), monospace; text-align: right; }
+.reasoning-moves small { font: 600 11px/1 var(--font-geist-mono), monospace; text-align: right; color: #fff5deb3; }
+.reasoning-bar { grid-row: 2; grid-column: 1 / -1; height: 4px; margin-top: 3px; background: #fff5de17; }
+.reasoning-bar i { display: block; height: 100%; min-width: 1px; background: var(--k); transition: width .3s; }
+.reasoning-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 12px; background: #f0b32a33; border: 1px solid #f0b32a33; }
+.reasoning-odds div { padding: 6px 8px; background: #0f1312; }
+.reasoning-odds dt { font-size: 10.5px; color: #fff5de99; }
+.reasoning-odds dd { font: 800 14px/1.2 var(--font-geist-mono), monospace; color: #ffd97a; }
+.reasoning-place { margin-top: 5px; font-size: 11.5px; color: #fff5deb3; }
+.reasoning-who { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.reasoning-who button { display: grid; place-items: center; width: 34px; height: 34px; padding: 2px; background: #1a2124; border: 2px solid #fff5de22; color: #fff5de; cursor: pointer; opacity: .65; }
+.reasoning-who button[aria-pressed="true"] { border-color: #f0b32a; opacity: 1; }
+.reasoning-who img { width: 100%; height: 100%; object-fit: contain; }
+.range-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; padding: 1px; background: #000; border: 1px solid #f0b32a55; touch-action: manipulation; }
+.range-grid i { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; font: 800 7.5px/1 var(--font-geist-mono), monospace; color: color-mix(in srgb, #0c1113 calc(var(--w) * 160%), #fff5de99); background: color-mix(in srgb, #ffcf4a calc(var(--w) * 100%), #1a2022); }
+.range-grid i[data-at] { outline: 2px solid #fff5de; z-index: 1; }
+.range-read { min-height: 17px; margin-top: 5px; font-size: 11.5px; color: #fff5decc; }
+.range-read b { color: #ffd97a; font-family: var(--font-geist-mono), monospace; }
+.reasoning-habits { display: grid; gap: 5px; margin-top: 5px; font-size: 11.5px; color: #fff5decc; }
+.reasoning-habits [data-tip] { padding: 5px 8px; color: #fff5de; background: #f0b32a1f; border-left: 3px solid #f0b32a; }
+.reasoning-sure { margin-top: 12px; font-size: 11.5px; color: #fff5decc; }
+.reasoning-sure b { display: inline-block; margin-right: 3px; padding: 2px 6px 1px; color: #0c1113; background: #fff5de; font: 900 10px/1.2 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
+.reasoning-sure[data-sure="checked"] b { background: #c4f450; }
+.reasoning-sure[data-sure="good"] b { background: #ffd97a; }
+.reasoning-sure[data-sure="rough"] b { background: #ffa07a; }
+.reasoning-small { margin-top: 6px; font-size: 11px; color: #fff5de8c; }
+
+/* On a phone it stops short of your own cards; anywhere wider it keeps to one
+   side, off the board. */
+.strategist-sheet {
+  position: absolute; z-index: 44; top: 50px; left: 8px; right: 8px; max-height: calc(100% - 180px); max-width: 420px; margin-inline: auto; padding: 12px 14px 14px; overflow-y: auto; overscroll-behavior: contain;
+  background: #0c1113; border: 2px solid #f0b32a; box-shadow: -5px 5px 0 #000; animation: as-sheet .2s cubic-bezier(.2, 1.1, .4, 1);
+}
+.strategist-sheet .reasoning h3 { margin-bottom: 8px; font: italic 900 14px/1.15 var(--font-geist-sans), sans-serif; text-transform: uppercase; color: #ffd97a; }
+.strategist-sheet .range-grid { max-width: 260px; }
+@media (min-width: 521px) { .strategist-sheet { right: auto; width: 300px; max-height: calc(100% - 58px); margin: 0; } }
+.strategist-close { position: sticky; top: 0; float: right; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; margin: -6px -8px 0 0; background: #0c1113; color: #fff5de; border: 0; cursor: pointer; }
+.strategist-close svg { width: 18px; height: 18px; stroke-width: 3; }
+@keyframes as-sheet { from { opacity: 0; translate: 0 14px; } }
+
+/* The side panel's there: no sheet needed. */
+@media (min-width: 1051px) and (min-height: 521px) {
+  .strategist-more, .strategist-sheet { display: none; }
+  .strategist { padding-right: 12px; }
+}
+@media (max-width: 767px) {
+  .strategist { gap: 6px; margin-bottom: 8px; }
+  .strategist-odds { display: none; }
+  .strategist-says { gap: 2px; }
+  .strategist-says :is(span, button) { padding-inline: 6px; }
+}
+/* A phone on its side: the dock is a narrow column, so two lines. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .strategist { flex: none; height: 58px; margin-bottom: 8px; }
+  .strategist-mark { width: 26px; }
+  .strategist-says { flex-wrap: wrap; align-content: center; gap: 1px 2px; }
+  .strategist-says [data-best] { flex-basis: auto; }
+  .strategist-says :is(span, button):not([data-best]) { min-height: 0; padding: 2px 5px; font-size: 11px; }
+  .strategist-odds { display: none; }
+  .strategist-more { width: 28px; }
+  .strategist-ribbon { left: 26px; }
+}
+
+/* Your stack is on your plate too; the keys need the room. */
+@media (orientation: landscape) and (max-height: 520px) { .game-client .room-main .strategist + .action-dock:has(.poker-action) > .dock-stack { display: none; } }
+
+/* ---------- The header button, and everyone else's side of it ---------- */
+.game-client .room-header .strategist-button {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: #f0b32a; background: #171006; border: 1.5px solid #f0b32a88; cursor: pointer; transition: background .15s, color .15s;
+}
+.game-client .room-header .strategist-button svg { width: 19px; height: 19px; }
+.game-client .room-header .strategist-button[aria-pressed="true"] { color: #1a1204; background: linear-gradient(160deg, #ffe28a, #f0b32a 55%, #b97a10); border-color: #ffe28a; }
+.strategist-button[data-locked] { filter: grayscale(1); opacity: .55; }
+.strategist-button:focus-visible { outline: 2px solid #fff5de; outline-offset: 2px; }
+.practice-tag {
+  position: absolute; z-index: 24; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px 4px 7px; color: #1a1204; background: linear-gradient(160deg, #ffe28a, #f0b32a); border: 2px solid #0c1113; box-shadow: -3px 3px 0 #000; cursor: pointer;
+  font: italic 900 12px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase;
+}
+.practice-tag svg { width: 16px; height: 16px; }
+.practice-tag:focus-visible { outline: 2px solid #fff5de; outline-offset: 2px; }
+.seat-ask .practice-foot { margin-top: 6px; font-size: 12px; color: #fff5deb3; }
+/* Beside the panel buttons, where there are some. */
+@media (max-width: 1050px), (orientation: landscape) and (max-height: 520px) { .practice-tag { top: 9px; left: 48px; } }
+@media (prefers-reduced-motion: reduce) { .strategist *, .strategist-sheet, .reasoning * { animation: none !important; transition: none !important; } }

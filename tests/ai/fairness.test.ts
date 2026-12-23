@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ActionRequest, ClientRoomView, RoomState } from "@/lib/types";
 import { REGULAR_IDS, type CharacterId } from "@/lib/characters";
@@ -32,7 +32,9 @@ describe("AI players know what a person in their seat would", () => {
   it("the code that thinks for them can't reach the table's secrets", () => {
     // It works from the view it's handed. The room, its deck and the store
     // that holds them stay out of reach.
-    for (const file of ["decide", "observer", "simulate", "preflop", "personalities", "fastEval"]) {
+    const solver = readdirSync("src/server/ai/solver").filter((f) => f.endsWith(".ts")).map((f) => `solver/${f.slice(0, -3)}`);
+    expect(solver.length).toBeGreaterThan(8);
+    for (const file of ["decide", "observer", "simulate", "preflop", "personalities", "fastEval", "tycoon", ...solver]) {
       const source = readFileSync(`src/server/ai/${file}.ts`, "utf8");
       expect(source, file).not.toMatch(/roomStore|engine\/deck|handEngine|\bRoomState\b|\bDeck\b/);
     }
@@ -44,11 +46,13 @@ describe("AI players know what a person in their seat would", () => {
     let looked = 0;
     for (let h = 0; h < 12; h++) {
       playHand(room, random, undefined, (botId, view) => {
-        const text = JSON.stringify(view);
+        // (Their own past hands aside: the same two cards can come up again
+        // in a deck that's been shuffled since.)
+        const text = JSON.stringify({ ...view, you: { ...view.you, handHistory: [] } });
         for (const p of room.players) {
           if (p.id === botId || p.holeCardsRevealed || !p.holeCards.length) continue;
           expect(view.players.find((x) => x.id === p.id)!.holeCards).toEqual([]);
-          // Not tucked away somewhere else in it either (chat, results, history):
+          // Not tucked away somewhere else in it either (chat, results):
           // two particular cards side by side.
           expect(text.includes(JSON.stringify(p.holeCards))).toBe(false);
           looked++;

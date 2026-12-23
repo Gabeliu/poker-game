@@ -36,6 +36,10 @@ const ZH_EXACT: Record<string, string> = {
   "You're already in that seat.": "你已经坐在这个位子上了。",
   "You can change seats once this hand is over.": "这手牌打完就能换座位。",
   "That seat is already taken.": "这个座位已经有人了。",
+  "That seat is being kept for someone else.": "这个座位留给别人了。",
+  "They're already in that seat.": "对方已经坐在那儿了。",
+  "They're leaving after this hand.": "对方打完这手就走了。",
+  "The host isn't asking any more.": "房主已经不打算换了。",
   "You're already at this table.": "你已经在这张牌桌上了。",
   "That character isn't available.": "这个角色暂时不能选。",
   "Only the room host can do that.": "只有房主能这么做。",
@@ -46,6 +50,16 @@ const ZH_EXACT: Record<string, string> = {
   "Minimum buy-in can't be more than the maximum buy-in.": "最低买入不能高于最高买入。",
   "The host removed you from this table.": "你被房主请出了牌桌。",
   "Your seat was moved to another browser or device, with the host's approval.": "经房主同意，你的座位已转到另一个浏览器或设备上。",
+
+  // G-Money's strategist
+  "The strategist is for G-Money only.": "军师只听 G总 的。",
+  "Someone just said no to that. Give it a couple of minutes.": "刚有人说了不，过两分钟再问吧。",
+  "Someone else has the strategist at this table.": "这桌的军师已经跟了别人。",
+  "The strategist isn't on.": "军师还没出山。",
+  "Not everyone at the table has agreed to the strategist.": "桌上还有人没同意请军师。",
+  "The strategist joins in from the next hand.": "军师从下一手牌开始出主意。",
+  "The strategist lost the thread. It'll be back next turn.": "军师一时没想明白，下一轮再说。",
+  "That turn is over.": "这一轮已经过去了。",
 
   // AI players
   "Pick Easy, Medium or Hard.": "请选择难度：简单、普通或困难。",
@@ -133,6 +147,7 @@ const ZH_EXACT: Record<string, string> = {
   "Not at yourself.": "别扔自己呀。",
 
   // G-Money and Cindy
+  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon and the assistant stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon和军师都还锁着。",
   "That name is reserved. Pick another one.": "这个名字已被保留，换一个吧。",
   "That's not the G-Money passcode.": "口令不对。G总的位子，可不是谁都能坐的。",
   "That name is G-Money's. Enter the passcode, or pick another name.": "这个名字是G总专属。输入口令，或者换个名字。",
@@ -159,7 +174,16 @@ const ZH_RULES: Rule[] = [
   // Before "left the table", which would otherwise take this one.
   [/^(.+) is out of chips and left the table$/, (m) => `${m[1]} 输光了筹码，离开了牌桌`],
   [/^(.+) sat down as an AI player$/, (m) => `${m[1]} 作为 AI 玩家入座了`],
+  [/^(.+) opens the second case: ([\d,]+) more$/, (m) => `${m[1]} 打开了第二箱：又是 ${m[2]} 筹码`],
   [/^(.+) is out of chips and bought back in for ([\d,]+) chips$/, (m) => `${m[1]} 输光了筹码，重新买入了 ${m[2]} 筹码`],
+  [/^The host removed (.+)$/, (m) => `房主请走了 ${m[1]}`],
+  [/^(.+) will change seats after this hand$/, (m) => `${m[1]} 打完这手就换座位`],
+  [/^(.+) asked to practise with the strategist$/, (m) => `${m[1]} 想请军师一起练习`],
+  [/^(.+) put the strategist away$/, (m) => `${m[1]} 请军师退下了`],
+  [/^(.+) would rather play without the strategist$/, (m) => `${m[1]} 不想和军师同桌`],
+  [/^Practice table: (.+) has the strategist, and everyone's agreed$/, (m) => `练习局：${m[1]} 有军师相助，大家都同意了`],
+  [/^(.+) would rather stay put\.$/, (m) => `${m[1]} 不想换座位。`],
+  [/^(.+) is staying$/, (m) => `${m[1]} 不走了`],
   [/^(.+) will leave after this hand$/, (m) => `${m[1]} 打完这手就走`],
   [/^(.+) will change Regulars after this hand, so (.+) can be (.+)$/, (m) => `${m[1]} 打完这手就换个常客，把 ${m[3]} 让给 ${m[2]}`],
   [new RegExp(`^(.+) is now (${REGULAR_NAME}), so (.+) can be (.+)$`), (m) => `${m[1]} 换成了 ${m[2]}，把 ${m[4]} 让给了 ${m[3]}`],

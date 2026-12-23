@@ -98,7 +98,9 @@
 /* The third way in is slimmer: a side door. */
 .opening-menu .opening-back-room { --depth: #a8241c; margin-inline: 2% 6%; background: var(--punch); color: var(--ink); font-size: clamp(15px, min(1.62cqw, 2.55cqh), 26px); min-height: 2.05em; white-space: nowrap; }
 .opening-back-room svg { flex: none; }
+.opening-back-room .opening-seal { flex: none; width: auto; height: 1.5em; margin: -.3em 0 -.3em auto; rotate: -7deg; }
 .opening-back-room small { margin-left: auto; padding: .34em .62em; background: var(--ink); color: var(--paper); font: 800 .62em/1 var(--font-geist-mono), monospace; letter-spacing: .02em; text-transform: none; white-space: nowrap; }
+.opening-back-room .opening-seal + small { margin-left: .1em; }
 .opening-menu em { position: relative; font-style: normal; }
 .opening-menu em::after {
   content: "";
