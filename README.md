@@ -1,6 +1,6 @@
 # Noirante — multiplayer Texas Hold'em
 
-### 🃏 [**Play now → felt-poker-qxjk.onrender.com**](https://felt-poker-qxjk.onrender.com)
+### 🃏 [**Play now → noirante.onrender.com**](https://noirante.onrender.com)
 
 Just open the link, create a table, and share it with friends. No install, no account, no setup —
 everything below is only for people who want to run or deploy their own copy.
@@ -152,6 +152,10 @@ hours it stops and the service is allowed to sleep. (On another host that sleeps
 the hours run out and every free service in the workspace stops until the next month.
 
 ### Moving to a new address
+
+Done on 2026-12-24: from `felt-poker-qxjk.onrender.com` to `noirante.onrender.com`. The old service
+only sends people on (`MOVED` in [`server.ts`](./server.ts)), and can be deleted once nobody uses
+the old links. How it's done, for another time:
 
 A Render service keeps the address it was made with, so a new name needs a new service:
 

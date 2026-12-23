@@ -1,3 +1,5 @@
+# The first address (felt-poker-qxjk.onrender.com), which now only sends people
+# on to noirante.onrender.com: that one is noirante.yaml.
 services:
   - type: web
     name: felt-poker

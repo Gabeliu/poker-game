@@ -27,9 +27,12 @@ const REAP_INTERVAL_MS = 10 * 60 * 1000;
 const KEEP_AWAKE_URL = (process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
 const KEEP_AWAKE_ALWAYS = process.env.KEEP_AWAKE === "always";
 const KEEP_AWAKE_INTERVAL_MS = 5 * 60 * 1000;
-/** Set where the game used to be, to send everyone on to where it is now:
- * the same page, so old invite links still work. Nothing else runs there. */
-const MOVED_TO = (process.env.MOVED_TO || "").replace(/\/+$/, "");
+/** The address from before the game had its name, and where it is now. */
+const MOVED: Record<string, string> = { "https://felt-poker-qxjk.onrender.com": "https://noirante.onrender.com" };
+/** Where the game used to be (or with MOVED_TO set), everyone's sent on to
+ * where it is now: the same page, so old invite links still work. Nothing
+ * else runs there. */
+const MOVED_TO = (process.env.MOVED_TO || MOVED[process.env.RENDER_EXTERNAL_URL ?? ""] || "").replace(/\/+$/, "");
 /** Answered directly, without waking Next.js: for the keep-awake request
  * above and for a host's health checks. */
 const HEALTH_PATH = "/healthz";
