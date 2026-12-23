@@ -30,7 +30,7 @@ import { broadcastRoomState, broadcastThrow, scheduleHandFlowTimer, scheduleTurn
 import { announceRemoval, evictPlayerSockets } from "./removal";
 import { answerSeatAsk, cancelMove, keepPlayer, moveSeat, seeOff } from "@/server/services/seatService";
 import { makeCall, rabbitHunt, showCards, throwAt } from "@/server/services/clubService";
-import { advise, answerAssist, startAssist, stopAssist } from "@/server/services/assistant";
+import { advise, startAssist, stopAssist } from "@/server/services/assistant";
 import { onThrown } from "./regularsTalk";
 import { assertOpenTable, assertRegularFree, createBackRoom } from "@/server/services/backRoom";
 import type { TicketError } from "@/lib/backRoomTicket";
@@ -647,20 +647,9 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     try {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
-      if (payload.on === true) ack({ ok: true, how: startAssist(room, playerId) });
-      else {
-        stopAssist(room, playerId);
-        ack({ ok: true, how: "off" });
-      }
-      void broadcastRoomState(io, room.id);
-    } catch (err) {
-      ack({ ok: false, error: errorMessage(err) });
-    }
-  });
-  socket.on("assist:answer", (payload, ack) => {
-    try {
-      const room = getRoomOrThrow(payload.roomId);
-      ack({ ok: true, how: answerAssist(room, requirePlayerId(socket), payload.agree === true) });
+      if (payload.on === true) startAssist(room, playerId, payload.open === true);
+      else stopAssist(room, playerId);
+      ack({ ok: true });
       void broadcastRoomState(io, room.id);
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });

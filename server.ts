@@ -20,8 +20,15 @@ const REAP_INTERVAL_MS = 10 * 60 * 1000;
 // public URL often enough to count as traffic. With no tables left it stops,
 // and the host is free to sleep it. Render provides RENDER_EXTERNAL_URL by
 // itself; anywhere else that sleeps, set KEEP_AWAKE_URL to the site's address.
+// KEEP_AWAKE=always does it with no tables open too, so nobody ever waits for
+// it to wake up. Only for the one service: Render's free hours (750 a month
+// for a whole workspace) last just one of them all month.
 const KEEP_AWAKE_URL = (process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
+const KEEP_AWAKE_ALWAYS = process.env.KEEP_AWAKE === "always";
 const KEEP_AWAKE_INTERVAL_MS = 5 * 60 * 1000;
+/** Set where the game used to be, to send everyone on to where it is now:
+ * the same page, so old invite links still work. */
+const MOVED_TO = (process.env.MOVED_TO || "").replace(/\/+$/, "");
 /** Answered directly, without waking Next.js: for the keep-awake request
  * above and for a host's health checks. */
 const HEALTH_PATH = "/healthz";
@@ -48,6 +55,12 @@ app.prepare().then(() => {
       res.end("ok");
       return;
     }
+    if (MOVED_TO) {
+      // Not "forever" (308), which browsers would remember after a move back.
+      res.writeHead(307, { location: `${MOVED_TO}${req.url?.startsWith("/") ? req.url : "/"}`, "cache-control": "no-store" });
+      res.end();
+      return;
+    }
     if (req.url?.split("?")[0] === OWNER_API_PATH) {
       void handleOwnerApi(req, res);
       return;
@@ -71,7 +84,7 @@ app.prepare().then(() => {
 
   if (KEEP_AWAKE_URL) {
     setInterval(() => {
-      if (roomStore.size() === 0) return;
+      if (roomStore.size() === 0 && !KEEP_AWAKE_ALWAYS) return;
       fetch(`${KEEP_AWAKE_URL}${HEALTH_PATH}`).catch(() => {
         // A failed ping just means this round didn't count; the next one will.
       });

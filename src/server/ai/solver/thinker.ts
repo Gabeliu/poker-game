@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { Worker } from "node:worker_threads";
+import { Worker } from "node:worker_threads";
 import { Brain, type Advice, type Limits } from "./brain";
 import type { Spot } from "./spot";
 import { tsWorker } from "./tsWorker";
@@ -12,6 +12,8 @@ import type { Ask, Told } from "./worker";
  */
 
 const FILE = path.join(process.cwd(), "src/server/ai/solver/worker.ts");
+/** Already packed, when the server itself is (scripts/build-server.mjs). */
+const PACKED = process.env.SOLVER_FILE;
 const IDLE_MS = 3 * 60_000;
 /** How long past its own limit an answer may still come: the first one has
  * the thread to start and the blueprint to read. */
@@ -42,7 +44,7 @@ function stop(why?: Error): void {
 }
 
 function start(): Worker {
-  const w = tsWorker(FILE);
+  const w = PACKED ? new Worker(PACKED, { execArgv: [] }) : tsWorker(FILE);
   // Never what keeps the server from stopping.
   w.unref();
   w.on("message", (told: Told) => {

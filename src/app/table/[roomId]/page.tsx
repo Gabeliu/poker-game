@@ -47,7 +47,7 @@ const BackRoomLayer = dynamic(() => import("@/components/poker/backroom/BackRoom
 // G-Money's strategist, and what everyone else is asked about it: only where it's out.
 const Strategist = dynamic(() => import("@/components/poker/assist/Strategist"), { ssr: false });
 const Reasoning = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.Reasoning), { ssr: false });
-const PracticeNotice = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.PracticeNotice), { ssr: false });
+const PracticeTag = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.PracticeTag), { ssr: false });
 const TellNotes = dynamic(() => import("@/components/poker/backroom/TellNotes").then((m) => m.TellNotes), { ssr: false });
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -398,7 +398,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             </div>
             <HostDisconnectedBanner room={room} />
             <DareTicket room={room} />
-            {room.assist && <PracticeNotice room={room} />}
+            {room.assist?.open && <PracticeTag room={room} />}
             <PokerTable room={room} isHost={isHost} onSit={handleSit} onStartHand={startHand} />
           </div>
 

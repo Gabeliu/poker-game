@@ -72,7 +72,8 @@ test("the owner's page fits a phone in both languages", async ({ browser }) => {
     await page.goto("/owner");
     await expect(page.locator(".owner-table tbody tr").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-    expect(await page.locator(".owner-scroll").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    // (Two of them once anyone's played against AI players.)
+    for (const over of await page.locator(".owner-scroll").evaluateAll((all) => all.map((el) => el.scrollWidth - el.clientWidth))) expect(over).toBeLessThanOrEqual(0);
     await context.close();
   }
 });

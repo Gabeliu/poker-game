@@ -3,16 +3,16 @@ import type { HandState } from "./types";
 /**
  * The strategist: G-Money's assistant (src/server/services/assistant.ts).
  * It says what it would do and why, from what G-Money can see, and nothing
- * more. On its own with AI players it's simply on or off. With anyone else
- * at the table it's a practice table: they're all asked, it starts when the
- * last of them says yes, everyone can see it's on, and any of them can stop
- * it at any time.
+ * more. It's a tool for trying the game out, so with only AI players at the
+ * table it's nobody else's business. It never plays against a person behind
+ * their back, though: someone sitting down sends it away, and bringing it
+ * back with them there puts a tag on the table that everyone can see.
  */
 export interface AssistState {
   /** Whose it is. */
   by: string;
-  /** The other people at the table who've said yes. */
-  agreed: string[];
+  /** Brought in with other people at the table, who can all see it's on. */
+  open?: true;
 }
 
 type Who = { id: string; bot?: unknown };
@@ -20,12 +20,8 @@ type Who = { id: string; bot?: unknown };
 /** Everyone else at the table who's a person. */
 export const othersHere = <P extends Who>(players: readonly P[], id: string): P[] => players.filter((p) => !p.bot && p.id !== id);
 
-/** The people who still have to say yes. */
-export const waitingOn = <P extends Who>(players: readonly P[], assist: AssistState): P[] =>
-  othersHere(players, assist.by).filter((p) => !assist.agreed.includes(p.id));
-
 export const assistOn = (players: readonly Who[], assist: AssistState | undefined): boolean =>
-  assist !== undefined && waitingOn(players, assist).length === 0;
+  assist !== undefined && (assist.open === true || othersHere(players, assist.by).length === 0);
 
 /** One turn at the table, so an answer that comes late can be told from the
  * one being waited for. */

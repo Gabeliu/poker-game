@@ -2,9 +2,9 @@ import { test, expect, type Browser, type Page } from "./fixtures";
 import { approveLatestRequest, confirmRegularIfAsked, createRoom, joinRoom, requestBuyIn } from "./helpers";
 
 /**
- * G-Money's strategist (src/lib/assist.ts): nobody else's, on at once with
- * AI players, and with people only once they've all said yes. What the
- * server refuses is in tests/server/assistant.test.ts.
+ * G-Money's strategist (src/lib/assist.ts): nobody else's, private with AI
+ * players, and with people only under a tag they can see. What the server
+ * refuses is in tests/server/assistant.test.ts.
  */
 
 const { CINDY_KEY = "", OWNER_KEY = "" } = process.env;
@@ -58,7 +58,7 @@ test.describe("The strategist, for G-Money", () => {
       await expect(button).toHaveAttribute("aria-pressed", "false");
       await expect(line).toHaveCount(0);
       await button.click();
-      // Nobody to ask: it's simply on.
+      // Nobody to show it to: it's simply on.
       await expect(line).toHaveAttribute("data-stage", "watching");
       await expect(button).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByTestId("practice-tag")).toHaveCount(0);
@@ -109,51 +109,46 @@ test.describe("The strategist, for G-Money", () => {
     });
   }
 
-  test("with people, says nothing until they've all agreed, and stops when one of them says so", async ({ browser }) => {
+  test("steps out when someone sits down, and only comes back under a tag they can see", async ({ browser }) => {
     test.setTimeout(120_000);
     const { page, room } = await gMoney(browser, LAPTOP);
+    const button = page.getByTestId("strategist-button"), line = page.getByTestId("strategist"), ask = page.getByTestId("strategist-ask");
+    await page.getByTestId("lobby-add-bot").click();
+    await page.getByTestId("bot-level-hard").click();
+    await page.getByTestId("bot-pick-any").click();
+    await button.click();
+    await expect(line).toHaveAttribute("data-stage", "watching");
+
     const guest = await (await browser.newContext(PHONE)).newPage();
     await joinRoom(guest, room, "Ben");
-    await requestBuyIn(guest, 2000);
-    await approveLatestRequest(page, "Ben");
+    await expect(line).toHaveCount(0);
+    await expect(page.getByText("so the strategist stepped out")).toBeVisible();
+    // Ben never hears of it.
     await expect(guest.getByTestId("strategist-button")).toHaveCount(0);
+    await expect(guest.getByTestId("practice-tag")).toHaveCount(0);
+    await expect(guest.getByText(/strategist/i)).toHaveCount(0);
 
-    await page.getByTestId("strategist-button").click();
-    const line = page.getByTestId("strategist"), ask = guest.getByTestId("practice-ask");
-    await expect(line).toHaveAttribute("data-stage", "waiting");
-    await expect(line).toContainText("Waiting for Ben");
-    await expect(ask).toContainText("never from anyone’s hidden cards");
-    await page.getByTestId("start-hand-button").click();
-    // Whoever's turn it is, it only waits.
-    await expect(async () => {
-      if (await visible(guest, "action-call")) await act(guest);
-      expect(await visible(page, "action-fold")).toBe(true);
-    }).toPass({ timeout: 20_000 });
-    await expect(line).toHaveAttribute("data-stage", "waiting");
-    await expect(page.getByTestId("strategist-move-0")).toHaveCount(0);
-
-    // Yes: on, and everyone can see it is.
-    await guest.getByTestId("practice-yes").click();
+    await button.click();
+    await expect(ask).toContainText("everyone here sees");
+    await expect(line).toHaveCount(0);
+    await ask.getByRole("button", { name: "Not now" }).click();
     await expect(ask).toHaveCount(0);
+    await button.click();
+    await page.getByTestId("strategist-ask-yes").click();
+    // No vote: on at once, and so is the tag, for both of them.
+    await expect(line).toHaveAttribute("data-stage", "watching");
     for (const p of [page, guest]) await expect(p.getByTestId("practice-tag")).toBeVisible();
-    await expect(line).not.toHaveAttribute("data-stage", "waiting");
-    // From the next hand: it hasn't followed this one.
-    await expect(async () => {
-      for (const p of [page, guest]) if (await visible(p, "action-fold")) await act(p);
-      if (await visible(page, "start-hand-button")) await page.getByTestId("start-hand-button").click({ timeout: 1_000 });
-      await expect(line).toHaveAttribute("data-stage", "told", { timeout: 1_500 });
-    }).toPass({ timeout: 60_000 });
-
-    // Any time, from the tag.
     await guest.getByTestId("practice-tag").click();
-    await expect(guest.getByTestId("practice-about")).toContainText("everyone here agreed");
-    await guest.getByTestId("practice-stop").click();
+    await expect(guest.getByTestId("practice-about")).toContainText("never sees hidden cards");
+    await expect(guest.getByTestId("practice-stop")).toHaveCount(0);
+
+    await page.getByTestId("practice-tag").click();
+    await page.getByTestId("practice-stop").click();
     await expect(line).toHaveCount(0);
     for (const p of [page, guest]) await expect(p.getByTestId("practice-tag")).toHaveCount(0);
-    // And they're left alone for a while.
-    await page.getByTestId("strategist-button").click();
-    await expect(page.getByText("Someone just said no to that")).toBeVisible();
-    await expect(guest.getByTestId("practice-ask")).toHaveCount(0);
+    // Put away on purpose: no second word about stepping out.
+    await page.waitForTimeout(500);
+    expect(await page.getByText("so the strategist stepped out").count()).toBeLessThanOrEqual(1);
   });
 
   test("against the owner, says first what it costs", async ({ browser }) => {
@@ -172,10 +167,10 @@ test.describe("The strategist, for G-Money", () => {
     await page.getByTestId("versus-deal").click({ timeout: 30_000 });
     await expect(page.getByTestId("versus")).toHaveCount(0);
     await page.getByTestId("strategist-button").click();
-    const warning = page.getByTestId("seal-warning");
+    const warning = page.getByTestId("strategist-ask");
     await expect(warning).toContainText("won’t earn the gold seal");
     await expect(page.getByTestId("strategist")).toHaveCount(0);
-    await page.getByTestId("seal-warning-use").click();
+    await page.getByTestId("strategist-ask-yes").click();
     await expect(warning).toHaveCount(0);
     await expect(page.getByTestId("strategist")).toBeVisible();
   });

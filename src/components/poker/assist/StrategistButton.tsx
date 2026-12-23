@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
+import { othersHere } from "@/lib/assist";
 import { STAGES, BOSS } from "@/lib/backRoom";
 import { hasFeature } from "@/lib/entitlements";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -11,7 +12,7 @@ import type { ClientRoomView } from "@/lib/types";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import "./strategist.css";
 
-const SealWarning = dynamic(() => import("./Strategist").then((m) => m.SealWarning), { ssr: false });
+const StrategistAsk = dynamic(() => import("./Strategist").then((m) => m.StrategistAsk), { ssr: false });
 
 /** The feather fan every strategist in every old story carries. */
 export function Fan() {
@@ -29,33 +30,52 @@ export function StrategistButton({ room }: { room: ClientRoomView }) {
   const t = useT();
   const setAssist = useRoomStore((s) => s.setAssist);
   const [busy, setBusy] = useState(false);
-  const [warn, setWarn] = useState(false);
+  /** What to say first: that people will see it, or that the seal's lost. */
+  const [ask, setAsk] = useState<"people" | "seal" | null>(null);
   const me = room.players.find((p) => p.id === room.you.playerId);
   const has = hasFeature("assistant", room.you.unlocks);
+  const on = me !== undefined && room.assist?.by === me.id;
+  const others = me !== undefined && othersHere(room.players, me.id).length > 0;
+
+  // On its own business, and gone with someone else here: they sat down.
+  const alone = on && !room.assist?.open;
+  const wasAlone = useRef(alone);
+  const { steppedOut } = t.assist;
+  useEffect(() => {
+    if (wasAlone.current && !on && others) toast(steppedOut);
+    wasAlone.current = alone;
+  }, [on, alone, others, steppedOut]);
+
   if (!me || (!has && me.vip !== "gmoney")) return null;
-  const on = room.assist?.by === me.id;
   const label = on ? t.assist.close : t.assist.open;
   const set = async (to: boolean) => {
-    setWarn(false);
+    setAsk(null);
     setBusy(true);
-    const res = await setAssist(to);
+    const res = await setAssist(to, to && others);
     setBusy(false);
     if (!res.ok) toast.error(res.error);
-    else if (res.how === "asked") toast(t.assist.asked(room.players.filter((p) => !p.bot && p.id !== me.id).map((p) => p.displayName).join(t.assist.and)));
   };
   const press = () => {
     if (!has) return void toast.error(t.assist.needsPasscode);
     const { run } = room;
-    if (!on && run && STAGES[run.stage] === BOSS && !run.helped) return setWarn((v) => !v);
+    const first = on ? null : others ? "people" : run && STAGES[run.stage] === BOSS && !run.helped ? "seal" : null;
+    if (first) return setAsk((v) => (v ? null : first));
     void set(!on);
   };
-  const stage = warn ? document.querySelector(".table-stage") : null;
+  const stage = ask ? document.querySelector(".table-stage") : null;
   return (
     <>
       <button type="button" className="strategist-button" data-testid="strategist-button" aria-pressed={on} data-locked={!has || undefined} disabled={busy} aria-label={label} title={label} onClick={press}>
         <Fan />
       </button>
-      {stage && createPortal(<SealWarning onUse={() => void set(true)} onClose={() => setWarn(false)} />, stage)}
+      {stage && createPortal(
+        <StrategistAsk
+          {...(ask === "seal" ? { line: t.assist.noSeal, no: t.assist.alone, yes: t.assist.useAnyway } : { line: t.assist.peopleHere, no: t.assist.notNow, yes: t.assist.bringIn })}
+          onYes={() => void set(true)}
+          onClose={() => setAsk(null)}
+        />,
+        stage
+      )}
     </>
   );
 }

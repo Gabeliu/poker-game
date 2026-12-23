@@ -168,14 +168,25 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+    /* Scrollbars: slim and dark. (Windows' own are white and 15px wide.) The
+       colour's inherited: set on everything, it would be a transition on
+       everything too. */
+    scrollbar-color: #fff5de4d transparent;
   }
 }
+
+/* Geist Mono has no Chinese in it, and what Windows puts in for "monospace"
+   is a thin old bitmap face. The same sans the rest of the page falls back to
+   instead. (Two steps: a variable can't be made out of itself.) */
+html:lang(zh) { --mono-latin: var(--font-geist-mono); }
+html:lang(zh) body { --font-geist-mono: var(--mono-latin), "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC"; }
 
 @layer utilities {
   .ambient-page-bg {

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { toast } from "sonner";
-import { bestMove, waitingOn, type AssistAnswer, type AssistMove, type AssistOpponent } from "@/lib/assist";
+import { bestMove, type AssistAnswer, type AssistMove, type AssistOpponent } from "@/lib/assist";
 import { characterById } from "@/lib/characters";
 import { shortChips, shortSignedChips } from "@/lib/format";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
@@ -59,8 +58,7 @@ export default function Strategist({ room }: { room: ClientRoomView }) {
   const best = answer && bestMove(answer.moves);
   const shown = answer ? [best!, ...answer.moves.filter((m) => m !== best && m.share >= 0.05)].slice(0, 3) : [];
   const line =
-    stage === "waiting" ? t.assist.waiting(waitingOn(room.players, room.assist!).map((p) => p.displayName).join(t.assist.and))
-    : stage === "watching" ? t.assist.watching
+    stage === "watching" ? t.assist.watching
     : stage === "thinking" ? t.assist.thinking
     : stage === "stuck" ? translateMessage(s.error!, lang)
     : null;
@@ -248,56 +246,29 @@ function Habits({ them }: { them: AssistOpponent }) {
   );
 }
 
-/** Asked before it comes out against the owner: a win with help is a win,
- * but not one for the seal. */
-export function SealWarning({ onUse, onClose }: { onUse: () => void; onClose: () => void }) {
+/** Asked before it comes out, when that costs something. */
+export function StrategistAsk({ line, no, yes, onYes, onClose }: { line: string; no: string; yes: string; onYes: () => void; onClose: () => void }) {
   const t = useT();
   return (
-    <div className="seat-ask" role="group" aria-label={t.assist.name} data-testid="seal-warning">
+    <div className="seat-ask" role="group" aria-label={t.assist.name} data-testid="strategist-ask">
       <p className="seat-ask-title"><Fan />{t.assist.name}</p>
-      <p>{t.assist.noSeal}</p>
+      <p>{line}</p>
       <div>
-        <button type="button" onClick={onClose}>{t.assist.alone}</button>
-        <button type="button" onClick={onUse} data-yes="" data-testid="seal-warning-use">{t.assist.useAnyway}</button>
+        <button type="button" onClick={onClose}>{no}</button>
+        <button type="button" onClick={onYes} data-yes="" data-testid="strategist-ask-yes">{yes}</button>
       </div>
     </div>
   );
 }
 
-/** Everyone else's side of it: the question, and once it's on, a tag that
- * says so, with the way to stop it. */
-export function PracticeNotice({ room }: { room: ClientRoomView }) {
+/** With other people at the table: a tag everyone can see while it's on. */
+export function PracticeTag({ room }: { room: ClientRoomView }) {
   const t = useT();
-  const answerAssist = useRoomStore((s) => s.answerAssist);
-  const [busy, setBusy] = useState(false);
+  const setAssist = useRoomStore((s) => s.setAssist);
   const [open, setOpen] = useState(false);
-  const { assist } = room, me = room.you.playerId;
-  const owner = assist && room.players.find((p) => p.id === assist.by);
-  const others = assist ? room.players.filter((p) => !p.bot && p.id !== assist.by) : [];
-  if (!assist || !owner || !me || !others.length) return null;
-  const answer = async (agree: boolean) => {
-    setBusy(true);
-    const res = await answerAssist(agree);
-    setBusy(false);
-    setOpen(false);
-    if (!res.ok) toast.error(res.error);
-  };
-  const mine = owner.id === me;
-  if (!mine && !assist.agreed.includes(me)) {
-    return (
-      <div className="seat-ask practice-ask" data-testid="practice-ask" role="group" aria-label={t.assist.askTitle}>
-        <p className="seat-ask-title"><Fan />{t.assist.askTitle}</p>
-        <p>{t.assist.ask(owner.displayName)}</p>
-        <p className="practice-foot">{t.assist.askFoot}</p>
-        <div>
-          <button type="button" disabled={busy} onClick={() => void answer(false)} data-testid="practice-no">{t.assist.no}</button>
-          <button type="button" disabled={busy} onClick={() => void answer(true)} data-yes="" data-testid="practice-yes">{t.assist.yes}</button>
-        </div>
-      </div>
-    );
-  }
-  // Agreed, but someone else hasn't yet: nothing's on.
-  if (waitingOn(room.players, assist).length) return null;
+  const owner = room.assist?.open && room.players.find((p) => p.id === room.assist!.by);
+  if (!owner) return null;
+  const mine = owner.id === room.you.playerId;
   return (
     <>
       <button type="button" data-keep-clear className="practice-tag" data-testid="practice-tag" aria-expanded={open} aria-label={t.assist.practiceAria(owner.displayName)} onClick={() => setOpen((v) => !v)}>
@@ -308,8 +279,8 @@ export function PracticeNotice({ room }: { room: ClientRoomView }) {
           <p className="seat-ask-title"><Fan />{t.assist.practice}</p>
           <p>{t.assist.about(owner.displayName)}</p>
           <div>
-            <button type="button" disabled={busy} data-testid="practice-stop" onClick={() => (mine ? void useRoomStore.getState().setAssist(false).then(() => setOpen(false)) : void answer(false))}>{t.assist.stop}</button>
-            <button type="button" onClick={() => setOpen(false)} data-yes="">{t.assist.keep}</button>
+            {mine && <button type="button" data-testid="practice-stop" onClick={() => void setAssist(false)}>{t.assist.close}</button>}
+            <button type="button" onClick={() => setOpen(false)} data-yes="">{t.assist.gotIt}</button>
           </div>
         </div>
       )}

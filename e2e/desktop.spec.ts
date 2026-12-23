@@ -364,3 +364,23 @@ test.describe("desktop table", () => {
     expect(later).toBeGreaterThanOrEqual(22);
   });
 });
+
+test("whatever the window's width, nothing sits on the keys", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { pages, host } = await seatPlayers(browser, [1000, 1000]);
+  await startHand(host);
+  const page = await whoseTurn(pages);
+  for (const [width, height] of [[768, 900], [900, 700], [1024, 768], [1051, 640], [1100, 640], [1200, 700], [1280, 720], [1366, 650], [1920, 950]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const stack = document.querySelector(".dock-stack")!.getBoundingClientRect();
+      return ["fold", "check", "call", "raise"].flatMap((id) => {
+        const key = document.querySelector(`[data-testid="action-${id}"]`)?.getBoundingClientRect();
+        if (!key) return [];
+        const covered = Math.min(key.right, stack.right) - Math.max(key.left, stack.left) > 1 && Math.min(key.bottom, stack.bottom) - Math.max(key.top, stack.top) > 1;
+        // On screen, uncovered, and its words on one line.
+        return covered || key.left < 0 || key.right > innerWidth || key.height > 60 ? [id] : [];
+      });
+    }), `${width}x${height}`).toEqual([]);
+  }
+});

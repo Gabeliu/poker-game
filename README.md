@@ -114,10 +114,14 @@ that process's memory, so:
 - run exactly one instance (a second one would split players at the same table across servers);
 - any restart, including a deploy, closes every open table — don't deploy during a game.
 
+`npm run build` also packs the server into one file (`scripts/build-server.mjs`), and
+`npm run start` runs that. Pictures and sounds are kept by the browser for an hour before it asks
+about them again (`next.config.mjs`), so new art can take a refresh to show up.
+
 ### Northflank (free, stays on)
 
 [Northflank](https://northflank.com)'s free Sandbox runs services continuously with no sleeping,
-which is what a live table needs. The repo's [`Dockerfile`](./Dockerfile) is everything it needs:
+which is what a live table needs. (It asks for a payment card before the first service.) The repo's [`Dockerfile`](./Dockerfile) is everything it needs:
 
 1. Sign up at northflank.com and link your GitHub account.
 2. Create a project, then **Create new → Service → Combined**.
@@ -142,6 +146,25 @@ that, while any table is open the server requests its own public URL every few m
 game survives a break where everyone's phone is locked; once the last table has been idle for six
 hours it stops and the service is allowed to sleep. (On another host that sleeps, set
 `KEEP_AWAKE_URL` to the site's address for the same behaviour.) The paid tier doesn't sleep.
+
+`KEEP_AWAKE=always` keeps a free service awake with no tables open too. Render gives a workspace
+750 free hours a month, which is one service running all the time: with a second one also awake,
+the hours run out and every free service in the workspace stops until the next month.
+
+### Moving to a new address
+
+A Render service keeps the address it was made with, so a new name needs a new service:
+
+1. **New + → Web Service**, this repository, branch `master`, named `noirante`. Build command
+   `npm install && npm run build`, start command `npm run start`, health check path `/healthz`.
+2. Give it the same environment variables as the old one: `NODE_VERSION` (22.11.0), `OWNER_KEY`,
+   `CINDY_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. An environment group linked
+   to both saves typing them twice.
+3. Once it works, set `MOVED_TO` on the old service to the new address (`https://…`). It then
+   sends every page on, old invite links included. Take `KEEP_AWAKE` off the old one.
+
+Back Room progress is kept in each player's browser per address. It doesn't follow a redirect, but
+a coat check code brings it over.
 
 ### Anywhere else
 
@@ -216,9 +239,10 @@ No solver's code is used; it was written from the published methods
 [depth-limited solving](https://arxiv.org/abs/1805.08195)).
 
 **The strategist** is the same solver advising one player, G-Money (`src/lib/assist.ts`,
-`src/server/services/assistant.ts`). The server only answers a proven G-Money, and only where
-everyone else is an AI player or has agreed to a practice table, where all of them can see it's on
-and any of them can stop it. It's given that player's own view of the table and nothing else.
+`src/server/services/assistant.ts`): a tool for trying the game out. The server only answers a
+proven G-Money. With only AI players at the table it's private to that seat. It leaves when a person
+sits down, and with people at the table it only comes back under a "Practice" tag they can all see.
+It's given that player's own view of the table and nothing else.
 
 **Back Room tickets:** progress lives on the device. The coat check keeps a copy under a short code
 ("FOX-4821") that brings it to another one, in Upstash when it's configured and otherwise in memory

@@ -1,4 +1,4 @@
-import { assistOn, othersHere, turnKey, waitingOn, type AssistAnswer, type Confidence } from "@/lib/assist";
+import { assistOn, othersHere, turnKey, type AssistAnswer, type Confidence } from "@/lib/assist";
 import { hasFeature } from "@/lib/entitlements";
 import type { Player, RoomState } from "@/lib/types";
 import { tableNotes } from "@/server/ai/observer";
@@ -12,19 +12,16 @@ import { roomStore } from "./roomStore";
 /**
  * The strategist (lib/assist.ts). Every question it's asked is checked
  * again, here: that it's G-Money asking (the entitlement on their seat, put
- * there once the passcode was checked), that everyone else at the table has
- * agreed to it, and that it's their turn. What it works from is a Spot, made
- * from the view G-Money is sent and what anyone watching has seen, so there
- * is no hidden card for it to know.
+ * there once the passcode was checked), that nobody else is at the table
+ * without being able to see it's on, and that it's their turn. What it works
+ * from is a Spot, made from the view G-Money is sent and what anyone watching
+ * has seen, so there is no hidden card for it to know.
  */
 
 /** Long enough for a good answer, short enough to still be of use. */
 const FULL: Limits = { ms: 1_500, explain: true };
 /** By heart, for something to read meanwhile. */
 const GLANCE: Limits = { ms: 0, explain: true, glance: true };
-/** After someone says no, they're left alone this long. */
-const ASK_AGAIN_MS = 2 * 60_000;
-const turnedDown = new Map<string, number>();
 
 function person(room: RoomState, playerId: string): Player {
   const player = room.players.find((p) => p.id === playerId);
@@ -36,25 +33,22 @@ function assertUnlocked(player: Player): void {
   if (player.bot || !hasFeature("assistant", player.unlocks)) throw new RoomServiceError("The strategist is for G-Money only.");
 }
 
-/** Turns it on, or asks everyone else whether it may. */
-export function startAssist(room: RoomState, playerId: string, now = Date.now()): "on" | "asked" {
+/** Turns it on. `open`: with other people at the table, who'll all see it is
+ * (buildClientView only tells anyone else about it then). */
+export function startAssist(room: RoomState, playerId: string, open = false): void {
   const player = person(room, playerId);
   assertUnlocked(player);
-  if (!room.assist) {
-    const others = othersHere(room.players, playerId);
-    if (others.length && now - (turnedDown.get(room.id) ?? -Infinity) < ASK_AGAIN_MS) {
-      throw new RoomServiceError("Someone just said no to that. Give it a couple of minutes.");
-    }
-    room.assist = { by: playerId, agreed: [] };
-    wakeSolver();
-    if (others.length) postSystemMessage(room, `${player.displayName} asked to practise with the strategist`);
-  } else if (room.assist.by !== playerId) throw new RoomServiceError("Someone else has the strategist at this table.");
-  return assistOn(room.players, room.assist) ? "on" : "asked";
+  if (room.assist && room.assist.by !== playerId) throw new RoomServiceError("Someone else has the strategist at this table.");
+  const others = othersHere(room.players, playerId).length > 0;
+  if (others && !open) throw new RoomServiceError("With other people at the table, the strategist only comes in with a tag they can all see.");
+  if (!room.assist) wakeSolver();
+  if (others && !room.assist?.open) postSystemMessage(room, `Practice table: ${player.displayName} is playing with the strategist`);
+  room.assist = { by: playerId, ...(others && { open: true }) };
 }
 
 export function stopAssist(room: RoomState, playerId: string): void {
   if (room.assist?.by !== playerId) return;
-  end(room, othersHere(room.players, playerId).length ? `${person(room, playerId).displayName} put the strategist away` : null);
+  end(room, room.assist.open ? `${person(room, playerId).displayName} put the strategist away` : null);
 }
 
 function end(room: RoomState, line: string | null): void {
@@ -65,32 +59,16 @@ function end(room: RoomState, line: string | null): void {
   if (!room.players.some((p) => p.bot?.boss)) forgetThoughts(room.id);
 }
 
-/** One of the others says yes or no; a no any time later stops it. */
-export function answerAssist(room: RoomState, playerId: string, agree: boolean, now = Date.now()): "on" | "waiting" | "off" {
-  const player = person(room, playerId);
-  if (!room.assist || room.assist.by === playerId || player.bot) return room.assist ? "waiting" : "off";
-  if (!agree) {
-    for (const [id, at] of turnedDown) if (now - at >= ASK_AGAIN_MS) turnedDown.delete(id);
-    turnedDown.set(room.id, now);
-    end(room, `${player.displayName} would rather play without the strategist`);
-    return "off";
-  }
-  if (!room.assist.agreed.includes(playerId)) room.assist.agreed.push(playerId);
-  if (!assistOn(room.players, room.assist)) return "waiting";
-  postSystemMessage(room, `Practice table: ${person(room, room.assist.by).displayName} has the strategist, and everyone's agreed`);
-  return "on";
-}
-
-/** Before every broadcast: gone with the player it belongs to, or if it
- * isn't theirs any more. (Someone new at the table simply hasn't agreed yet,
- * which is enough to stop it.) */
+/** Before every broadcast: gone with the player it belongs to, if it isn't
+ * theirs any more, or if someone's sat down who doesn't know about it.
+ * Without a word to them: it was never on while they were here. */
 export function syncAssist(room: RoomState): void {
-  if (!room.assist) return;
-  const { by, agreed } = room.assist;
-  const owner = room.players.find((p) => p.id === by);
-  if (!owner || !hasFeature("assistant", owner.unlocks)) return end(room, null);
-  const here = agreed.filter((id) => room.players.some((p) => p.id === id));
-  if (here.length !== agreed.length) room.assist.agreed = here;
+  const { assist } = room;
+  if (!assist) return;
+  const owner = room.players.find((p) => p.id === assist.by);
+  if (!owner || !hasFeature("assistant", owner.unlocks) || !assistOn(room.players, assist)) return end(room, null);
+  // Everyone it was open to has gone: the next one to sit down is new to it.
+  if (!othersHere(room.players, assist.by).length) delete assist.open;
 }
 
 export function forgetAssist(roomId: string): void {
@@ -129,7 +107,7 @@ function check(room: RoomState, playerId: string): Spot {
   const player = person(room, playerId);
   assertUnlocked(player);
   if (!room.assist || room.assist.by !== playerId) throw new RoomServiceError("The strategist isn't on.");
-  if (waitingOn(room.players, room.assist).length) throw new RoomServiceError("Not everyone at the table has agreed to the strategist.");
+  if (!assistOn(room.players, room.assist)) throw new RoomServiceError("Someone's sat down, so the strategist has stepped out.");
   if (room.hand.activePlayerId !== playerId) throw new RoomServiceError("It's not your turn.");
   const spot = spotFrom(buildClientView(room, playerId), tableNotes(room.id), playerId);
   if (!spot) throw new RoomServiceError("The strategist joins in from the next hand.");

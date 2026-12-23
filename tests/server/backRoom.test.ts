@@ -17,7 +17,8 @@ const card = (text: string): Card => ({
   rank: text.slice(0, -1) as Card["rank"],
   suit: ({ c: "clubs", d: "diamonds", h: "hearts", s: "spades" } as const)[text.slice(-1) as "c" | "d" | "h" | "s"],
 });
-/** Seat 0 is dealt first: its two cards, the other's two, then the board. */
+/** Seat 0 is dealt first: its two cards, the other's two, then the board
+ * with the card burned before each street (6d, 6h and 6s below). */
 const deck = (text: string) => {
   const first = text.split(" ").map(card);
   const rest = new Deck().drawMany(52).filter((c) => !first.some((f) => f.rank === c.rank && f.suit === c.suit));
@@ -130,10 +131,10 @@ describe("the Back Room", () => {
   it.each([["won", "zip", "As Ah 7c 2d"], ["lost", "gremlin", "7c 2d As Ah"]] as const)("is %s with every chip, and whoever's out stays to hear it", (outcome, stage, dealt) => {
     const { room } = game(stage);
     const total = chips(room);
-    startHand(room, deck(`${dealt} Ad Kc 9s 4h 3c`));
+    startHand(room, deck(`${dealt} 6d Kc 9s 4h 6h 3c 6s Jd`));
     syncBackRoom(room);
     submitAction(room, new Deck(), room.hand.activePlayerId!, { action: "all-in" });
-    submitAction(room, deck("Ad Kc 9s 4h 3c"), room.hand.activePlayerId!, { action: "all-in" });
+    submitAction(room, deck("6d Kc 9s 4h 6h 3c 6s Jd"), room.hand.activePlayerId!, { action: "all-in" });
     syncBackRoom(room);
     expect(chips(room)).toBe(total);
     const status = room.run!.status;
@@ -170,12 +171,12 @@ describe("the owner's game", () => {
     // Whoever's dealt first moves on with the button: try both ways round.
     for (const cards of [first, `${theirs} ${mine}`]) {
       const probe = structuredClone(room);
-      startHand(probe, deck(`${cards} Kd Qc 9s 4h 3c`));
+      startHand(probe, deck(`${cards} 6d Kd Qc 9s 6h 4h 6s 3c`));
       const me = probe.players[0].holeCards.map((c) => c.rank).join("");
       if (me !== mine.split(" ").map((c) => c.slice(0, -1)).join("")) continue;
-      startHand(room, deck(`${cards} Kd Qc 9s 4h 3c`));
+      startHand(room, deck(`${cards} 6d Kd Qc 9s 6h 4h 6s 3c`));
       syncBackRoom(room);
-      while (room.status === "in-hand") submitAction(room, deck("Kd Qc 9s 4h 3c"), room.hand.activePlayerId!, { action: "all-in" });
+      while (room.status === "in-hand") submitAction(room, deck("6d Kd Qc 9s 6h 4h 6s 3c"), room.hand.activePlayerId!, { action: "all-in" });
       syncBackRoom(room);
       return;
     }

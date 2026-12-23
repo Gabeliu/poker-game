@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assistOn, bestMove, turnKey, waitingOn, type AssistMove } from "@/lib/assist";
+import { assistOn, bestMove, turnKey, type AssistMove } from "@/lib/assist";
 import type { RoomState } from "@/lib/types";
 import { addBot } from "@/server/ai/botService";
 import { observeTable } from "@/server/ai/observer";
 import { startHand } from "@/server/engine/handEngine";
 import { Deck, createOrderedDeck, shuffleDeck } from "@/server/engine/deck";
-import { advise, answerAssist, confidenceIn, startAssist, stopAssist, syncAssist } from "@/server/services/assistant";
+import { advise, confidenceIn, startAssist, stopAssist, syncAssist } from "@/server/services/assistant";
 import { requestBuyIn, resolveBuyInRequest } from "@/server/services/buyInService";
 import { buildClientView, createRoom, dropPlayer, joinRoom, takeSeat } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
@@ -13,7 +13,8 @@ import { seeded } from "../ai/harness";
 
 /**
  * G-Money's strategist: nobody else can use it, nobody plays against it
- * without having said yes, and it never knows more than G-Money does.
+ * without being able to see it's on, and it never knows more than G-Money
+ * does.
  */
 
 vi.spyOn(console, "error").mockImplementation(() => {});
@@ -70,8 +71,7 @@ describe("who can use it", () => {
 
   it("nobody else gets an answer out of it, or one when it's not their turn", async () => {
     const { room, money, ids } = table(["Ben"]);
-    startAssist(room, money);
-    answerAssist(room, ids[0], true);
+    startAssist(room, money, true);
     dealTo(room, ids[0]);
     await expect(advise(room, ids[0], true)).rejects.toThrow("The strategist is for G-Money only.");
     await expect(advise(room, money, true)).rejects.toThrow("It's not your turn.");
@@ -89,85 +89,64 @@ describe("who can use it", () => {
 });
 
 describe("who it's used against", () => {
-  it("AI players: straight away", () => {
+  const chat = (room: RoomState) => room.chatMessages.map((m) => m.text).filter((t) => /strategist/i.test(t));
+
+  it("AI players: straight away, and nobody's told", () => {
     const { room, money } = table([], 3);
-    expect(startAssist(room, money)).toBe("on");
-    expect(assistOn(room.players, room.assist)).toBe(true);
-    // Nothing to announce to anyone.
-    expect(room.chatMessages.some((m) => /strategist/i.test(m.text))).toBe(false);
-  });
-
-  it("people: only once every one of them has said yes", async () => {
-    const { room, money, ids } = table(["Ben", "Cho"], 1);
-    expect(startAssist(room, money)).toBe("asked");
-    dealTo(room, money);
-    await expect(advise(room, money, true)).rejects.toThrow("Not everyone at the table has agreed");
-    expect(answerAssist(room, ids[0], true)).toBe("waiting");
-    await expect(advise(room, money, true)).rejects.toThrow("Not everyone at the table has agreed");
-    expect(waitingOn(room.players, room.assist!).map((p) => p.displayName)).toEqual(["Cho"]);
-    expect(answerAssist(room, ids[1], true)).toBe("on");
-    await expect(advise(room, money, true)).resolves.toMatchObject({ turn: turnKey(room.hand) });
-    // Everyone can see it's on, in the view and in the chat.
-    expect(buildClientView(room, ids[0]).assist).toEqual({ by: money, agreed: ids });
-    expect(room.chatMessages.at(-1)!.text).toMatch(/^Practice table: G-Money has the strategist/);
-  });
-
-  it("G-Money can't answer for them", () => {
-    const { room, money, ids } = table(["Ben"]);
     startAssist(room, money);
-    answerAssist(room, money, true);
-    expect(room.assist!.agreed).toEqual([]);
-    expect(() => answerAssist(room, "nobody", true)).toThrow();
-    expect(assistOn(room.players, room.assist)).toBe(false);
-    expect(ids).toHaveLength(1);
+    expect(assistOn(room.players, room.assist)).toBe(true);
+    expect(chat(room)).toEqual([]);
+    expect(buildClientView(room, money).assist).toEqual({ by: money });
+    expect(buildClientView(room, null).assist).toBeUndefined();
   });
 
-  it("someone new at the table stops it until they've agreed too", async () => {
+  it("people: not without a tag they can all see", async () => {
+    const { room, money, ids } = table(["Ben", "Cho"], 1);
+    expect(() => startAssist(room, money)).toThrow("only comes in with a tag they can all see");
+    expect(room.assist).toBeUndefined();
+    // No vote: it's on as soon as G-Money says so, and so is the tag.
+    startAssist(room, money, true);
+    for (const id of [money, ...ids]) expect(buildClientView(room, id).assist).toEqual({ by: money, open: true });
+    expect(chat(room)).toEqual(["Practice table: G-Money is playing with the strategist"]);
+    dealTo(room, money);
+    await expect(advise(room, money, true)).resolves.toMatchObject({ turn: turnKey(room.hand) });
+    stopAssist(room, money);
+    expect(chat(room).at(-1)).toBe("G-Money put the strategist away");
+    expect(buildClientView(room, ids[0]).assist).toBeUndefined();
+  });
+
+  it("someone sitting down sends it away, without them hearing of it", async () => {
     const { room, money } = table([], 1);
     startAssist(room, money);
     dealTo(room, money);
     await expect(advise(room, money, true)).resolves.toBeTruthy();
-    const { playerId: late } = joinRoom(room.id, "Dee");
-    syncAssist(room);
-    await expect(advise(room, money, true)).rejects.toThrow("Not everyone at the table has agreed");
-    answerAssist(room, late, true);
-    await expect(advise(room, money, true)).resolves.toBeTruthy();
-  });
-
-  it("a no, now or later, ends it, and they're not asked again straight away", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const { room, money, ids } = table(["Ben"]);
-    startAssist(room, money);
-    answerAssist(room, ids[0], true);
-    dealTo(room, money);
-    expect(answerAssist(room, ids[0], false)).toBe("off");
-    expect(room.assist).toBeUndefined();
-    await expect(advise(room, money, true)).rejects.toThrow("The strategist isn't on.");
-    expect(() => startAssist(room, money)).toThrow("Someone just said no to that.");
-    vi.setSystemTime(Date.now() + 121_000);
-    expect(startAssist(room, money)).toBe("asked");
-    // Agreeing before doesn't count for this time.
-    expect(room.assist!.agreed).toEqual([]);
-  });
-
-  it("an answer that was being worked out when someone said no is never handed over", async () => {
-    const { room, money, ids } = table(["Ben"]);
-    startAssist(room, money);
-    answerAssist(room, ids[0], true);
-    dealTo(room, money);
     const asked = advise(room, money, true);
-    answerAssist(room, ids[0], false);
-    await expect(asked).rejects.toThrow();
+    const { playerId: late } = joinRoom(room.id, "Dee");
+    // Even before the next update goes out.
+    expect(buildClientView(room, late).assist).toBeUndefined();
+    await expect(asked).rejects.toThrow("the strategist has stepped out");
+    await expect(advise(room, money, true)).rejects.toThrow("the strategist has stepped out");
+    syncAssist(room);
+    expect(room.assist).toBeUndefined();
+    expect(chat(room)).toEqual([]);
+    expect(() => startAssist(room, money)).toThrow("only comes in with a tag");
   });
 
-  it("goes when G-Money does, and forgets people who've gone", () => {
-    const { room, money, ids } = table(["Ben", "Cho"]);
-    startAssist(room, money);
-    answerAssist(room, ids[0], true);
+  it("everyone it was open to has gone: the next person counts as new", () => {
+    const { room, money, ids } = table(["Ben"], 1);
+    startAssist(room, money, true);
     dropPlayer(room, room.players.find((p) => p.id === ids[0])!);
     syncAssist(room);
-    expect(room.assist!.agreed).toEqual([]);
-    stopAssist(room, ids[1]);
+    expect(room.assist).toEqual({ by: money });
+    joinRoom(room.id, "Dee");
+    syncAssist(room);
+    expect(room.assist).toBeUndefined();
+  });
+
+  it("only G-Money puts it away, and it goes when they do", () => {
+    const { room, money, ids } = table(["Ben"]);
+    startAssist(room, money, true);
+    stopAssist(room, ids[0]);
     expect(room.assist).toBeDefined();
     dropPlayer(room, room.players.find((p) => p.id === money)!);
     syncAssist(room);

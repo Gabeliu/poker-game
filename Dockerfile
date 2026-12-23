@@ -18,4 +18,4 @@ USER node
 EXPOSE 3000
 # One process, started directly (no npm wrapper), so the host's stop signal
 # reaches the server itself. GET /healthz answers "ok" for health checks.
-CMD ["node", "--import", "tsx", "server.ts"]
+CMD ["node", ".next/noirante/server.cjs"]

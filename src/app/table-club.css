@@ -905,6 +905,19 @@
   transform: skewX(-10deg);
 }
 
+/* A narrow window: the empty space that keeps the keys centred gives way
+   before they do, and they drop their shortcuts. Your stack never sits on
+   the Raise key. */
+@media (min-width: 768px) and (min-height: 521px) {
+  .game-client .action-dock:has(.poker-action) > .dock-spacer { flex-shrink: 1000; min-width: 0; }
+  .game-client .action-dock:has(.poker-action) > .dock-main { flex: 1 1 auto; }
+  .game-client .poker-action { white-space: nowrap; }
+}
+@media (min-width: 768px) and (max-width: 1240px) and (min-height: 521px) {
+  .game-client .poker-action kbd { display: none; }
+  .game-client .poker-action { min-width: 124px; padding-inline: 13px; }
+}
+
 /* The result card: an ink slip, one row per player, the winner on lime. */
 .game-client .winner-summary {
   border: 2px solid var(--paper);
@@ -1217,6 +1230,8 @@
 }
 .game-client aside.room-sidebar.w-56 { width: 212px; padding-inline: 14px; }
 .game-client aside.room-sidebar.w-60 { width: 228px; padding-inline: 14px; }
+/* The scrollbar has a lane of its own, whether it's needed or not. */
+.game-client .room-sidebar > .overflow-y-auto { margin-right: -10px; padding-right: 4px; scrollbar-gutter: stable; }
 .game-client .room-sidebar h3 {
   align-self: flex-start;
   width: max-content;

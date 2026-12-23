@@ -91,4 +91,6 @@
   .owner-table td.num { grid-column: auto; padding: 22px 0 4px; }
   .owner-name { font-size: 17px; }
   .owner-table .owner-shared, .owner-table-name { max-width: none; }
+  .owner-ai-table th, .owner-ai-table td { padding-inline: 3px; }
+  .owner-ai-table th { letter-spacing: 0; }
 }

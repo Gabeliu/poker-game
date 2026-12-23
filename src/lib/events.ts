@@ -212,17 +212,12 @@ export interface ClientToServerEvents {
     ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 
-  /** G-Money's strategist (lib/assist.ts): on, which asks everyone else at
-   * the table first, or off. Refused for anyone without it unlocked. */
+  /** G-Money's strategist (lib/assist.ts), on or off. `open` is needed with
+   * other people at the table, who then all see it's on. Refused for anyone
+   * without it unlocked. */
   "assist:set": (
-    payload: { roomId: string; on: boolean },
-    ack: (res: { ok: true; how: "on" | "asked" | "off" } | { ok: false; error: string }) => void
-  ) => void;
-
-  /** Another player's yes or no to it, which they can change any time. */
-  "assist:answer": (
-    payload: { roomId: string; agree: boolean },
-    ack: (res: { ok: true; how: "on" | "waiting" | "off" } | { ok: false; error: string }) => void
+    payload: { roomId: string; on: boolean; open?: boolean },
+    ack: (res: { ok: true } | { ok: false; error: string }) => void
   ) => void;
 
   /** On their own turn: what it would do. `glance`: straight away, from what

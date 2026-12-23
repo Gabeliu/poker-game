@@ -770,12 +770,12 @@ export const en = {
     name: "The Strategist",
     open: "Bring in the strategist",
     close: "Put the strategist away",
-    /** Between names. */
-    and: ", ",
     needsPasscode: "The strategist is locked: this server hasn’t checked your passcode.",
-    /** Everyone else is asked before it says a word. */
-    asked: (names: string) => `Asked ${names}. It starts once everyone agrees.`,
-    waiting: (names: string) => `Waiting for ${names} to agree`,
+    /** With other people at the table. */
+    peopleHere: "You’re not alone at this table. While I’m on, everyone here sees a “Practice” tag.",
+    bringIn: "Bring you in",
+    notNow: "Not now",
+    steppedOut: "Someone sat down, so the strategist stepped out. They didn’t see a thing.",
     watching: "Watching the table",
     thinking: "Thinking it over",
     noSeal: "With my help, beating the owner won’t earn the gold seal.",
@@ -834,14 +834,8 @@ export const en = {
     small: "It sees what you see: no hidden cards, and it isn’t perfect play.",
     practice: "Practice",
     practiceAria: (name: string) => `Practice table: ${name} has a strategist. About this`,
-    askTitle: "Practice table?",
-    ask: (name: string) => `${name} would like to play with a strategist: it suggests moves from what ${name} can already see, never from anyone’s hidden cards.`,
-    askFoot: "Only if everyone agrees, and you can stop it at any time.",
-    yes: "Fine by me",
-    no: "No thanks",
-    about: (name: string) => `${name} has a strategist suggesting moves. It never sees hidden cards, and everyone here agreed to it.`,
-    stop: "Stop it",
-    keep: "Leave it on",
+    about: (name: string) => `${name} is trying the game out with a strategist that suggests moves. It never sees hidden cards.`,
+    gotIt: "Got it",
   },
 
   picker: {

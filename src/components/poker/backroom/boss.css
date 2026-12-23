@@ -58,7 +58,7 @@
 .boss-title .br-game { margin-bottom: 1.4cqh; }
 .boss-says { display: grid; align-items: end; justify-items: start; min-height: 62px; }
 .boss-says .br-says { grid-area: 1 / 1; font-size: clamp(16px, 1.6cqw, 23px); }
-.boss-says .br-says::after { left: auto; right: -9px; border-width: 3px 3px 0 0; transform: rotate(38deg) skewX(14deg); }
+.boss-says .br-says::after { left: auto; right: -16px; transform: scaleX(-1); }
 .boss-says .br-says:not([data-line="last"]) { opacity: 0; }
 .boss-rule { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; width: 100%; padding: 13px 20px 14px 14px; background: #170304f0; border: 2px solid #f6c445; box-shadow: 6px 6px 0 #1a0406; }
 .boss-rule small { display: block; font: 800 10px/1.2 var(--font-geist-mono), monospace; letter-spacing: .14em; text-transform: uppercase; color: #f6c445; }
@@ -119,7 +119,7 @@
 .boss-slot { position: absolute; z-index: 1; left: 74.5%; top: 34%; width: min(35cqw, 70cqh); aspect-ratio: 800 / 270; translate: -50% -50%; overflow: hidden; background: #050102; border: 1cqh solid #f6c445; box-shadow: 0 0 0 .5cqh #1a0406, inset 0 0 0 .5cqh #1a0406, 0 1.4cqh 0 .5cqh #1a040699; }
 .boss-slot img { position: absolute; left: 0; top: -9%; width: 100%; }
 .boss-lost .boss-slot-says { position: absolute; z-index: 2; left: 74.5%; top: calc(34% + min(8cqw, 16cqh)); translate: -50% 0; width: max-content; max-width: min(34cqw, 40ch); text-align: center; font-size: clamp(16px, 1.7cqw, 24px); }
-.boss-lost .boss-slot-says::after { left: 50%; bottom: auto; top: -10px; border-width: 3px 0 0 3px; transform: rotate(45deg); }
+.boss-lost .boss-slot-says::after { left: calc(50% - 10px); bottom: auto; top: -16px; transform: rotate(90deg); }
 .boss-lost .boss-side { justify-content: center; }
 .boss-plaque { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: clamp(9px, 1.8cqh, 16px); padding: 20px 24px 22px; background: #170304f5; border: 3px solid #f6c445; box-shadow: 0 0 0 4px #1a0406, 10px 12px 0 #1a040699; }
 .boss-lost .boss-rule { padding: 0; background: none; border: 0; box-shadow: none; }

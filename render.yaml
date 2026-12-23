@@ -5,7 +5,8 @@ services:
     plan: free
     branch: master
     buildCommand: npm install && npm run build
-    startCommand: npm run start
+    # (The same as npm run start, without starting npm first.)
+    startCommand: node .next/noirante/server.cjs
     healthCheckPath: /healthz
     envVars:
       # NOTE: do NOT set NODE_ENV=production here. Render applies env vars

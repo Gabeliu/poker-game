@@ -35,9 +35,11 @@
   background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: -5px 5px 0 var(--ink);
   font: 820 clamp(14px, 1.35vw, 19px)/1.2 var(--font-geist-sans), sans-serif; letter-spacing: -.01em; text-wrap: balance;
 }
+/* The tail is drawn, not a turned box: its open side covers the balloon's own
+   outline, so the two read as one shape. */
 .br-says::after {
-  content: ""; position: absolute; left: -9px; bottom: 11px; width: 14px; height: 14px; background: var(--paper);
-  border: solid var(--ink); border-width: 0 0 3px 3px; transform: rotate(38deg) skewX(14deg);
+  content: ""; position: absolute; left: -16px; bottom: calc(50% - 11px); width: 20px; height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23fff5de' d='M20 2.5H15L2 17 15 14.5H20z'/%3E%3Cpath fill='none' stroke='%230c1113' stroke-width='3' stroke-linejoin='round' d='M15 2.5 2 17 15 14.5'/%3E%3C/svg%3E") 0 0 / 100% 100%;
 }
 
 .br-key {
@@ -60,16 +62,20 @@
 
 /* ---------- the wall ---------- */
 .back-room {
-  position: relative; isolation: isolate; min-height: 100dvh; padding: 0 clamp(16px, 3vw, 44px) 20px;
+  --pad: clamp(16px, 3vw, 44px); --gap: clamp(16px, 2.4vw, 40px);
+  position: relative; isolation: isolate; min-height: 100dvh; padding: 0 var(--pad) 20px;
   display: grid; grid-template: "top top top" auto "stand info side" minmax(0, 1fr) "stand bar side" auto / minmax(0, 27fr) minmax(0, 30fr) minmax(0, 43fr);
-  column-gap: clamp(16px, 2.4vw, 40px);
+  column-gap: var(--gap);
   overflow: hidden;
 }
 .br-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* The slab behind whoever it is leans like every tag on this page (9deg) and
+   stops short of the words: --edge is where their column starts. */
 .br-bg i {
+  --edge: calc(27% + .46 * (var(--pad) + var(--gap)));
   position: absolute; inset: 0;
   background: radial-gradient(color-mix(in srgb, var(--d) 60%, transparent) 1.6px, transparent 2.1px) 0 0 / 10px 10px, var(--c);
-  clip-path: polygon(0 0, 33% 0, 20% 100%, 0 100%);
+  clip-path: polygon(0 0, var(--edge) 0, calc(var(--edge) - 15.84dvh) 100%, 0 100%);
 }
 .back-room[data-locked] .br-bg i { filter: grayscale(1) brightness(.35); }
 /* The lamp over the wall. */
@@ -98,7 +104,8 @@
 .br-stand .br-figure:not(.br-crowd) img { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(9px 9px 0 var(--ink)); }
 .br-stand .br-crowd { width: 100%; }
 .br-stand .br-crowd img { filter: drop-shadow(5px 5px 0 var(--ink)); }
-.back-room[data-locked] .br-stand img { filter: brightness(0) drop-shadow(0 0 1px #fff5de88); }
+/* Outlined, so they still read where they stand past the slab. */
+.back-room[data-locked] .br-stand img { filter: brightness(0) drop-shadow(1.5px 0 #7d8178) drop-shadow(-1.5px 0 #7d8178) drop-shadow(0 -1.5px #7d8178); }
 .br-info { grid-area: info; position: relative; z-index: 1; align-self: center; display: grid; justify-items: start; gap: 12px; padding: 4px 0 18px; min-width: 0; }
 .br-info .br-name { margin: 0; font-size: clamp(50px, 6vw, 104px); line-height: .92; white-space: nowrap; color: var(--paper); -webkit-text-stroke: .05em var(--ink); paint-order: stroke fill; text-shadow: .05em .05em 0 var(--c); }
 .br-info .br-name[data-char="gremlin"] { font-size: clamp(38px, 4.3vw, 76px); line-height: 1.5; margin: -.18em 0 -.1em; }
@@ -220,7 +227,7 @@
 .vs-mark { position: absolute; left: 50%; top: 43%; translate: -50% -50%; display: grid; place-items: center; width: clamp(92px, 12vw, 176px); aspect-ratio: 1; background: var(--ink); clip-path: polygon(50% 0, 61% 26%, 88% 12%, 76% 39%, 100% 50%, 76% 61%, 88% 88%, 61% 74%, 50% 100%, 39% 74%, 12% 88%, 24% 61%, 0 50%, 24% 39%, 12% 12%, 39% 26%); }
 .vs-mark i { font: italic 950 clamp(28px, 3.8vw, 56px)/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; color: var(--paper); letter-spacing: -.05em; translate: -4% 0; }
 .vs-says { position: absolute; right: 37%; top: 17%; }
-.vs-says::after { left: auto; right: -9px; border-width: 3px 3px 0 0; transform: rotate(38deg) skewX(14deg); }
+.vs-says::after { left: auto; right: -16px; transform: scaleX(-1); }
 .vs-back { position: absolute; left: 24px; top: max(24px, env(safe-area-inset-top)); }
 .vs-foot { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 15px; width: min(430px, calc(100vw - 36px)); }
 .vs-foot .br-plate { width: 100%; text-align: center; border-color: var(--paper); box-shadow: 6px 6px 0 var(--c); }
@@ -291,6 +298,8 @@
   .br-key { width: 38px; height: 38px; }
   /* They stand on the line about their tell, which runs the full width. */
   .br-stand { margin: 0 -18% 50px -22%; }
+  /* That head is as wide as the picture: small enough to stay off the words. */
+  .back-room[data-char="shark"] .br-stand { margin-inline: -14% -5%; }
   .br-info { align-self: start; gap: 8px; padding: 2px 0 0; }
   .br-info .br-tell { margin-left: -58.7%; width: 158.7%; max-width: none; min-height: 37px; display: grid; align-content: center; padding: 6px 10px; background: var(--ink); }
   .br-info .br-tell.is-known { display: block; }
@@ -333,7 +342,6 @@
   .vs-mark { left: 21%; top: 48.5%; width: clamp(86px, 25vw, 150px); }
   .vs-mark i { font-size: clamp(27px, 8vw, 48px); }
   .vs-says { right: auto; left: 16px; top: 13%; max-width: 46%; }
-  .vs-says::after { right: -9px; }
   .vs-back { left: 16px; top: max(16px, env(safe-area-inset-top)); }
 
   .br-outcome { grid-template: minmax(0, 40dvh) auto / minmax(0, 1fr); align-content: start; }
@@ -364,7 +372,6 @@
   .coat-check header .coat-hanger { width: 24px; height: 24px; }
   .coat-close { height: 30px; }
   .coat-ticket { padding-block: 8px 9px; }
-  .br-bg i { clip-path: polygon(0 0, 30% 0, 24% 100%, 0 100%); }
   .br-stand { margin-bottom: -8px; }
   .br-info { align-self: start; gap: 5px; padding: 0 0 8px; }
   .br-info .br-name { font-size: 38px; }

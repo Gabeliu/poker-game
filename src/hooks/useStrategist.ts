@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
-import { assistOn, turnKey, waitingOn, type AssistAnswer } from "@/lib/assist";
+import { assistOn, turnKey, type AssistAnswer } from "@/lib/assist";
 import type { ClientRoomView } from "@/lib/types";
 import { getSocket } from "@/lib/socketClient";
 
@@ -20,13 +20,12 @@ interface StrategistState {
 const NOTHING: StrategistState = { turn: null, answer: null, settled: false, error: null, wish: null };
 export const useStrategistStore = create<StrategistState>(() => NOTHING);
 
-export type StrategistStage = "off" | "waiting" | "watching" | "thinking" | "told" | "stuck";
+export type StrategistStage = "off" | "watching" | "thinking" | "told" | "stuck";
 
 /** Whose it is and where it's got to. */
 export function strategistStage(room: ClientRoomView, s: StrategistState): StrategistStage {
   const me = room.you.playerId;
   if (!room.assist || room.assist.by !== me) return "off";
-  if (waitingOn(room.players, room.assist).length) return "waiting";
   if (myTurn(room) !== s.turn || s.turn === null) return "watching";
   return s.answer ? "told" : s.error ? "stuck" : "thinking";
 }

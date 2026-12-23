@@ -113,11 +113,9 @@ interface RoomStoreState {
   submitAction: (action: ActionRequest) => Promise<Ack>;
   chooseRunIt: (choice: RunItChoice) => Promise<Ack>;
   sendChat: (text: string) => Promise<Ack>;
-  /** G-Money's strategist (lib/assist.ts): in (which asks the others at the
-   * table first), or away. */
-  setAssist: (on: boolean) => Promise<Ack & { how?: "on" | "asked" | "off" }>;
-  /** Anyone else's yes or no to it. */
-  answerAssist: (agree: boolean) => Promise<Ack>;
+  /** G-Money's strategist (lib/assist.ts), in or out. `open`: with other
+   * people at the table, who'll all see it's on. */
+  setAssist: (on: boolean, open?: boolean) => Promise<Ack>;
   /** The club (lib/club.ts) — cosmetic, never chips. */
   makeCall: (kind: CallKind, pick: string) => Promise<Ack>;
   throwAt: (targetId: string, item: ThrowItem) => Promise<Ack>;
@@ -393,8 +391,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   submitAction: (action) => emitWithAck("action:submit", { roomId: get().room!.id, action }),
   chooseRunIt: (choice) => emitWithAck("runIt:choose", { roomId: get().room!.id, choice }),
   sendChat: (text) => emitWithAck("chat:send", { roomId: get().room!.id, text }),
-  setAssist: (on) => emitWithAck("assist:set", { roomId: get().room!.id, on }),
-  answerAssist: (agree) => emitWithAck("assist:answer", { roomId: get().room!.id, agree }),
+  setAssist: (on, open) => emitWithAck("assist:set", { roomId: get().room!.id, on, open }),
   makeCall: (kind, pick) => emitWithAck("club:call", { roomId: get().room!.id, kind, pick }),
   throwAt: (targetId, item) => emitWithAck("club:throw", { roomId: get().room!.id, targetId, item }),
   showCards: () => emitWithAck("club:show", { roomId: get().room!.id }),

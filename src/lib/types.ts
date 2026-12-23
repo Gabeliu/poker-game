@@ -368,8 +368,8 @@ export interface RoomState {
   /** The game around the game: Rep, calls, dares (lib/club.ts).
    * Absent until the first broadcast; never read by the hand engine. */
   club?: ClubState;
-  /** G-Money's strategist, on or waiting for everyone to agree to it
-   * (lib/assist.ts). Everyone at the table can see it's there. */
+  /** G-Money's strategist, while it's on (lib/assist.ts). Nobody else is
+   * sent this unless it's on with other people at the table. */
   assist?: AssistState;
 }
 

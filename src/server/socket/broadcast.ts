@@ -35,7 +35,7 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   // AI players that have to go (out of chips, or asked to) leave the table
   // once nothing of theirs is in play. No AI players, nothing happens.
   tidyBots(room);
-  // G-Money's strategist, if it's out, only while everyone's still fine with it.
+  // G-Money's strategist steps out when someone sits down who can't see it.
   syncAssist(room);
   // Every change to a room is broadcast, so this is where a finished hand
   // (or a newly eligible table) starts its countdown to the next deal.

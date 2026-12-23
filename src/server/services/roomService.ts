@@ -355,7 +355,7 @@ export function dropPlayer(room: RoomState, player: Player): void {
 }
 
 export function buildClientView(room: RoomState, viewerPlayerId: string | null): ClientRoomView {
-  const { players, departed: _departed, ...rest } = room;
+  const { players, departed: _departed, assist, ...rest } = room;
   const viewer = viewerPlayerId ? players.find((p) => p.id === viewerPlayerId) : undefined;
   const seen = !viewer ? [] : inTheDark(room, viewer) ? viewer.holeCards.slice(0, 1) : viewer.holeCards;
   return {
@@ -363,6 +363,8 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
     // Only their own: the ledger gains a line per player every hand, and
     // the whole table's would make every update bigger as the night goes on.
     ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
+    // G-Money's own business, unless it's on with other people here.
+    ...(assist && (assist.open || assist.by === viewer?.id) && { assist }),
     ...(viewer?.id === room.hostPlayerId && !room.run && { buyIns: buyInSummary(room) }),
     players: players.map((p) =>
       p.id === viewerPlayerId
