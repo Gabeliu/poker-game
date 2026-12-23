@@ -23,10 +23,10 @@ it("needs nothing of ours, or tsx, once it's packed", () => {
   const asked = new Set([...server.matchAll(/\brequire\("([^"]+)"\)/g)].map((m) => m[1]));
   expect([...asked].filter((name) => name.startsWith(".") || name.startsWith("@/"))).toEqual([]);
   expect(asked).toContain("next");
-  // The start command, in the three places a host might get it from.
+  // The start command, everywhere a host might get it from.
   const file = ".next/noirante/server.cjs";
   expect(JSON.parse(readFileSync("package.json", "utf8")).scripts.start).toBe(`node ${file}`);
-  expect(readFileSync("render.yaml", "utf8")).toContain(`startCommand: node ${file}`);
+  for (const blueprint of ["render.yaml", "noirante.yaml"]) expect(readFileSync(blueprint, "utf8")).toContain(`startCommand: node ${file}`);
   expect(readFileSync("Dockerfile", "utf8")).toContain(`CMD ["node", "${file}"]`);
 });
 

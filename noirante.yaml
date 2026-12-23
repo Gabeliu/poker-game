@@ -1,0 +1,30 @@
+# The game at its own address, noirante.onrender.com. Used once, to make the
+# service: README, "Moving to a new address". (render.yaml is the first one,
+# felt-poker. A Render service keeps the address it was made with.)
+services:
+  - type: web
+    name: noirante
+    runtime: node
+    plan: free
+    region: oregon
+    branch: master
+    buildCommand: npm install && npm run build
+    startCommand: node .next/noirante/server.cjs
+    healthCheckPath: /healthz
+    envVars:
+      # No NODE_ENV here: see render.yaml.
+      - key: NODE_VERSION
+        value: 22.11.0
+      # Never asleep, so nobody waits a minute for the first page. The free
+      # hours last for one service like this (README, "Render").
+      - key: KEEP_AWAKE
+        value: always
+      # Render asks for these when it makes the service.
+      - key: OWNER_KEY
+        sync: false
+      - key: CINDY_KEY
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

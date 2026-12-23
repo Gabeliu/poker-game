@@ -6,6 +6,7 @@ import { requestLang } from "@/lib/i18n/server";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { ARRIVE_SCRIPT } from "@/lib/moving";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -40,6 +41,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`dark ${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        {/* First, before anything reads what's saved. */}
+        <script dangerouslySetInnerHTML={{ __html: ARRIVE_SCRIPT }} />
         <LanguageProvider initial={lang}>
         <TooltipProvider delayDuration={200}>
           {children}

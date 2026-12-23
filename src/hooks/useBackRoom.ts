@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { NO_PROGRESS, mergeProgress, parseProgress, withResult, type Progress, type Stage, type Tell } from "@/lib/backRoom";
 import { cleanTicket, type TicketError } from "@/lib/backRoomTicket";
+import { MOVED_PROGRESS_KEY } from "@/lib/moving";
 import { getSocket } from "@/lib/socketClient";
 
 /** How far this device has got in the Back Room, kept on it like the picked
@@ -38,7 +39,16 @@ const save = (key: string, value: string | null) => {
 
 export function getProgress(): Progress {
   if (typeof window === "undefined") return NO_PROGRESS;
-  current ??= parseProgress(load(PROGRESS_KEY));
+  if (!current) {
+    current = parseProgress(load(PROGRESS_KEY));
+    // Brought along from the game's old address (lib/moving.ts).
+    const moved = load(MOVED_PROGRESS_KEY);
+    if (moved) {
+      current = mergeProgress(current, parseProgress(moved));
+      save(PROGRESS_KEY, JSON.stringify(current));
+      save(MOVED_PROGRESS_KEY, null);
+    }
+  }
   return current;
 }
 

@@ -1,7 +1,8 @@
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import next from "next";
 import { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "./src/lib/events";
+import { movedPage } from "./src/lib/moving";
 import { registerRoomHandlers } from "./src/server/socket/handlers";
 import { roomStore } from "./src/server/services/roomStore";
 import { forgetRoom } from "./src/server/services/playLog";
@@ -27,7 +28,7 @@ const KEEP_AWAKE_URL = (process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNA
 const KEEP_AWAKE_ALWAYS = process.env.KEEP_AWAKE === "always";
 const KEEP_AWAKE_INTERVAL_MS = 5 * 60 * 1000;
 /** Set where the game used to be, to send everyone on to where it is now:
- * the same page, so old invite links still work. */
+ * the same page, so old invite links still work. Nothing else runs there. */
 const MOVED_TO = (process.env.MOVED_TO || "").replace(/\/+$/, "");
 /** Answered directly, without waking Next.js: for the keep-awake request
  * above and for a host's health checks. */
@@ -45,22 +46,42 @@ const port = Number(process.env.PORT) || 3000;
 // distinct BIND_HOST var if you ever need to override the bind address.
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 
-const app = next({ dev, hostname, port });
-const handle = app.getRequestHandler();
+function answeredHealth(req: IncomingMessage, res: ServerResponse): boolean {
+  if (req.url !== HEALTH_PATH) return false;
+  res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+  res.end("ok");
+  return true;
+}
 
-app.prepare().then(() => {
+function sendOn(req: IncomingMessage, res: ServerResponse): void {
+  const path = req.url?.startsWith("/") ? req.url : "/";
+  if (path.startsWith("/socket.io")) {
+    // A tab left open on the old page: no table to go back to here.
+    res.writeHead(410, { "cache-control": "no-store" }).end();
+  } else if (req.method === "GET" && req.headers.accept?.includes("text/html")) {
+    // A page, not a plain redirect: it takes what they've done along.
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(movedPage(MOVED_TO, path));
+  } else {
+    // Not "forever" (308), which browsers would remember after a move back.
+    res.writeHead(307, { location: `${MOVED_TO}${path}`, "cache-control": "no-store" }).end();
+  }
+}
+
+if (MOVED_TO) {
+  createServer((req, res) => {
+    if (!answeredHealth(req, res)) sendOn(req, res);
+  }).listen(port, hostname, () => console.log(`> Sending everyone on to ${MOVED_TO}`));
+} else {
+  void start();
+}
+
+async function start(): Promise<void> {
+  const app = next({ dev, hostname, port });
+  const handle = app.getRequestHandler();
+  await app.prepare();
+
   const httpServer = createServer((req, res) => {
-    if (req.url === HEALTH_PATH) {
-      res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
-      res.end("ok");
-      return;
-    }
-    if (MOVED_TO) {
-      // Not "forever" (308), which browsers would remember after a move back.
-      res.writeHead(307, { location: `${MOVED_TO}${req.url?.startsWith("/") ? req.url : "/"}`, "cache-control": "no-store" });
-      res.end();
-      return;
-    }
+    if (answeredHealth(req, res)) return;
     if (req.url?.split("?")[0] === OWNER_API_PATH) {
       void handleOwnerApi(req, res);
       return;
@@ -94,4 +115,4 @@ app.prepare().then(() => {
   httpServer.listen(port, hostname, () => {
     console.log(`> Poker table ready on http://${hostname}:${port}`);
   });
-});
+}

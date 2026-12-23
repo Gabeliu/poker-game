@@ -155,16 +155,20 @@ the hours run out and every free service in the workspace stops until the next m
 
 A Render service keeps the address it was made with, so a new name needs a new service:
 
-1. **New + → Web Service**, this repository, branch `master`, named `noirante`. Build command
-   `npm install && npm run build`, start command `npm run start`, health check path `/healthz`.
-2. Give it the same environment variables as the old one: `NODE_VERSION` (22.11.0), `OWNER_KEY`,
-   `CINDY_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. An environment group linked
-   to both saves typing them twice.
-3. Once it works, set `MOVED_TO` on the old service to the new address (`https://…`). It then
-   sends every page on, old invite links included. Take `KEEP_AWAKE` off the old one.
+1. In the [Render dashboard](https://dashboard.render.com): **New → Blueprint**, then **Connect**
+   next to this repository. Branch `master`, **Blueprint Path** [`noirante.yaml`](./noirante.yaml).
+2. Give it the old service's values (its **Environment** page) for `OWNER_KEY`, `CINDY_KEY`,
+   `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, then **Deploy Blueprint**. The same
+   Upstash database means the player log and the coat check carry on where they were.
+3. Once it works, set `MOVED_TO` on the old service to the new address (`https://…`). From then on
+   it only sends people there, old invite links included.
 
-Back Room progress is kept in each player's browser per address. It doesn't follow a redirect, but
-a coat check code brings it over.
+`noirante.yaml` is on the free plan, kept awake. For the paid one (no sleep, five times the CPU),
+change the service's instance type in its settings; the address stays the same.
+
+Browsers keep a player's Back Room progress, name, Regular and settings for one address only. The
+old address packs them up and takes them along ([`src/lib/moving.ts`](./src/lib/moving.ts)), all but
+passcodes, which are typed once more.
 
 ### Anywhere else
 
