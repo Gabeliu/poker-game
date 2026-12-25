@@ -19,9 +19,10 @@ import "@/components/poker/backroom/boss.css";
 import { Door } from "@/components/poker/club/TycoonEntrance";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { openTable, syncTicket, useProgress } from "@/hooks/useBackRoom";
-import { useRoomStore } from "@/hooks/useRoomStore";
+import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { BOSS, SECOND_CASE, STAGES, hasTell, knowsTell, openStage, type Stage } from "@/lib/backRoom";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
+import { hasFeature } from "@/lib/entitlements";
 import { formatChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { storeCharacter, usePresentationPrefs } from "@/lib/presentationPrefs";
@@ -37,24 +38,29 @@ const SoundControl = dynamic(() => import("@/components/poker/SoundControl").the
 
 const click = () => audioManager.play("ui-click", { gain: 0.7 });
 
-/** The wall: nine portraits, lit as far as this device has got, the owner's
- * door under them, and whoever's picked out standing in front of it. */
+/** The wall: nine portraits, lit as far as this device has got (all of them
+ * for G-Money, whose house it is), the owner's door under them, and whoever's
+ * picked out standing in front of it. */
 export function BackRoomBoard() {
   const t = useT();
   const words = t.backRoom;
   const router = useRouter();
   const progress = useProgress();
-  const open = openStage(progress);
+  const next = openStage(progress);
+  const allOpen = hasFeature("back-room", useRoomStore(myUnlocks));
+  const isShut = (i: number) => i > next && !allOpen;
   const [picked, setPicked] = useState<number | null>(null);
-  const at = picked ?? open;
+  const at = picked ?? next;
   const stage = STAGES[at];
-  const locked = at > open;
+  const locked = isShut(at);
   const { character: mine } = usePresentationPrefs();
   useMusicMood("select");
 
   // Seeded empty, not read from localStorage: see the title page.
   const [name, setName] = useState("");
-  const vipPass = useVipPass(name, "br-pass");
+  const vipPass = useVipPass(name, "br-pass", true);
+  /** G-Money, with the passcode still to be checked. */
+  const canOpen = locked && vipOf(name) === "gmoney";
   const [waiting, setWaiting] = useState<string | null>(null);
   const run = useRunStart();
 
@@ -79,8 +85,8 @@ export function BackRoomBoard() {
   }, []);
 
   const play = async () => {
-    if (locked || run.starting || vipPass.checking) return;
-    if (!(await vipPass.check())) return;
+    if ((locked && !canOpen) || run.starting || vipPass.checking) return;
+    if (!(await vipPass.check()) || locked) return;
     const typed = name.trim();
     if (typed) storeDisplayName(typed);
     run.begin(at, typed || "Player");
@@ -130,11 +136,11 @@ export function BackRoomBoard() {
       </section>
 
       <section className="br-side">
-        <p className="br-tagline">{progress.best[BOSS.id] === undefined ? words.tagline : words.newOwner}</p>
+        <p className="br-tagline">{progress.best[BOSS.id] !== undefined ? words.newOwner : allOpen ? words.allOpen : words.tagline}</p>
         <ol className="br-wall">
           {STAGES.map((s, i) => {
             const beaten = progress.best[s.id] !== undefined;
-            const shut = i > open;
+            const shut = isShut(i);
             const who = nameOf(s, shut);
             const door = s === BOSS;
             return (
@@ -144,6 +150,7 @@ export function BackRoomBoard() {
                   className={cn("br-tile", door && "br-door")}
                   data-testid={`stage-${s.id}`}
                   data-state={beaten ? "beaten" : shut ? "locked" : "open"}
+                  data-next={(i === next && !beaten) || undefined}
                   aria-pressed={i === at}
                   aria-label={`${words.game(i + 1)}: ${who}${beaten ? ` (${words.beaten})` : shut ? ` (${words.locked})` : ""}`}
                   style={stageColours(s.id)}
@@ -187,9 +194,9 @@ export function BackRoomBoard() {
             data-testid="back-room-name"
           />
         </div>
-        {vipPass.field}
-        <button className="opening-action br-play" disabled={locked || run.starting || vipPass.checking} data-testid="back-room-play">
-          {locked
+        {!vipPass.accepted && vipPass.field}
+        <button className="opening-action br-play" data-again={(!locked && best !== undefined) || undefined} disabled={(locked && !canOpen) || run.starting || vipPass.checking} data-testid="back-room-play">
+          {canOpen ? words.openAll : locked
             ? (STAGES[at - 1].id === "house" ? words.lockedHouse : words.lockedLine(stageName(STAGES[at - 1].id, t)))
             : best !== undefined
               ? words.again(label)

@@ -208,7 +208,8 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
                     {room.hand.handNumber === 0 ? t.dock.startHand : t.dock.startNextHand}
                   </Button>
                 ) : (
-                  !isHost && !iAmSittingOut && !needsChips && (
+                  // (Still to pick a seat: it's them the table is waiting for.)
+                  !isHost && !iAmSittingOut && !needsChips && me?.seat !== null && (
                     room.hand.nextHandAt != null ? (
                       <NextHandCountdown at={room.hand.nextHandAt} />
                     ) : (

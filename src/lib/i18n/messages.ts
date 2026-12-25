@@ -147,7 +147,7 @@ const ZH_EXACT: Record<string, string> = {
   "Not at yourself.": "别扔自己呀。",
 
   // G-Money and Cindy
-  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon and the assistant stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon和军师都还锁着。",
+  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant and the Back Room stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon、军师和单挑常客都还锁着。",
   "That name is reserved. Pick another one.": "这个名字已被保留，换一个吧。",
   "That's not the G-Money passcode.": "口令不对。G总的位子，可不是谁都能坐的。",
   "That name is G-Money's. Enter the passcode, or pick another name.": "这个名字是G总专属。输入口令，或者换个名字。",

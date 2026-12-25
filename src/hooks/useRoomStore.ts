@@ -409,14 +409,17 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   checkVip: (displayName) =>
     new Promise((resolve) => {
       const vip = vipOf(displayName);
-      // Nothing carries over from whoever was checked last.
-      get().forgetUnlocks();
-      if (!vip) return resolve({ ok: true });
+      // Nothing carries over from whoever was checked last (the same name
+      // asking again keeps what it has until there's an answer).
+      if (!vip) {
+        get().forgetUnlocks();
+        return resolve({ ok: true });
+      }
       // No answer in time: carry on, the server checks again at the table.
       const timer = setTimeout(() => resolve({ ok: true }), 5000);
       getSocket().emit("vip:check", { displayName, vipPass: getVipPass(vip) }, (res) => {
         clearTimeout(timer);
-        if (res.ok) set({ unlocks: res.unlocks });
+        set({ unlocks: res.ok ? res.unlocks : [] });
         resolve(res);
       });
     }),

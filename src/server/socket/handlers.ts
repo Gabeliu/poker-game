@@ -162,7 +162,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       ack({
         ok: true,
         unlocks: await unlocksFor({ vip: proven }),
-        ...(vip === "gmoney" && !proven && { note: "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon and the assistant stay locked." }),
+        ...(vip === "gmoney" && !proven && { note: "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant and the Back Room stay locked." }),
       });
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });

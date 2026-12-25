@@ -12,7 +12,9 @@
 .table-cue[data-cue=bet] { animation-duration: 800ms; }
 .table-cue[data-cue=win] { animation-duration: 2180ms; --travel: 570ms; --lift: -42px; }
 .table-cue[data-cue=showdown] { z-index: 14; left: 50%; top: var(--pot-y,38cqh); animation-duration: 1860ms; }
-@keyframes cue-life { to { opacity: .999; } }
+/* (Ends at 1, never a hair under: Safari's engine then draws the cue in a
+   layer of its own, cut to a box with no size, and half the lettering goes.) */
+@keyframes cue-life { to { opacity: 1; } }
 .chip-volley[data-heavy=true] { --lift: -48px; --travel: 475ms; }
 .chip-path {
   --wait: calc(var(--index) * 37ms);

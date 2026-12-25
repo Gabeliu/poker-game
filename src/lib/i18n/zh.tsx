@@ -415,6 +415,8 @@ export const zh: Dict = {
     solo: "一个人玩",
     tagline: "九场对决，最后见东家。赢光对手的筹码，才能坐上下一把椅子。",
     newOwner: "这屋子，换主人了。",
+    allOpen: "G总自己的场子，每扇门都开着。",
+    openAll: "打开所有的门",
     tellIntro: "这里人人都有破绽：出手之前，总会露出一点马脚。先看穿，再利用。",
     progress: (n: number, of: number) => `${n}/${of}`,
     progressLong: (n: number, of: number) => `${of} 场已拿下 ${n} 场`,

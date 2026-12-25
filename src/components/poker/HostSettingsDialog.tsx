@@ -122,7 +122,7 @@ export function HostSettingsDialog({
           <DialogTitle>{t.host.settingsTitle}</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="settings">
-          <TabsList className="w-full">
+          <TabsList className="w-full max-md:!h-11">
             <TabsTrigger value="settings" className="flex-1">
               {t.host.tabTable}
             </TabsTrigger>

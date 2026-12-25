@@ -229,6 +229,9 @@ art, its moves (`components/poker/abilities`), its entrance (`club/premiumEntran
 sounds (`src/audio/music.ts`); TypeScript points out whatever is missing. To add a way of getting
 one (a purchase, say): another source in `entitlements.ts`. Looks only, never an edge in play.
 
+G-Money also has every game in the Back Room open from the start (`feature:back-room`, given the
+same way). What's been beaten still has to be.
+
 **Moving and removing players:** blinds, the button and the order of play all go by seat, so
 nobody who has been dealt in moves or leaves until the hand is over. It's noted on their seat and
 carried out before the next deal (`src/server/services/seatService.ts`).

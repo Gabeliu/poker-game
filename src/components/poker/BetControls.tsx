@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { BetPreset } from "@/lib/betPresets";
 import { formatChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { DocumentFlag } from "./DocumentFlag";
 
 interface BetControlsProps {
   minAmount: number;
@@ -116,15 +117,18 @@ export function BetControls({
     );
   };
   const behind = playerChips - (amount - playerCurrentBet);
+  const along = maxAmount > minAmount ? (amount - minAmount) / (maxAmount - minAmount) : 1;
 
   return (
     // Two groups — choosing the amount, and the shortcuts + confirm — stacked
     // by default; on a short desktop window the stylesheet sets them side by
-    // side (see .bet-controls) so the panel doesn't take the table's room.
+    // side, and on a phone in four tight rows (see .bet-controls), so the
+    // panel doesn't take the table's room.
     <div data-shove={amount === maxAmount}
       className="bet-controls flex w-full min-w-[17.5rem] max-w-md flex-col gap-2.5 rounded-2xl border border-white/10 bg-black/55 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl duration-200">
+      <DocumentFlag name="raising" />
       <div className="bet-controls-group flex flex-col gap-2.5">
-      <p className="text-xs text-[var(--text-secondary)]">
+      <p className="bet-info text-xs text-[var(--text-secondary)]">
         {currentBetAmount > 0 && (
           <>
             {t.bet.toCall} <span className="text-[var(--text-primary)]">{formatChips(currentBetAmount)}</span>
@@ -134,7 +138,7 @@ export function BetControls({
         {actionLabel === "Raise" ? t.bet.minRaise : t.bet.minBet} <span className="text-[var(--text-primary)]">{formatChips(minAmount)}</span>
       </p>
 
-      <div className="flex items-center gap-2">
+      <div className="bet-stepper flex items-center gap-2">
         {stepButton(-1, amount <= minAmount)}
         <input
           type="text"
@@ -178,12 +182,13 @@ export function BetControls({
         max={Math.max(minAmount, maxAmount)}
         value={amount}
         onChange={(e) => setClamped(Number(e.target.value))}
-        className="h-1.5 w-full cursor-pointer accent-[var(--accent-lime)]"
+        style={{ "--along": along } as CSSProperties}
+        className="bet-slider w-full cursor-pointer"
       />
       </div>
 
       <div className="bet-controls-group flex flex-col gap-2.5">
-      <div className="flex gap-1.5">
+      <div className="bet-presets flex gap-1.5">
         {presets.map((opt) => (
           <button
             key={opt.key}
@@ -206,7 +211,7 @@ export function BetControls({
         {t.bet.behind(<span className="font-semibold text-[var(--text-primary)]">{formatChips(Math.max(0, behind))}</span>)}
       </p>
 
-      <div className="flex gap-2">
+      <div className="bet-keys flex gap-2">
         <button
           onClick={onCancel}
           className="min-h-[46px] rounded-lg border border-white/10 px-4 text-sm text-[var(--text-secondary)] transition-colors hover:bg-white/5 sm:min-h-0 sm:py-2"

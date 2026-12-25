@@ -39,7 +39,7 @@ export function LanguageToggle({ variant = "bar", className }: { variant?: "bar"
           data-testid={`lang-${l}`}
           className={cn(
             variant === "menu" &&
-              "rounded px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)] aria-pressed:bg-[var(--accent-lime)] aria-pressed:text-[var(--accent-lime-foreground)]"
+              "rounded px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] aria-pressed:bg-[var(--accent-lime)] aria-pressed:text-[var(--accent-lime-foreground)]"
           )}
           onClick={() => {
             if (lang === l) return;

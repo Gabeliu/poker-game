@@ -20,6 +20,8 @@ export function HostRequestsPanel({ requests, onResolve, hideFloating }: HostReq
   const t = useT();
   const pending = requests.filter((r) => r.status === "pending");
   const [dismissedFloating, setDismissedFloating] = useState<Set<string>>(new Set());
+  /** The bell's own list is open: it has the same request in it. */
+  const [listOpen, setListOpen] = useState(false);
 
   // Auto-surface the newest pending request as a floating card, independent
   // of the bell popover — the popover stays for browsing/queueing when
@@ -33,7 +35,7 @@ export function HostRequestsPanel({ requests, onResolve, hideFloating }: HostReq
 
   return (
     <>
-      {newest && !hideFloating && (
+      {newest && !hideFloating && !listOpen && (
         <div className="absolute right-4 top-16 z-50 sm:right-6">
           <BuyInRequest
             playerName={newest.playerDisplayName}
@@ -46,7 +48,7 @@ export function HostRequestsPanel({ requests, onResolve, hideFloating }: HostReq
         </div>
       )}
 
-      <Popover>
+      <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="ghost"

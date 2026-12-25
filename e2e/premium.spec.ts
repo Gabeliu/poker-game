@@ -130,6 +130,47 @@ test.describe("Tycoon, for G-Money", () => {
     await expect(host.locator('[data-testid="ability"][data-char="tycoon"][data-kind="win"]')).toBeVisible({ timeout: 8_000 });
   });
 
+  test("every game in the Back Room is open to G-Money, and to nobody else, on a phone", async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })).newPage();
+    const locked = page.locator('[data-testid^="stage-"][data-state="locked"]');
+    const pass = page.getByTestId("vip-pass");
+    const play = page.getByTestId("back-room-play");
+    await page.goto("/back-room");
+    await expect(locked).toHaveCount(9);
+    const name = page.getByTestId("back-room-name");
+    await name.fill("Bea");
+    await page.getByTestId("stage-shark").tap();
+    await expect(play).toBeDisabled();
+
+    // The name alone opens nothing, and a wrong passcode says so.
+    await name.fill("g-money");
+    await expect(play).toHaveText("Open every door");
+    await play.tap();
+    await expect(page.getByTestId("vip-pass-error")).toHaveText("That name is G-Money's. Enter the passcode, or pick another name.");
+    await pass.fill("not it");
+    await pass.blur();
+    await expect(page.getByTestId("vip-pass-error")).toHaveText("That's not the G-Money passcode.");
+    await expect(locked).toHaveCount(9);
+
+    await pass.fill(OWNER_KEY);
+    await play.tap();
+    await expect(locked).toHaveCount(0);
+    await expect(page.getByTestId("back-room-progress")).toHaveText("0/10"); // open isn't beaten
+    await expect(play).toHaveText("Play Shark");
+
+    // Remembered; and it goes with the name.
+    await name.fill("Bea");
+    await expect(locked).toHaveCount(9);
+    await name.fill("G-Money");
+    await expect(locked).toHaveCount(0);
+    await page.getByTestId("stage-shark").tap();
+    await play.tap();
+    if (await page.getByTestId("character-picker").waitFor({ timeout: 2500 }).then(() => true, () => false)) await page.getByTestId("character-picker-confirm").tap();
+    await expect(page.getByTestId("versus")).toContainText("Shark", { timeout: 20_000 });
+    await page.goto("/back-room");
+    await expect(locked).toHaveCount(0);
+  });
+
   test("a reload keeps it; another name doesn't have it", async ({ browser }) => {
     const { host, page, room } = await atTable(browser);
     await expect(host.getByTestId("vip-entrance")).toBeVisible({ timeout: 10_000 });

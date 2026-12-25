@@ -316,12 +316,21 @@
   .br-wall { flex: none; grid-auto-rows: clamp(82px, 11.6dvh, 150px); gap: 13px 12px; }
   .br-tile-name { font-size: 12px; }
   .br-stamp { font-size: 10px; padding: 3px 5px; border-width: 2px; }
-  .br-bar { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 12px 20px max(14px, env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); align-items: center; justify-items: stretch; gap: 10px 14px; background: linear-gradient(transparent, var(--ink) 16%); }
-  .br-you input { flex: 1; width: 0; min-width: 0; padding: 0 9px; }
-  .br-you .regular-trigger { width: 46px; }
+  .br-bar { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px; padding: 12px 20px max(14px, env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); align-items: center; justify-items: stretch; gap: 10px 14px; background: linear-gradient(transparent, var(--ink) 11px); }
+  .br-you input { flex: 1; width: 0; min-width: 0; padding: 0 5px 0 8px; }
+  .br-you .regular-trigger { width: clamp(38px, 11vw, 46px); }
   .br-pass { grid-column: 1 / -1; order: -1; }
   .br-play { min-width: 0; min-height: 46px; gap: .3em; padding: 0 .75em; font-size: clamp(14px, 4vw, 24px) !important; }
   .br-play:disabled { font-size: clamp(13px, 3.7vw, 21px) !important; }
+  /* "Play Gremlin again" is the longest it gets: the words, not the arrow. */
+  @media (max-width: 459px) { .br-play[data-again] > svg { display: none; } }
+  @media (max-width: 374px) { .br-play:is([data-again], :disabled) { padding: 0 .5em; font-size: 13px !important; } }
+  @media (max-width: 349px) {
+    .br-bar { padding-inline: 14px; column-gap: 10px; }
+    .br-you input { padding: 0 1px 0 5px; }
+    .br-you .regular-trigger { width: 36px; }
+    .br-play > svg { display: none; }
+  }
 
   .vs-theirs { clip-path: polygon(0 0, 100% 0, 100% 43%, 0 52%); }
   .vs-mine { clip-path: polygon(0 53.4%, 100% 44.4%, 100% 100%, 0 100%); }
@@ -423,7 +432,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .br-bg i { animation: br-slab .42s cubic-bezier(.2, .9, .2, 1); }
   .br-stand { animation: br-step-up .4s cubic-bezier(.15, .9, .2, 1.05); }
-  .br-tile[data-state="open"]:not([aria-pressed="true"]) .br-frame { animation: br-next 1.5s ease-in-out infinite; }
+  .br-tile[data-next]:not([aria-pressed="true"]) .br-frame { animation: br-next 1.5s ease-in-out infinite; }
   .br-waiting { animation: br-drop .35s cubic-bezier(.2, 1.4, .4, 1) backwards; }
   .br-coat:hover .coat-hanger { animation: coat-swing .9s ease-out; }
   .br-coat[data-nudge] .coat-hanger { animation: coat-swing 1.1s 1.2s ease-out 2; }

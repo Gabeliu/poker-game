@@ -27,4 +27,12 @@ describe("animation names", () => {
     const used = sheets.flatMap(({ css }) => [...css.matchAll(/animation-name:\s*([\w-]+)/g)].map((m) => m[1]));
     expect(used.filter((name) => name !== "none" && !defined.has(name))).toEqual([]);
   });
+
+  it("that only time a table effect never touch how it looks", () => {
+    // Safari's engine draws an effect that is a hair see-through (.999) in a
+    // layer of its own, cut to the effect's box, which has no size: half of
+    // "ALL IN!" went missing.
+    const css = sheets.map((s) => s.css).join("\n");
+    expect(css.match(/@keyframes cue-life\s*\{(.*)\}/)?.[1].replace(/\s/g, "")).toBe("to{opacity:1;}");
+  });
 });

@@ -32,8 +32,8 @@ describe("vip:check", () => {
     const tables = roomStore.size();
     expect(await check({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
     expect(await check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true, unlocks: [] });
-    // Tycoon is G-Money's, and only on the strength of the passcode.
-    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant"] });
+    // Tycoon, the strategist and an open Back Room are G-Money's, and only on the strength of the passcode.
+    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant", "feature:back-room"] });
     expect(await check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
     expect(await check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
     expect(await check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });

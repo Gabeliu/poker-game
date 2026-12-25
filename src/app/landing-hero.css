@@ -405,10 +405,12 @@
   .opening { min-height: 550px; }
   .opening-bar { inset: max(16px, env(safe-area-inset-top)) 5.5% auto; }
   .opening-bar nav { gap: 6px; }
-  .opening-bar nav > * { height: 38px; min-width: 38px; font-size: 12px; background: var(--paper); color: var(--ink); }
+  .opening-bar nav > * { height: 38px; min-width: 38px; font-size: 12px; background: var(--paper); color: var(--ink); white-space: nowrap; }
   .opening-guide { padding-inline: 11px; gap: 6px; }
   .opening-bar nav svg { height: 16px; width: 16px; }
   .opening-suits { gap: 4px; }
+  @media (max-width: 419px) { .opening-suits { display: none; } .opening-bar { justify-content: center; } }
+  @media (max-width: 349px) { .opening-guide { padding-inline: 8px; gap: 4px; } .opening-bar nav .lang-tile button { padding: 0 6px; } }
   .opening-title { left: 42%; top: max(22%, 66px + 13cqh); width: min(80cqw, 41cqh); }
   .opening-burst { clip-path: polygon(90% 0,100% 0,100% 82%,0 84%,0 66%,18% 55%,0 60%,0 55%,70% 26%,52% 30%,95% 6%,83% 11%); }
   .opening-burst::before { mask-image: linear-gradient(18deg,black 33%, transparent 64%); }
@@ -440,8 +442,12 @@
   .opening-menu { top: 53%; gap: 2.1cqh; width: min(37cqw, 65cqh); }
   .opening-menu > p { font-size: 14px; margin-bottom: 0; }
   .opening-action { font-size: clamp(16px, 4cqh, 22px); }
-  .opening-menu .opening-back-room { font-size: clamp(13px, 3.2cqh, 17px); }
+  .opening-menu .opening-back-room { font-size: clamp(13px, 3.2cqh, 17px); min-height: 34px; }
+  .opening-back-room small { font-size: 10px; }
+  .opening-bar nav .lang-tile { padding: 2px; }
   .opening footer { font-size: 9px; bottom: 2%; }
+  /* The last button is down there. */
+  @media (max-height: 419px) { .opening footer { display: none; } }
   .opening-arm { top: 5%; }
   .opening-disc.far { top: 15%; }
 }

@@ -7,16 +7,17 @@ import { useLayoutEffect, type RefObject } from "react";
  * size while the felt under them keeps shrinking, so they collide. The
  * height is what the seat straight across needs to keep its turned-over
  * cards below the header. */
-const DESIGN_WIDTH = 760;
-const DESIGN_HEIGHT = 560;
-/** Past this the table is too small to read whatever is done; let it clip
- * instead of shrinking into dust. */
-const MIN_SCALE = 0.5;
-/** Phones held upright have their own layout (see the max-width: 767px
- * rules), tuned for exactly this problem already. A phone on its side gets
- * this one at any width: the upright layout is a tall oval that left most
- * of a sideways screen empty. */
-const DESKTOP_QUERY = "(min-width: 768px), (orientation: landscape) and (max-height: 520px)";
+const WIDE = { width: 760, height: 560, min: 0.5 };
+/** The same for a phone held upright, which has its own, smaller layout (see
+ * the max-width: 767px rules). A whole screen's worth of room is more than
+ * this; a small phone, or the raise panel opening, leaves less.
+ *
+ * `min`: past this the table is too small to read whatever is done; let it
+ * clip instead of shrinking into dust. */
+const UPRIGHT = { width: 340, height: 410, min: 0.6 };
+/** Which of the two. A phone on its side gets the wide one at any width: the
+ * upright layout is a tall oval that left most of a sideways screen empty. */
+const WIDE_QUERY = "(min-width: 768px), (orientation: landscape) and (max-height: 520px)";
 
 /**
  * Scales the whole table down, as one piece, when its area is smaller than
@@ -26,30 +27,31 @@ const DESKTOP_QUERY = "(min-width: 768px), (orientation: landscape) and (max-hei
  * `wrapRef` is the element that carries the scale (`.poker-table-wrap`); the
  * space available is its parent's (`.table-stage`). The scale is published as
  * the `--table-scale` custom property, which the stylesheet turns into a
- * `zoom` and a matching enlargement of the layout box, so the scaled table
- * still fills the stage exactly.
+ * `transform` and a matching enlargement of the layout box, so the scaled
+ * table still fills the stage exactly.
  */
 export function useTableScale(wrapRef: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
     const stage = wrap?.parentElement;
     if (!wrap || !stage) return;
-    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const wide = window.matchMedia(WIDE_QUERY);
 
     const apply = () => {
       const { width, height } = stage.getBoundingClientRect();
-      const wanted = desktop.matches && width > 0 && height > 0 ? Math.min(1, width / DESIGN_WIDTH, height / DESIGN_HEIGHT) : 1;
+      const design = wide.matches ? WIDE : UPRIGHT;
+      const wanted = width > 0 && height > 0 ? Math.min(1, width / design.width, height / design.height) : 1;
       // Two decimals: a pixel of window resizing shouldn't re-lay-out the table.
-      const scale = Math.max(MIN_SCALE, Math.round(wanted * 100) / 100);
+      const scale = Math.max(design.min, Math.round(wanted * 100) / 100);
       wrap.style.setProperty("--table-scale", String(scale));
     };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(stage);
-    desktop.addEventListener("change", apply);
+    wide.addEventListener("change", apply);
     return () => {
       observer.disconnect();
-      desktop.removeEventListener("change", apply);
+      wide.removeEventListener("change", apply);
       wrap.style.removeProperty("--table-scale");
     };
   }, [wrapRef]);

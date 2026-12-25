@@ -20,8 +20,9 @@ export interface Who {
 
 type Source = (who: Who) => readonly Entitlement[] | Promise<readonly Entitlement[]>;
 
-/** The house's gifts: Tycoon and the assistant were made for G-Money. */
-const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon", "feature:assistant"] : []);
+/** The house's gifts: Tycoon and the assistant were made for G-Money, and
+ * the Back Room is their own. */
+const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon", "feature:assistant", "feature:back-room"] : []);
 
 const SOURCES: readonly Source[] = [gifts];
 

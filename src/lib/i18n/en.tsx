@@ -446,6 +446,9 @@ export const en = {
     tagline: "Nine games, then the owner. Take every chip, and the next chair is yours.",
     /** Once the owner's been beaten. */
     newOwner: "Under new ownership.",
+    /** For G-Money, who can play any of them from the start. */
+    allOpen: "Your house, G-Money. Every door’s open.",
+    openAll: "Open every door",
     tellIntro: "Everyone in here has a tell: something that slips out just before they act. Learn it, then use it.",
     progress: (n: number, of: number) => `${n}/${of}`,
     progressLong: (n: number, of: number) => `${n} of ${of} games won`,

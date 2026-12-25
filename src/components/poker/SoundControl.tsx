@@ -84,7 +84,7 @@ export function SoundControl() {
           {s.enabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" collisionPadding={8} className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/10 bg-black/85 p-3 backdrop-blur-xl">
+      <PopoverContent align="end" collisionPadding={8} className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto border-white/10 bg-[#11181b] p-3">
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/8 pb-3">
           <span className="text-xs text-[var(--text-secondary)]">{t.language.label}</span>
           <LanguageToggle variant="menu" />

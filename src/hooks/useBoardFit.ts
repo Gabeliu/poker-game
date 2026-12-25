@@ -8,8 +8,15 @@ const MIN_FIT = 0.45;
 /** Smallest they'll be scaled to purely to stay clear of other players'
  * seats. Below this a readable board matters more than a small overlap. */
 const MIN_CLEAR_FIT = 0.7;
+/** The same for what the lobby says, which is small print to begin with. */
+const MIN_LOBBY_CLEAR_FIT = 0.88;
 /** Breathing room kept between the board and a seat it's steering around. */
 const SEAT_GAP = 3;
+/** What it steers around: other players and their cards; and in the lobby,
+ * where most seats are empty, the open seats too (only the small mark of one
+ * that isn't being offered). */
+const OBSTACLES = ".player-seat .seat-panel, .player-seat .opponent-cards";
+const LOBBY_OBSTACLES = `${OBSTACLES}, .empty-seat:not(.empty-seat-recessive), .empty-seat-recessive .empty-avatar`;
 
 interface Box {
   left: number;
@@ -96,7 +103,7 @@ export function useBoardFit(
           .map((el) => el.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0)
           .map((r) => ({ left: r.left - centreX, right: r.right - centreX, top: r.top - natural.top, bottom: r.bottom - natural.top }));
-        const obstacles: Box[] = [...table.querySelectorAll<HTMLElement>(".player-seat .seat-panel, .player-seat .opponent-cards")]
+        const obstacles: Box[] = [...table.querySelectorAll<HTMLElement>(waiting ? LOBBY_OBSTACLES : OBSTACLES)]
           .map((el) => el.getBoundingClientRect())
           .filter((r) => r.width > 0 && r.height > 0)
           .map((r) => ({ left: r.left - SEAT_GAP, top: r.top - SEAT_GAP, right: r.right + SEAT_GAP, bottom: r.bottom + SEAT_GAP }));
@@ -108,7 +115,7 @@ export function useBoardFit(
           });
 
         if (obstacles.length > 0 && parts.length > 0 && free > 0) {
-          search: for (let scale = fit; scale >= Math.min(fit, MIN_CLEAR_FIT) - 0.001; scale -= 0.02) {
+          search: for (let scale = fit; scale >= Math.min(fit, waiting ? MIN_LOBBY_CLEAR_FIT : MIN_CLEAR_FIT) - 0.001; scale -= 0.02) {
             const height = natural.height * scale;
             const slack = Math.max(0, free - height);
             const centred = top + slack / 2;

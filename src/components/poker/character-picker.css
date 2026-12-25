@@ -494,6 +494,28 @@
   .pick-roster strong { font-size: 11px; }
 }
 
+/* ---------- a phone on its side ----------
+   One above the other, the portrait and the button left nothing of the name
+   or the words between them. Side by side: them on the left, and what they
+   are on the right, scrolling over the button. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pick { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; min-height: 0; overflow: hidden; }
+  .pick-top { flex-wrap: nowrap; padding: 8px max(14px, env(safe-area-inset-right)) 2px max(14px, env(safe-area-inset-left)); }
+  .pick-step { order: 1; margin-left: auto; }
+  .pick-close { margin-left: 0; width: 34px; height: 34px; }
+  .pick-roster { padding: 6px 14px 10px; }
+  .pick-roster button { height: 50px; }
+  /* the colour stops short of the words, which are paper on ink */
+  .pick-slab { inset: -10% 66% -10% -12%; height: auto; clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); }
+  .pick-hero { grid-template-columns: minmax(0, 33fr) minmax(0, 67fr); align-items: stretch; gap: 14px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  .pick-portrait { height: auto; margin: 0; }
+  .pick-lock { inset: 0; height: auto; }
+  .pick-info { align-content: start; gap: 8px; padding: 0 8px 0 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .pick[data-char] .pick-info h2 { margin: 0 0 4px; font-size: clamp(34px, 12.5vh, 50px); line-height: 1; }
+  .pick-info > .pick-monitor { width: 100%; max-width: 400px; height: 250px; aspect-ratio: auto; justify-self: start; }
+  .pick-go { bottom: 0; margin: 0 6px 10px 2px; padding: 11px 24px; font-size: 19px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pick, .pick-names span, .pick-portrait img, .pick-slab, .pick-info, .pick-motif, .pick-sheen, .pick-info h2, .pick-roster button::after, .pick-lock, .premium-padlock { animation: none !important; }
 }

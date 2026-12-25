@@ -1,8 +1,9 @@
 import { PREMIUM_IDS, characterById, isPlayableCharacter, type CharacterId, type PremiumId } from "./characters";
 
 /** Things to unlock that aren't a character: the strategy assistant
- * (src/server/assistant). */
-export const FEATURES = ["assistant"] as const;
+ * (server/services/assistant.ts), and every game in the Back Room from the
+ * start instead of one at a time. */
+export const FEATURES = ["assistant", "back-room"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /**

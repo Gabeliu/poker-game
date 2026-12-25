@@ -115,7 +115,7 @@ export function AppShell({ left, right, children }: AppShellProps) {
             <button
               aria-label={t.shell.closeSidebar}
               onClick={() => setMobileDrawer(null)}
-              className="mb-2 flex h-7 w-7 shrink-0 items-center justify-center self-end rounded-md text-[var(--text-secondary)] hover:bg-white/8"
+              className="mb-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center self-end rounded-md text-[var(--text-secondary)] hover:bg-white/8"
             >
               <X className="h-4 w-4" />
             </button>

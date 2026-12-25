@@ -71,7 +71,8 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 right-2"
+              // (A finger's worth of room to tap, round a small cross.)
+              className="absolute top-2 right-2 after:absolute after:-inset-2"
               size="icon-sm"
             >
               <XIcon
