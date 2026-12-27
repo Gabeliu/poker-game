@@ -40,6 +40,9 @@ import { clientIp, readConnection } from "@/server/connection";
 import { grantVip, provenVip } from "@/server/vipPass";
 import { unlocksFor } from "@/server/entitlements";
 import { addBot, pickRegular, removeBot } from "@/server/ai/botService";
+import { acted, carryOn, changeAcademy, createAcademy, academyOf, goBack, hinted, nextHand, noted, summary, assertStudent } from "@/server/academy/table";
+import { cleanNote, loadProfile, shownProfile } from "@/server/academy/record";
+import { dataPass } from "@/server/academy/data";
 import { startBotDriver } from "./botDriver";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -84,10 +87,14 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
       const unlocks = await unlocksFor({ vip: provenVip(vip) });
       if (!socket.connected) return; // gone while we looked that up
-      const solo = payload.run !== undefined;
-      const { room, playerId, playerToken } = solo
-        ? createBackRoom(payload.displayName, payload.run, payload.character, unlocks)
-        : createRoom(payload.displayName, payload.settings ?? {});
+      const study = payload.academy !== undefined, solo = payload.run !== undefined || study;
+      const record = study ? await academyRecord(vip, unlocks) : null;
+      if (!socket.connected) return;
+      const { room, playerId, playerToken } = study
+        ? createAcademy(payload.displayName, payload.academy, payload.character, unlocks, record)
+        : solo
+          ? createBackRoom(payload.displayName, payload.run, payload.character, unlocks)
+          : createRoom(payload.displayName, payload.settings ?? {});
       const created = room.players.find((p) => p.id === playerId);
       if (created) markSpecial(created, vip, unlocks);
       if (!solo) applyJoinCharacter(room, playerId, payload.character);
@@ -103,7 +110,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       // Its AI players are here already: have them noticed, and say hello.
       if (solo) void broadcastRoomState(io, room.id);
     } catch (err) {
-      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && err.code === "vip-pass" ? err.code : undefined });
+      ack({ ok: false, error: errorMessage(err), code: err instanceof RoomServiceError && (err.code === "vip-pass" || err.code === "academy-locked") ? err.code : undefined });
     }
   });
 
@@ -320,6 +327,8 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const room = getRoomOrThrow(payload.roomId);
       const playerId = requirePlayerId(socket);
       assertHost(room, playerId);
+      // (The Academy deals its own: academy:next.)
+      if (room.academy) assertOpenTable(room);
       // Must be checked before touching the timer or deck: a duplicate/stray
       // start request mid-reveal would otherwise cancel the pending reveal
       // timer and swap the deck out from under the runout, then throw —
@@ -485,6 +494,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const playerId = requirePlayerId(socket);
       const player = room.players.find((p) => p.id === playerId);
       if (!player) throw new RoomServiceError("Player not found in this room.");
+      if (room.academy) assertOpenTable(room);
       player.sittingOut = payload.sittingOut;
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
@@ -537,6 +547,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
         return;
       }
       ack({ ok: true });
+      acted(room);
       void broadcastRoomState(io, room.id);
       scheduleTurnTimer(io, room.id);
       scheduleHandFlowTimer(io, room.id);
@@ -662,6 +673,64 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       ack({ ok: false, error: errorMessage(err) });
     }
   });
+  // GTO Academy: each checks it's a table there, and that this player has it.
+  socket.on("academy:record", async (payload, ack) => {
+    try {
+      const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
+      const unlocks = await unlocksFor({ vip: provenVip(vip) });
+      assertStudent(unlocks);
+      ack({ ok: true, profile: shownProfile(await loadProfile(vip!)) });
+    } catch (err) {
+      const code = err instanceof RoomServiceError && (err.code === "vip-pass" || err.code === "academy-locked") ? err.code : undefined;
+      if (!code) console.warn("[academy]", errorMessage(err));
+      ack({ ok: false, error: code ? errorMessage(err) : "Your record couldn't be fetched just now. Try again in a moment.", code });
+    }
+  });
+  const academyCommand = <P extends { roomId: string }>(run: (room: RoomState, playerId: string, payload: P) => void) =>
+    (payload: P, ack: (res: { ok: true } | { ok: false; error: string }) => void) => {
+      try {
+        const room = getRoomOrThrow(payload.roomId);
+        run(room, requirePlayerId(socket), payload);
+        ack({ ok: true });
+        void broadcastRoomState(io, room.id);
+        scheduleTurnTimer(io, room.id);
+        scheduleHandFlowTimer(io, room.id);
+      } catch (err) {
+        ack({ ok: false, error: errorMessage(err) });
+      }
+    };
+  socket.on("academy:go", academyCommand((room, playerId) => carryOn(room, playerId)));
+  socket.on("academy:pause", academyCommand((room, playerId, p) => carryOn(room, playerId, p.on === true)));
+  socket.on("academy:next", academyCommand((room, playerId, p) => nextHand(room, playerId, p)));
+  socket.on("academy:retry", academyCommand((room, playerId, p) => goBack(room, playerId, p.turn)));
+  socket.on("academy:hint", academyCommand((room, playerId) => hinted(room, playerId)));
+  socket.on("academy:change", academyCommand((room, playerId, p) => changeAcademy(room, playerId, p.setup)));
+  // (Neither of these changes anything on the table.)
+  socket.on("academy:note", (payload, ack) => {
+    try {
+      const note = cleanNote(payload.note);
+      if (!note) throw new RoomServiceError("That doesn't look like a decision.");
+      noted(getRoomOrThrow(payload.roomId), requirePlayerId(socket), note);
+      ack({ ok: true });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+  socket.on("academy:summary", (payload, ack) => {
+    try {
+      ack({ ok: true, summary: summary(getRoomOrThrow(payload.roomId), requirePlayerId(socket)) });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
+  socket.on("academy:pass", (payload, ack) => {
+    try {
+      academyOf(getRoomOrThrow(payload.roomId), requirePlayerId(socket));
+      ack({ ok: true, pass: dataPass() });
+    } catch (err) {
+      ack({ ok: false, error: errorMessage(err) });
+    }
+  });
   socket.on("club:call", clubCommand((room, playerId, p) => makeCall(room, playerId, p.kind, p.pick)));
   socket.on("club:throw", (payload, ack) => {
     try {
@@ -683,6 +752,19 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
     rateBySocket.delete(socket.id);
     detachFromRoom(io, socket, "disconnected");
   });
+}
+
+/** The record a practice table adds to. Without it (the database is down)
+ * they can still practise; it just isn't kept. */
+async function academyRecord(vip: VipKind | null, unlocks: Entitlement[]) {
+  assertStudent(unlocks);
+  if (!vip) return null;
+  try {
+    return { who: vip, profile: await loadProfile(vip) };
+  } catch (err) {
+    console.warn("[academy] no record to be had:", errorMessage(err));
+    return null;
+  }
 }
 
 /** Per connection: anything over a generous ceiling (a busy player sends a

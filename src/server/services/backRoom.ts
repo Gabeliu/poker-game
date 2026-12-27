@@ -77,12 +77,15 @@ export function stageOf(room: RoomState): Stage | null {
 /** For what a host can do at an ordinary table and nobody can here. */
 export function assertOpenTable(room: RoomState): void {
   if (room.run) throw new RoomServiceError("You can't do that in the Back Room.");
+  if (room.academy) throw new RoomServiceError("You can't do that at the Academy.");
 }
 
 /** Which of the Regulars this person can't play as here: the ones across
  * the table (at an ordinary table an AI player would make way). */
 export function assertRegularFree(room: RoomState, playerId: string, character: unknown): void {
-  if (!room.run) return;
+  if (!room.run && !room.academy) return;
+  // (Tycoon can sit across from Tycoon.)
+  if (room.academy && character === "tycoon") return;
   if (room.players.some((p) => p.id !== playerId && p.character === (character as CharacterId))) {
     throw new RoomServiceError("That's who you're playing against. Pick another Regular.", "character-taken");
   }

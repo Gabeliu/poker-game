@@ -1,9 +1,9 @@
 import { PREMIUM_IDS, characterById, isPlayableCharacter, type CharacterId, type PremiumId } from "./characters";
 
 /** Things to unlock that aren't a character: the strategy assistant
- * (server/services/assistant.ts), and every game in the Back Room from the
- * start instead of one at a time. */
-export const FEATURES = ["assistant", "back-room"] as const;
+ * (server/services/assistant.ts), every game in the Back Room from the
+ * start instead of one at a time, and the GTO Academy (server/academy). */
+export const FEATURES = ["assistant", "back-room", "academy"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /**

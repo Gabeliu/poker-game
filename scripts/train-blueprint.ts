@@ -11,7 +11,8 @@
 import { writeFileSync } from "node:fs";
 import { brotliCompressSync, constants } from "node:zlib";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
-import { BLUEPRINT_FILE, DEPTHS, blueprintSpec } from "../src/server/ai/solver/blueprint";
+import { DEPTHS, blueprintSpec } from "../src/server/ai/solver/blueprint";
+import { BLUEPRINT_FILE } from "../src/server/ai/solver/files";
 import { handSet, randomFrom } from "../src/server/ai/solver/cards";
 import { Solver, anyHand } from "../src/server/ai/solver/cfr";
 import { buildTree } from "../src/server/ai/solver/tree";

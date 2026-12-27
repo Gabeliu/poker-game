@@ -6,6 +6,7 @@ import { decideAction } from "@/server/ai/decide";
 import { observeTable, tableNotes } from "@/server/ai/observer";
 import { PERSONALITIES, SKILL } from "@/server/ai/personalities";
 import { BB, blueprintFor, chances } from "@/server/ai/solver/blueprint";
+import "@/server/ai/solver/files";
 import { Brain, legalMoves, type Limits } from "@/server/ai/solver/brain";
 import { KINDS, comboOf, handSet, kindName, randomFrom, rankHands } from "@/server/ai/solver/cards";
 import { Solver, anyHand, rangeFor } from "@/server/ai/solver/cfr";

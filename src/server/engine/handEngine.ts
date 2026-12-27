@@ -14,6 +14,8 @@ import { getEligiblePlayers, getStartHandError, getPlayersStillInHand, getPlayer
  * server-driven, one-street-at-a-time reveal (see beginRunout/continueRunout). */
 export interface HandFlowOptions {
   paced?: boolean;
+  /** startHand only: who has the button, instead of whoever's next. */
+  dealerSeat?: number;
 }
 
 export class HandEngineError extends Error {}
@@ -94,7 +96,9 @@ export function startHand(room: RoomState, deck: Deck, opts?: HandFlowOptions): 
   // Dealer rotation: previous hand's dealer seat carries over in room.hand.
   const previousDealerSeat = room.hand.dealerSeat;
   const dealerSeat =
-    room.hand.handNumber === 0
+    opts?.dealerSeat !== undefined && eligible.some((p) => p.seat === opts.dealerSeat)
+      ? opts.dealerSeat
+      : room.hand.handNumber === 0
       ? eligible[0].seat
       : nextPlayerAfterSeat(eligible, previousDealerSeat)?.seat ?? eligible[0].seat;
 

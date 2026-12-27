@@ -211,6 +211,12 @@ export function tableNotes(roomId: string): TableNotes | undefined {
   return tables.get(roomId);
 }
 
+/** The table's gone back to an earlier moment (the Academy: having another
+ * go): what had been seen by then, and `view`, what there is to see now. */
+export function rewindTable(view: ClientRoomView, hand: HandNotes, stats: Map<string, PlayerStats>): void {
+  tables.set(view.id, { last: snapshot(view), stats, hand });
+}
+
 export function forgetTable(roomId: string): void {
   tables.delete(roomId);
 }

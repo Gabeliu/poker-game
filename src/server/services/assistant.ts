@@ -38,6 +38,8 @@ function assertUnlocked(player: Player): void {
 export function startAssist(room: RoomState, playerId: string, open = false): void {
   const player = person(room, playerId);
   assertUnlocked(player);
+  // (The coach has the floor there.)
+  if (room.academy) throw new RoomServiceError("You can't do that at the Academy.");
   if (room.assist && room.assist.by !== playerId) throw new RoomServiceError("Someone else has the strategist at this table.");
   const others = othersHere(room.players, playerId).length > 0;
   if (others && !open) throw new RoomServiceError("With other people at the table, the strategist only comes in with a tag they can all see.");

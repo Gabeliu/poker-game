@@ -57,6 +57,13 @@ export class Deck {
     return Array.from({ length: count }, () => this.draw());
   }
 
+  /** The same cards in the same order, to go back to. */
+  copy(): Deck {
+    const deck = Object.create(Deck.prototype) as Deck;
+    deck.cards = [...this.cards];
+    return deck;
+  }
+
   remaining(): number {
     return this.cards.length;
   }

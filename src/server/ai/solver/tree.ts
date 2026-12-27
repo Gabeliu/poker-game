@@ -67,6 +67,9 @@ export interface TreeSpec {
    * in the tree whatever `sizes` says, so nothing has to be rounded to the
    * nearest size. */
   path?: readonly Move[];
+  /** Sizes to try at the decision the path leads to, instead of `sizes`
+   * (shares of the pot), and street totals that have to be among them. */
+  here?: { bet: readonly number[]; raise: readonly number[]; also?: readonly number[] };
   /** No betting after this street: the rest of the board is dealt out and
    * the better hand wins. For a quick answer before the flop. */
   checkdown?: boolean;
@@ -117,7 +120,8 @@ export function buildTree(spec: TreeSpec): Tree {
     // The street total at which this player is all in.
     const ceiling = mine + (stack - mineIn);
     const pot = spec.pot + in0 + in1;
-    const sizes = spec.sizes[street];
+    const last = path !== null && !path.length, here = last ? spec.here : undefined;
+    const sizes = here ? { ...spec.sizes[street], ...here, most: Math.max(spec.sizes[street].most, raises + 1) } : spec.sizes[street];
 
     const moves: Move[] = owed > 0 ? [{ kind: "fold", to: 0, allIn: false }, { kind: "call", to: theirs, allIn: theirs >= ceiling - 1e-6 }] : [{ kind: "check", to: 0, allIn: false }];
     const canRaise = ceiling > theirs + 1e-6 && (owed <= 0 || theirs < ceiling);
@@ -132,11 +136,11 @@ export function buildTree(spec: TreeSpec): Tree {
       }
       const list = tos.map((to) => Math.max(to, least)).map((to) => (to >= ceiling * NEARLY_ALL + mine * (1 - NEARLY_ALL) ? ceiling : to));
       if (sizes && ceiling - theirs <= sizes.shoveUnder * (pot + owed) && raises <= sizes.most) list.push(ceiling);
-      const real = path?.[0]?.kind === "raise" ? Math.min(path[0].to, ceiling) : null;
+      const reals = [...(path?.[0]?.kind === "raise" ? [path[0].to] : []), ...(here?.also ?? [])].map((to) => Math.min(to, ceiling));
       const sorted = [...new Set(list.map((to) => Math.round(to * 100) / 100))].sort((x, y) => x - y);
       // Two sizes a hair apart are one.
       const kept = sorted.filter((to, i) => i === 0 || to >= ceiling || to > sorted[i - 1] * 1.12);
-      if (real !== null) {
+      for (const real of reals) {
         // The one they really made stands in for its nearest neighbour.
         const near = kept.findIndex((to) => Math.abs(to - real) <= real * 0.18 && (to < ceiling || real >= ceiling));
         if (near >= 0) kept[near] = real;

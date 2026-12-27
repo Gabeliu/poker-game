@@ -12,6 +12,7 @@ import type { Entitlement } from "./entitlements";
 import type { BotInfo } from "./bots";
 import type { RunState } from "./backRoom";
 import type { AssistState } from "./assist";
+import type { AcademyTable } from "./academy";
 
 // ---------- Primitives ----------
 
@@ -365,6 +366,9 @@ export interface RoomState {
   /** A Back Room game (lib/backRoom.ts): one person against the Regulars.
    * Absent at every ordinary table. */
   run?: RunState;
+  /** A practice table at the GTO Academy (lib/academy.ts): one person, AI
+   * players, and a coach. Absent everywhere else. */
+  academy?: AcademyTable;
   /** The game around the game: Rep, calls, dares (lib/club.ts).
    * Absent until the first broadcast; never read by the hand engine. */
   club?: ClubState;

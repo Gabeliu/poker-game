@@ -10,7 +10,7 @@ import { generatePlayerId, generatePlayerToken, generateRoomId } from "@/server/
 
 export class RoomServiceError extends Error {
   /** Machine-readable kind, for the few errors a client reacts to specifically. */
-  constructor(message: string, readonly code?: "name-taken" | "character-taken" | "character-locked" | "vip-pass") {
+  constructor(message: string, readonly code?: "name-taken" | "character-taken" | "character-locked" | "vip-pass" | "academy-locked") {
     super(message);
   }
 }
@@ -173,6 +173,7 @@ export function joinRoom(
   }
 
   if (room.run) throw new RoomServiceError("That table's in the Back Room: one person at a time.");
+  if (room.academy) throw new RoomServiceError("That's a practice table at the Academy: one person at a time.");
 
   if (room.status === "in-hand" && !room.settings.allowJoinDuringHand) {
     throw new RoomServiceError("This room isn't accepting new players while a hand is in progress.");
@@ -365,7 +366,7 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
     ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
     // G-Money's own business, unless it's on with other people here.
     ...(assist && (assist.open || assist.by === viewer?.id) && { assist }),
-    ...(viewer?.id === room.hostPlayerId && !room.run && { buyIns: buyInSummary(room) }),
+    ...(viewer?.id === room.hostPlayerId && !room.run && !room.academy && { buyIns: buyInSummary(room) }),
     players: players.map((p) =>
       p.id === viewerPlayerId
         ? { ...toPublicPlayer(p, "self"), holeCards: seen }

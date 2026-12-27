@@ -12,7 +12,8 @@ import { Deck } from "@/server/engine/deck";
  * here: `rooms`, `decks`, and the socket.io adapter.
  */
 
-/** How long a Back Room game waits for its one player. */
+/** How long a Back Room game, or a table at the Academy, waits for its one
+ * player. */
 const SOLO_IDLE_MS = 45 * 60 * 1000;
 
 const rooms = new Map<string, RoomState>();
@@ -79,8 +80,7 @@ export const roomStore = {
     }
     return deck;
   },
-  replaceDeck(roomId: string): Deck {
-    const deck = new Deck();
+  replaceDeck(roomId: string, deck: Deck = new Deck()): Deck {
     decks.set(roomId, deck);
     return deck;
   },
@@ -196,8 +196,8 @@ export const roomStore = {
     for (const [roomId, since] of [...emptySince]) {
       // Nobody else is coming back to a Back Room game: it's kept for a
       // reload or a dropped phone, not for the evening.
-      const run = rooms.get(roomId)?.run;
-      const keep = !run ? maxIdleMs : Math.min(maxIdleMs, run.status === "playing" ? SOLO_IDLE_MS : 0);
+      const { run, academy } = rooms.get(roomId) ?? {};
+      const keep = academy ? Math.min(maxIdleMs, SOLO_IDLE_MS) : !run ? maxIdleMs : Math.min(maxIdleMs, run.status === "playing" ? SOLO_IDLE_MS : 0);
       if (now - since >= keep) {
         roomStore.delete(roomId);
         reaped.push(roomId);

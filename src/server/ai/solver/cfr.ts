@@ -53,6 +53,25 @@ interface TurnCard {
 
 type Mode = "learn" | "average" | "best";
 
+/** One time round, as one hand at one decision saw it. */
+export interface Sample {
+  /** How much it counts: later times round, more. */
+  weight: number;
+  /** What each move came to, in chips against folding there. */
+  worth: Float64Array;
+  /** The share of the pot the hand would have had on this time's cards, had
+   * they simply been turned over. Its average is known (it's the hand's
+   * equity), so it tells how lucky the cards were: see `settled`. */
+  luck: number;
+}
+
+/** Someone who folds or raises so many times as often as the solve has it. */
+export interface Tilt {
+  player: Seat;
+  fold: number;
+  raise: number;
+}
+
 export class Solver {
   readonly tree: Tree;
   readonly set: HandSet;
@@ -85,6 +104,8 @@ export class Solver {
   private bad = 0.5;
   private weight = 1;
   private weights = 0;
+  private watched: { node: TreeNode; h: number; samples: Sample[] } | null = null;
+  private tilt: Tilt | null = null;
 
   constructor(spec: SolveSpec) {
     this.tree = spec.tree;
@@ -225,6 +246,17 @@ export class Solver {
       const o = m * rows;
       for (let r = 0; r < rows; r++) sigma[o + r] = sum[r] > 0 ? sigma[o + r] / sum[r] : even;
     }
+    const { tilt } = this;
+    if (tilt && tilt.player === node.player && this.mode === "average") {
+      for (let r = 0; r < rows; r++) {
+        let all = 0;
+        for (let m = 0; m < moves; m++) {
+          const { kind } = node.moves[m];
+          all += sigma[m * rows + r] *= kind === "fold" ? tilt.fold : kind === "raise" ? tilt.raise : 1;
+        }
+        if (all > 0) for (let m = 0; m < moves; m++) sigma[m * rows + r] /= all;
+      }
+    }
     return sigma;
   }
 
@@ -288,6 +320,7 @@ export class Solver {
       else for (let h = 0; h < n; h++) out[h] += value[h] * sigma[o + h];
     }
     if (!learning) return;
+    if (this.watched?.node === node) this.note(node, reach, depth);
     const { regret, good, bad } = this;
     for (let m = 0; m < moves; m++) {
       const value = this.buffer(depth, 1 + m), o = at + m * rows;
@@ -295,6 +328,43 @@ export class Solver {
       if (group) for (let h = 0; h < n; h++) regret[o + group[h]] += value[h] - out[h];
       else for (let h = 0; h < n; h++) regret[o + h] += value[h] - out[h];
     }
+  }
+
+  // ---------------------------------------------------------------- watching
+
+  /** Keeps an account of what each move is worth to one hand at a decision
+   * on the root's street, every time round from here on: the solve works
+   * it out anyway, and its average is the answer. */
+  watch(node: TreeNode, h: number): Sample[] {
+    if (this.watched?.node !== node || this.watched.h !== h) this.watched = { node, h, samples: [] };
+    return this.watched.samples;
+  }
+
+  private note(node: TreeNode, reach: Float32Array, depth: number): void {
+    const { h, samples } = this.watched!, p = node.player;
+    const { met, luck } = this.luckOf(h, reach);
+    if (met <= 0) return;
+    const already = p ? node.in1 : node.in0;
+    samples.push({ weight: this.weight, luck, worth: Float64Array.from(node.moves, (_, m) => this.buffer(depth, 1 + m)[h] / met + already) });
+  }
+
+  /** How much of the other's range a hand meets, and its share of the pot
+   * against that on the cards dealt this time. */
+  private luckOf(h: number, reach: Float32Array): { met: number; luck: number } {
+    const { n } = this, { a, b } = this.set, x = a[h], y = b[h], { percentile } = this.ranked!;
+    let met = 0, won = 0, k = 1;
+    const dealt: number[] = [];
+    for (let s = this.rootStreet + 1; s <= 3; s++) { k *= DEAL_WEIGHT[s]; dealt.push(this.dealt[s]); }
+    const dead = dealt.includes(x) || dealt.includes(y);
+    for (let i = 0; i < n; i++) {
+      const r = reach[i];
+      if (r === 0 || a[i] === x || b[i] === x || a[i] === y || b[i] === y) continue;
+      met += r;
+      if (dead || dealt.includes(a[i]) || dealt.includes(b[i])) continue;
+      if (percentile[h] > percentile[i]) won += r;
+      else if (percentile[h] === percentile[i]) won += r / 2;
+    }
+    return { met, luck: met > 0 ? (won * k) / met : 0 };
   }
 
   /** Someone let it go. The other's hands count unless they'd share a card. */
@@ -433,6 +503,26 @@ export class Solver {
     return { values: sums, mass };
   }
 
+  /** The same for one hand, board by board, playing on as the solve would,
+   * against someone who plays as it would or leans one way. */
+  worthOf(node: TreeNode, h: number, theirRange: Float32Array, looks: number, tilts: readonly (Tilt | null)[] = [null]): Sample[][] {
+    const p = node.player, out = new Float32Array(this.n), found: Sample[][] = tilts.map(() => []);
+    const already = p ? node.in1 : node.in0, times = this.rootStreet === 3 ? 1 : looks;
+    this.mode = "average";
+    for (let i = 0; i < times; i++) {
+      this.deal();
+      const { met, luck } = this.luckOf(h, theirRange);
+      if (met <= 0) break;
+      tilts.forEach((tilt, t) => {
+        this.tilt = tilt;
+        found[t].push({ weight: 1, luck, worth: Float64Array.from(node.kids, (kid) => { this.walk(kid, p, theirRange, out, 1); return out[h] / met + already; }) });
+      });
+    }
+    this.tilt = null;
+    this.mode = "learn";
+    return found;
+  }
+
   /** On the river: how much a perfect opponent could win from this
    * strategy, in chips a hand on average over both seats. 0 is a Nash
    * equilibrium of this tree. Null on earlier streets, where it can't be
@@ -468,6 +558,31 @@ export class Solver {
     });
     return out;
   }
+}
+
+/**
+ * What each move is worth, from so many times round, and how far off that
+ * might be. How lucky the cards were in each explains most of the ups and
+ * downs; how lucky they should be on average (`fair`, the hand's equity) is
+ * known, so that part can be taken out. `error` is for the difference from
+ * the best move, two times in three.
+ */
+export function settled(samples: readonly Sample[], fair: number): { worth: number[]; error: number[] } | null {
+  // The first few times round, nobody knew how to play yet.
+  const used = samples.length > 40 ? samples.slice(Math.floor(samples.length * 0.15)) : samples;
+  if (!used.length) return null;
+  const moves = used[0].worth.length, all = used.reduce((s, x) => s + x.weight, 0);
+  const luck = used.reduce((s, x) => s + x.weight * x.luck, 0) / all;
+  const spread = used.reduce((s, x) => s + x.weight * (x.luck - luck) ** 2, 0) / all;
+  const fit = (of: (x: Sample) => number) => {
+    const mean = used.reduce((s, x) => s + x.weight * of(x), 0) / all;
+    const slope = spread > 1e-9 && used.length > 8 ? used.reduce((s, x) => s + x.weight * (x.luck - luck) * (of(x) - mean), 0) / all / spread : 0;
+    const left = used.reduce((s, x) => s + (x.weight * (of(x) - mean - slope * (x.luck - luck))) ** 2, 0);
+    return { value: mean + slope * (fair - luck), error: used.length > 1 ? Math.sqrt(left) / all : 0 };
+  };
+  const worth = Array.from({ length: moves }, (_, m) => fit((x) => x.worth[m]).value);
+  const best = worth.indexOf(Math.max(...worth));
+  return { worth, error: worth.map((_, m) => (m === best ? 0 : fit((x) => x.worth[m] - x.worth[best]).error)) };
 }
 
 function shuffle(items: number[], random: () => number): void {

@@ -285,6 +285,8 @@ function rebuy(room: RoomState, bot: Player): void {
 export function tidyBots(room: RoomState, now: number = Date.now()): void {
   const bots = room.players.filter((p) => p.bot);
   if (!bots.length) return;
+  // At the Academy nobody runs out: everyone starts each hand afresh.
+  if (room.academy) return;
   // A Back Room game that's over: whoever lost is still there to be told so.
   if (room.run && room.run.status !== "playing") return;
   // One that made way for a person took its new Regular at the deal: its
@@ -322,7 +324,7 @@ export function tidyBots(room: RoomState, now: number = Date.now()): void {
 /** When the next departure (or rebuy) is due, if any AI player is waiting
  * to go or to buy back in. */
 export function nextBotDeparture(room: RoomState): number | null {
-  if (room.hand.phase !== "hand-complete") return null;
+  if (room.hand.phase !== "hand-complete" || room.academy) return null;
   const ended = handEnds.get(room.id);
   if (!ended || ended.hand !== room.hand.handNumber) return null;
   const waiting = room.players.filter((p) => p.bot && !inThisHand(room, p));

@@ -68,7 +68,7 @@ describe("who can play Tycoon", () => {
     const boss = player();
     const { roomId } = await opened(boss, { displayName: "g-money", vipPass: "goldfish", character: "tycoon" });
     await vi.waitFor(() => expect(boss.me()?.character).toBe("tycoon"));
-    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room"]);
+    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"]);
 
     const host = player();
     const theirs = await opened(host, {});
@@ -161,7 +161,7 @@ describe("who can play Tycoon", () => {
     const back = player();
     expect(await back.ask("room:join", { roomId: made.roomId, displayName: "G-Money", vipPass: "goldfish", playerToken: made.playerToken })).toMatchObject({ ok: true, playerId: made.playerId });
     await vi.waitFor(() => expect(back.me()?.character).toBe("tycoon"));
-    expect(back.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room"]);
+    expect(back.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"]);
   });
 });
 

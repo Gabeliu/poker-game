@@ -2,7 +2,7 @@ import type { Server } from "socket.io";
 import type { ClientToServerEvents, InterServerEvents, ServerToClientEvents, SocketData } from "@/lib/events";
 import type { TableThrow } from "@/lib/club";
 import { buildClientView } from "@/server/services/roomService";
-import { roomStore } from "@/server/services/roomStore";
+import { clearRoomTurnTimer, roomStore } from "@/server/services/roomStore";
 import { continueRunout, forceTimeoutAction, resolveRunItByTimeout, startHand } from "@/server/engine/handEngine";
 import { getStartHandError } from "@/server/engine/seats";
 import { settleClub } from "@/server/services/clubService";
@@ -11,6 +11,7 @@ import { tidyBots } from "@/server/ai/botService";
 import { syncAssist } from "@/server/services/assistant";
 import { syncBackRoom } from "@/server/services/backRoom";
 import { forgetSeatChanges, nextSeatChange, settleSeats } from "@/server/services/seatService";
+import { followAcademy, isHeld, syncAcademy } from "@/server/academy/table";
 import { announceRemoval } from "./removal";
 
 type AppServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -30,6 +31,8 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   if (!room) return;
   // A Back Room game takes note of a finished hand: blinds, won, lost.
   syncBackRoom(room);
+  // At the Academy nobody's on a clock while the coach is talking.
+  syncAcademy(room);
   // Seats the host has changed, once the hand they were waiting on is over.
   syncSeats(io, roomId);
   // AI players that have to go (out of chips, or asked to) leave the table
@@ -50,6 +53,7 @@ export async function broadcastRoomState(io: AppServer, roomId: string): Promise
   // handlers.ts) so a client can tell a stale snapshot from the current one.
   roomStore.bumpVersion(roomId);
   watcher?.(io, roomId);
+  followAcademy(room);
 
   const sockets = await io.in(roomId).fetchSockets();
   for (const socket of sockets) {
@@ -167,7 +171,9 @@ function syncAutoDeal(io: AppServer, roomId: string): void {
  */
 export function scheduleTurnTimer(io: AppServer, roomId: string): void {
   const room = roomStore.get(roomId);
-  if (!room || !room.hand.activePlayerId || !room.hand.turnDeadline) return;
+  if (!room || !room.hand.activePlayerId) return;
+  // No deadline, no clock (the Academy): not the last player's either.
+  if (!room.hand.turnDeadline) return clearRoomTurnTimer(roomId);
 
   const delay = Math.max(0, room.hand.turnDeadline - Date.now());
   const timer = setTimeout(() => {
@@ -199,7 +205,7 @@ export function scheduleHandFlowTimer(io: AppServer, roomId: string): void {
   const decisionDeadline = room.hand.runItDecision?.deadline ?? null;
   const nextRevealAt = room.hand.runout?.nextRevealAt ?? null;
   const target = decisionDeadline ?? nextRevealAt;
-  if (target == null) {
+  if (target == null || isHeld(room)) {
     roomStore.clearRevealTimer(roomId);
     return;
   }

@@ -102,7 +102,7 @@ const ENOUGH: Record<number, number> = { 0: 400, 1: 160, 2: 400, 3: 600 };
 /** Hands a solve works with, at most. A range is about a thousand; with the
  * unlikely ones thinned out (and those left counting for more, so it adds up
  * the same) it goes two or three times faster for much the same answer. */
-const HANDS: Record<number, number> = { 1: 430, 2: 560, 3: COMBOS };
+export const HANDS: Record<number, number> = { 1: 430, 2: 560, 3: COMBOS };
 /** How much of a range is kept however little a move looked like it: the
  * other player isn't the solver. */
 const DOUBT = 0.12;
@@ -271,6 +271,12 @@ export class Brain {
     return { ranges: after, bp: null, node: null, real, quick };
   }
 
+  /** What two players' betting before the flop leaves each of them with. */
+  rangesBefore(spot: Spot, ms: number): Map<string, Weights> {
+    const { ranges } = this.walkPreflop(spot, { hand: spot.hand, streets: new Map(), counted: new Set(spot.log.keys()) }, { ms }, performance.now());
+    return new Map([[spot.players[1].id, ranges[0]], [spot.players[0].id, ranges[1]]]);
+  }
+
   /** Before the flop, solved in a moment, as if nobody could bet after it. */
   private quickPreflop(spot: Spot, sizes: number[], limits: Limits, started: number): Quick | null {
     const [big, button] = spot.players;
@@ -364,7 +370,7 @@ export class Brain {
     let solve = memory.streets.get(street);
     if (!solve || solve.board !== key || !fits(solve, moves, stack)) {
       const mine = spot.hole.length === 2 ? comboOf(spot.hole[0], spot.hole[1]) : -1;
-      ranges = this.thin(ranges, HANDS[street], mine);
+      ranges = thin(ranges, HANDS[street], mine, this.random);
       const set = handSet(board, (c) => c === mine || ranges[0][c] > 0 || ranges[1][c] > 0);
       const me = seats.indexOf(spot.me);
       const lists = ranges.map((r, i) => listed(set, r, i === me ? 0.0015 : 0)) as [Float32Array, Float32Array];
@@ -379,28 +385,6 @@ export class Brain {
     const left = Math.min(ENOUGH[street], limits.iterations ?? Infinity) - solve.solver.iterations;
     if (left > 0) solve.solver.run({ until: Math.max(started + limits.ms, performance.now() + 5), iterations: left });
     return solve;
-  }
-
-  /** Two ranges down to about so many hands between them. */
-  private thin(ranges: [Weights, Weights], target: number, keep: number): [Weights, Weights] {
-    const most = ranges.map((r) => r.reduce((a, b) => Math.max(a, b), 0) || 1);
-    const weight = Float32Array.from({ length: COMBOS }, (_, c) => Math.max(ranges[0][c] / most[0], ranges[1][c] / most[1]));
-    // Those too unlikely to matter go whatever happens.
-    for (let c = 0; c < COMBOS; c++) if (weight[c] < 0.002) weight[c] = 0;
-    let lo = 1, hi = 1e4;
-    const kept = (k: number) => weight.reduce((sum, w) => sum + Math.min(1, w * k), 0);
-    if (kept(hi) > target) for (let i = 0; i < 24; i++) {
-      const mid = Math.sqrt(lo * hi);
-      if (kept(mid) > target) hi = mid;
-      else lo = mid;
-    }
-    const out: [Weights, Weights] = [Float32Array.from(ranges[0]), Float32Array.from(ranges[1])];
-    for (let c = 0; c < COMBOS; c++) {
-      const chance = c === keep ? 1 : Math.min(1, weight[c] * hi);
-      const stays = chance > 0 && this.random() < chance;
-      for (const w of out) w[c] = stays ? w[c] / chance : 0;
-    }
-    return out;
   }
 
   private solvedAnswer(spot: Spot, solve: StreetSolve, nodes: TreeNode[], taken: number[], at: TreeNode, limits: Limits, seats: [string, string]): Answer {
@@ -674,7 +658,7 @@ const habitsOf = (spot: Spot, id: string): Habits => spot.reads[id] ?? { aggress
 /** Every hand they could have with one card face down. */
 const inTheDark = (card: number): number[] => Array.from({ length: 52 }, (_, c) => c).filter((c) => c !== card).map((c) => comboOf(card, c));
 
-function mean(range: Weights, of: (combo: number) => number): number {
+export function mean(range: Weights, of: (combo: number) => number): number {
   let sum = 0, all = 0;
   for (let c = 0; c < COMBOS; c++) if (range[c] > 0) { sum += range[c] * of(c); all += range[c]; }
   return all > 0 ? sum / all : 0;
@@ -682,23 +666,45 @@ function mean(range: Weights, of: (combo: number) => number): number {
 
 /** What's left of a range after a move each hand makes this often, with
  * some doubt that it was made for the reasons the solver would have. */
-function narrow(range: Weights, chance: (combo: number) => number): void {
+export function narrow(range: Weights, chance: (combo: number) => number, doubt = DOUBT): void {
   const usual = mean(range, chance);
-  for (let c = 0; c < COMBOS; c++) if (range[c] > 0) range[c] *= (1 - DOUBT) * chance(c) + DOUBT * Math.max(usual, 1e-4);
+  for (let c = 0; c < COMBOS; c++) if (range[c] > 0) range[c] *= (1 - doubt) * chance(c) + doubt * Math.max(usual, 1e-4);
 }
 
-function weightsAfter(solver: Solver, seat: Seat, nodes: readonly TreeNode[], taken: readonly number[]): Weights {
+/** Two ranges down to about so many hands between them. */
+export function thin(ranges: [Weights, Weights], target: number, keep: number, random: () => number): [Weights, Weights] {
+  const most = ranges.map((r) => r.reduce((a, b) => Math.max(a, b), 0) || 1);
+  const weight = Float32Array.from({ length: COMBOS }, (_, c) => Math.max(ranges[0][c] / most[0], ranges[1][c] / most[1]));
+  // Those too unlikely to matter go whatever happens.
+  for (let c = 0; c < COMBOS; c++) if (weight[c] < 0.002) weight[c] = 0;
+  let lo = 1, hi = 1e4;
+  const kept = (k: number) => weight.reduce((sum, w) => sum + Math.min(1, w * k), 0);
+  if (kept(hi) > target) for (let i = 0; i < 24; i++) {
+    const mid = Math.sqrt(lo * hi);
+    if (kept(mid) > target) hi = mid;
+    else lo = mid;
+  }
+  const out: [Weights, Weights] = [Float32Array.from(ranges[0]), Float32Array.from(ranges[1])];
+  for (let c = 0; c < COMBOS; c++) {
+    const chance = c === keep ? 1 : Math.min(1, weight[c] * hi);
+    const stays = chance > 0 && random() < chance;
+    for (const w of out) w[c] = stays ? w[c] / chance : 0;
+  }
+  return out;
+}
+
+export function weightsAfter(solver: Solver, seat: Seat, nodes: readonly TreeNode[], taken: readonly number[], doubt = DOUBT): Weights {
   const out = solver.startingWeights(seat);
   nodes.forEach((node, i) => {
     if (node.player !== seat || taken[i] === undefined) return;
-    narrow(out, (c) => solver.frequencies(node, solver.set.at[c])[taken[i]]);
+    narrow(out, (c) => solver.frequencies(node, solver.set.at[c])[taken[i]], doubt);
   });
   return out;
 }
 
 /** A range as a list for a hand set, adding up to 1, with at least `floor`
  * of the likeliest hand's weight on every one. */
-function listed(set: HandSet, weights: Weights, floor = 0): Float32Array {
+export function listed(set: HandSet, weights: Weights, floor = 0): Float32Array {
   const out = new Float32Array(set.n);
   let most = 0, sum = 0;
   for (let h = 0; h < set.n; h++) most = Math.max(most, (out[h] = weights[set.combo[h]]));
@@ -709,7 +715,7 @@ function listed(set: HandSet, weights: Weights, floor = 0): Float32Array {
 }
 
 /** Which of a node's moves a real one is. */
-function takenAt(node: TreeNode, m: Pick<Move, "kind" | "to">, ceiling: number, slack: number): number {
+export function takenAt(node: TreeNode, m: Pick<Move, "kind" | "to">, ceiling: number, slack: number): number {
   const to = Math.min(m.to, ceiling);
   if (m.kind !== "raise") {
     const same = node.moves.findIndex((x) => x.kind === m.kind);
@@ -780,7 +786,7 @@ export function legalMoves(spot: Spot, moves: AdviceMove[]): AdviceMove[] {
 }
 
 /** How likely each of the 169 kinds is, the likeliest at 1. */
-function gridOf(range: Weights, dead: readonly number[]): number[] {
+export function gridOf(range: Weights, dead: readonly number[]): number[] {
   const sum = new Float64Array(KINDS), count = new Uint16Array(KINDS), possible = everyHand(dead);
   for (let c = 0; c < COMBOS; c++) if (possible[c]) { sum[KIND[c]] += range[c]; count[KIND[c]]++; }
   const each = Array.from(sum, (v, k) => (count[k] ? v / count[k] : 0));
@@ -789,7 +795,7 @@ function gridOf(range: Weights, dead: readonly number[]): number[] {
 }
 
 /** How much of every hand that's as much as: 1 any two cards. */
-function widthOf(range: Weights): number {
+export function widthOf(range: Weights): number {
   let sum = 0, squares = 0, count = 0;
   for (let c = 0; c < COMBOS; c++) { sum += range[c]; squares += range[c] * range[c]; if (range[c] > 0) count++; }
   return squares > 0 && count ? Math.min(1, (sum * sum) / squares / 1326) : 0;

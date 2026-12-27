@@ -1,6 +1,7 @@
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { Brain, type Advice, type Limits } from "./brain";
+import "./files";
 import type { Spot } from "./spot";
 import { tsWorker } from "./tsWorker";
 import type { Ask, Told } from "./worker";

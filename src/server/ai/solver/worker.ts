@@ -1,5 +1,6 @@
 import { parentPort } from "node:worker_threads";
 import { Brain, type Advice, type Limits } from "./brain";
+import "./files";
 import type { Spot } from "./spot";
 
 /** The solver on a thread of its own, so nobody's table waits for it

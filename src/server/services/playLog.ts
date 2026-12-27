@@ -368,7 +368,7 @@ function quietly(work: Promise<void>) {
 /** Someone opened a table, or joined one (not a reconnect). */
 export function logVisit(room: RoomState, playerId: string, opened: boolean): void {
   const player = room.players.find((p) => p.id === playerId);
-  if (!player) return;
+  if (!player || room.academy) return;
   quietly(getStore().visit({
     name: player.displayName, roomId: room.id, roomName: room.settings.roomName, character: player.character, opened,
   }, Date.now()));
@@ -384,7 +384,7 @@ const seat = (roomId: string, playerId: string) => `${roomId}:${playerId}`;
  * taking their seat over on another device. */
 export function logArrived(room: RoomState, playerId: string, from: Connection): void {
   const player = room.players.find((p) => p.id === playerId);
-  if (!player) return;
+  if (!player || room.academy) return;
   const now = Date.now();
   if (!atTable.has(seat(room.id, playerId))) {
     atTable.set(seat(room.id, playerId), {
@@ -419,7 +419,8 @@ const loggedHands = new Map<string, number>();
  * every broadcast. */
 export function logFinishedHand(room: RoomState): void {
   const { hand } = room;
-  if (hand.phase !== "hand-complete" || !hand.result) return;
+  // Practice at the Academy has a record of its own (server/academy).
+  if (hand.phase !== "hand-complete" || !hand.result || room.academy) return;
   // Run twice: only once the second board has its result too.
   if (hand.secondBoard && !hand.secondBoard.result) return;
   if (loggedHands.get(room.id) === hand.handNumber) return;
@@ -452,6 +453,7 @@ const aiTables = new Set<string>();
 /** Something an AI player did off the felt: sat down, bought back in, or ran
  * out of chips and went. Counted apart from the people. */
 export function logAiEvent(room: RoomState, difficulty: BotDifficulty, what: "seated" | "rebuys" | "busted"): void {
+  if (room.academy) return;
   const counts: AiCounts = { [`${difficulty}:${what}`]: 1 };
   if (what === "seated" && !aiTables.has(room.id)) {
     aiTables.add(room.id);

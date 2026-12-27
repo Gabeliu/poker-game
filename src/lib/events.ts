@@ -17,6 +17,12 @@ import type { Banter } from "./banter";
 import type { Progress, Tell } from "./backRoom";
 import type { TicketError } from "./backRoomTicket";
 import type { AssistAnswer } from "./assist";
+import type { AcademyProfile, AcademySetup, DecisionNote, Practice, Leak, SessionSummary } from "./academy";
+
+/** What the coach needs, worked out ahead of time: where a player's browser
+ * may fetch it from (server/academy/data.ts), and which edition it is. */
+export interface AcademyPass { pass: string; edition: string; bytes: number }
+type Done = (res: { ok: true } | { ok: false; error: string }) => void;
 
 // ---- Client -> Server ----
 
@@ -24,9 +30,10 @@ export interface ClientToServerEvents {
   "room:create": (
     /** `vipPass`: the passcode for G-Money's or Cindy's name, needed only for those. */
     /** `run`: a game in the Back Room instead (an index into STAGES); it
-     * has its own settings. */
-    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string; run?: number },
-    ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" }) => void
+     * has its own settings.
+     * `academy`: a practice table at the GTO Academy, for whoever has it. */
+    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string; run?: number; academy?: AcademySetup },
+    ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" | "academy-locked" }) => void
   ) => void;
 
   "room:join": (
@@ -226,6 +233,30 @@ export interface ClientToServerEvents {
     payload: { roomId: string; glance?: boolean },
     ack: (res: { ok: true; answer: AssistAnswer } | { ok: false; error: string }) => void
   ) => void;
+
+  /** GTO Academy (server/academy). Every one of these is refused to anyone
+   * who doesn't have it. This one, before there's a table: how they've been
+   * doing. */
+  "academy:record": (
+    payload: { displayName: string; vipPass?: string },
+    ack: (res: { ok: true; profile: AcademyProfile } | { ok: false; error: string; code?: "vip-pass" | "academy-locked" }) => void
+  ) => void;
+  /** At the table: leave to fetch what the coach goes by. */
+  "academy:pass": (payload: { roomId: string }, ack: (res: { ok: true; pass: AcademyPass } | { ok: false; error: string }) => void) => void;
+  /** The coach is done talking: the others may move. */
+  "academy:go": (payload: { roomId: string }, ack: Done) => void;
+  "academy:pause": (payload: { roomId: string; on: boolean }, ack: Done) => void;
+  /** Deals the next hand, wherever this one's got to. `kept`: an old
+   * mistake to have another go at. */
+  "academy:next": (payload: { roomId: string; practice?: Practice; trap?: Leak | null; kept?: string }, ack: Done) => void;
+  /** Back to a decision in this hand. */
+  "academy:retry": (payload: { roomId: string; turn: string }, ack: Done) => void;
+  /** They're looking at the answer first: this decision won't count. */
+  "academy:hint": (payload: { roomId: string }, ack: Done) => void;
+  /** What the coach made of a decision, for the record. */
+  "academy:note": (payload: { roomId: string; note: DecisionNote }, ack: Done) => void;
+  "academy:change": (payload: { roomId: string; setup: Partial<AcademySetup> }, ack: Done) => void;
+  "academy:summary": (payload: { roomId: string }, ack: (res: { ok: true; summary: SessionSummary & { saved: boolean } } | { ok: false; error: string }) => void) => void;
 
   /** The club (see lib/club.ts): never touches chips or the hand. A call
    * from the rail on the next card's colour or who takes the pot. */

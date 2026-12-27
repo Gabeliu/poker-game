@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { brotliDecompressSync } from "node:zlib";
 import { DRAW_BUCKETS, KINDS, RIVER_BUCKETS } from "./cards";
 import { DECISION, buildTree, type Move, type Seat, type Sizes, type Tree, type TreeNode, type TreeSpec } from "./tree";
 
@@ -52,19 +49,25 @@ export interface Blueprint {
   start: Uint32Array;
 }
 
-export const BLUEPRINT_FILE = path.join(process.cwd(), "src/server/ai/solver/blueprint.bin");
-
 export function sizeOf(tree: Tree): number {
   return tree.decisions.reduce((sum, d) => sum + rowsOn(d.street) * d.moves.length, 0);
 }
 
+let source: (() => Uint8Array | null) | null = null;
 let loaded: Blueprint[] | null = null;
-/** All ten, read once. Empty if the file isn't there (it's then all solved
- * on the spot, and before the flop by hand strength). */
+/** Where it comes from: a file on the server (files.ts), and what the
+ * server sent in the Academy (lib/academy). */
+export function blueprintFrom(read: () => Uint8Array | null): void {
+  source = read;
+  loaded = null;
+}
+
+/** All ten, read once. Empty without the file (it's then all solved on the
+ * spot, and before the flop by hand strength). */
 export function blueprints(): Blueprint[] {
   if (loaded) return loaded;
-  if (!existsSync(BLUEPRINT_FILE)) return (loaded = []);
-  const bytes = new Uint8Array(brotliDecompressSync(readFileSync(BLUEPRINT_FILE)));
+  const bytes = source?.();
+  if (!bytes) return (loaded = []);
   let at = 0;
   loaded = DEPTHS.map((depth) => {
     const tree = buildTree(blueprintSpec(depth));
