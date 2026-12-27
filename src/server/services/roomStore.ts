@@ -67,6 +67,9 @@ export const roomStore = {
   size(): number {
     return rooms.size;
   },
+  all(): IterableIterator<RoomState> {
+    return rooms.values();
+  },
 
   getOrCreateDeck(roomId: string): Deck {
     let deck = decks.get(roomId);

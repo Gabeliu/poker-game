@@ -112,7 +112,8 @@ serverless/edge platform) — it's a stateful custom server, not a set of API ro
 that process's memory, so:
 
 - run exactly one instance (a second one would split players at the same table across servers);
-- any restart, including a deploy, closes every open table — don't deploy during a game.
+- any restart, including a deploy, closes every open table — don't deploy during a game
+  (`/healthz?tables` says how many tables have someone at them, and how many people that is).
 
 `npm run build` also packs the server into one file (`scripts/build-server.mjs`), and
 `npm run start` runs that. Pictures and sounds are kept by the browser for an hour before it asks

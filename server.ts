@@ -7,6 +7,7 @@ import { registerRoomHandlers } from "./src/server/socket/handlers";
 import { roomStore } from "./src/server/services/roomStore";
 import { forgetRoom } from "./src/server/services/playLog";
 import { forgetBots } from "./src/server/socket/botDriver";
+import { HEALTH_PATH, healthReply } from "./src/server/health";
 import { OWNER_API_PATH, handleOwnerApi } from "./src/server/ownerApi";
 
 // Rooms live only in memory; drop ones nobody has been connected to for a
@@ -33,9 +34,6 @@ const MOVED: Record<string, string> = { "https://felt-poker-qxjk.onrender.com": 
  * where it is now: the same page, so old invite links still work. Nothing
  * else runs there. */
 const MOVED_TO = (process.env.MOVED_TO || MOVED[process.env.RENDER_EXTERNAL_URL ?? ""] || "").replace(/\/+$/, "");
-/** Answered directly, without waking Next.js: for the keep-awake request
- * above and for a host's health checks. */
-const HEALTH_PATH = "/healthz";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT) || 3000;
@@ -50,9 +48,10 @@ const port = Number(process.env.PORT) || 3000;
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 
 function answeredHealth(req: IncomingMessage, res: ServerResponse): boolean {
-  if (req.url !== HEALTH_PATH) return false;
+  const reply = healthReply(req.url);
+  if (reply === null) return false;
   res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
-  res.end("ok");
+  res.end(reply);
   return true;
 }
 
