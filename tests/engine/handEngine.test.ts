@@ -36,7 +36,7 @@ describe("start-hand connectivity validation", () => {
 
   it.each([{ chips: 0 }, { hasBoughtIn: false }, { sittingOut: true }, { seat: null }])("still requires two funded, seated participants after reconnection: %j", (opts) => {
     const room = makeRoom([makePlayer("host", 0, 1000), makePlayer("guest", 1, 1000, opts)]);
-    expect(() => startHand(room, new Deck())).toThrow("At least 2 players with approved chips");
+    expect(() => startHand(room, new Deck())).toThrow("Needs 2 players with chips");
   });
 });
 

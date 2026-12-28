@@ -93,7 +93,7 @@ const ZH_EXACT: Record<string, string> = {
   "No bet/raise is available.": "现在不能下注或加注。",
   "Invalid bet/raise amount.": "下注数额无效。",
   "Waiting for all seated players to reconnect.": "等待所有入座玩家重新连线。",
-  "At least 2 players with approved chips are required to start a hand.": "至少需要两位有筹码的玩家才能开局。",
+  "Needs 2 players with chips.": "至少需要两位有筹码的玩家才能开局。",
   "Can't choose right now.": "现在还不能选。",
   "There's no run-it decision to make right now.": "现在不需要选择发几次牌。",
   "You're not one of the players deciding this.": "这个不由你来选。",

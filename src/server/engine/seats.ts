@@ -20,7 +20,7 @@ export function getStartHandError<T extends Pick<Player, "hasBoughtIn" | "sittin
     return "Waiting for all seated players to reconnect.";
   }
   if (getEligiblePlayers(players).length < 2) {
-    return "At least 2 players with approved chips are required to start a hand.";
+    return "Needs 2 players with chips.";
   }
   // AI players play with people, never just for each other: unless a
   // person would be dealt in, nothing is dealt (so a table left to them
