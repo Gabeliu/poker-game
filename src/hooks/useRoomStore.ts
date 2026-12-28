@@ -13,6 +13,7 @@ import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, stor
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
 import type { Entitlement } from "@/lib/entitlements";
+import type { AcademySetup } from "@/lib/academy";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
@@ -22,7 +23,7 @@ import { getVipPass, vipOf } from "@/lib/vip";
 import { activeLang } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
 
-type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" | "vip-pass" };
+type Ack = { ok: true } | { ok: false; error: string; code?: "name-taken" | "vip-pass" | "academy-locked" };
 
 /** Where this browser stands on asking for a seat it has no token for (see
  * seatClaimService on the server): nothing asked, waiting on the host, given
@@ -66,8 +67,9 @@ interface RoomStoreState {
    * "online", and the socket reconnecting — safe to call anytime, a no-op
    * if there's no room to resync. */
   resync: () => void;
-  /** `run`: a game in the Back Room instead (lib/backRoom.ts). */
-  createRoom: (displayName: string, settings: Partial<RoomSettings>, run?: number) => Promise<Ack & { roomId?: string }>;
+  /** `run`: a game in the Back Room instead (lib/backRoom.ts). `academy`:
+   * a practice table (lib/academy.ts). */
+  createRoom: (displayName: string, settings: Partial<RoomSettings>, run?: number, academy?: AcademySetup) => Promise<Ack & { roomId?: string }>;
   joinRoom: (roomId: string, displayName: string) => Promise<Ack>;
   /** Whether this device's passcode opens a special name (lib/vip.ts). The
    * error stays in the server's English, for the form to translate. */
@@ -277,7 +279,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     });
   },
 
-  createRoom: (displayName, settings, run) =>
+  createRoom: (displayName, settings, run, academy) =>
     new Promise((resolve) => {
       const socket = getSocket();
       expectedRoomId = null;
@@ -285,7 +287,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const character = getPresentationPrefs().character ?? undefined;
       const vip = vipOf(displayName);
       const vipPass = vip ? getVipPass(vip) : undefined;
-      socket.emit("room:create", { displayName, settings, character, vipPass, run }, (res) => {
+      socket.emit("room:create", { displayName, settings, character, vipPass, run, academy }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
           storeToken(res.roomId, res.playerToken);

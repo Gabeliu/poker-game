@@ -5,7 +5,7 @@ import type { DrillKind, Leak } from "@/lib/academy";
 import type { Card } from "@/lib/types";
 import { Deck, createOrderedDeck, shuffleDeck } from "@/server/engine/deck";
 import type { LoggedMove } from "@/server/ai/observer";
-import { cardCode } from "@/server/ai/fastEval";
+import { cardCode, cardOf } from "@/server/ai/fastEval";
 
 /**
  * Practice situations: real decisions out of hands our own solver played
@@ -54,6 +54,9 @@ export function writeDrill(d: Omit<Drill, "id">): string {
   const traps = Object.entries(d.traps).map(([leak, cost]) => MARK_OF[leak as Leak] + Math.round(cost! * 100)).join("");
   return [d.seats, d.deep, d.hero, d.hands.map((h) => h.map(name).join("")).join(""), d.board.map(name).join("") || "-", log || "-", d.street, d.left, d.allIn ? 1 : 0, traps].join(" ");
 }
+
+/** How many were dealt in, off the front of one. */
+export const seatsIn = (line: string): number => Number(line.split(" ")[0]);
 
 export function readDrill(line: string, id: number): Drill {
   const [seats, deep, hero, hands, board, log, street, left, allIn, traps] = line.split(" ");
@@ -110,7 +113,9 @@ export function fitsKind(d: Drill, kind: DrillKind): boolean {
 export function pickDrill(wish: DrillWish, random: () => number = Math.random, from: readonly Drill[] = drills()): Drill | null {
   const kind = from.filter((d) => d.seats <= wish.seats && fitsKind(d, wish.kind));
   const near = (d: Drill) => wish.deep === null || Math.abs(Math.log(d.deep / wish.deep)) < 0.45;
-  const fresh = (d: Drill) => !wish.not?.has(d.id), trap = (d: Drill) => !wish.trap || (d.traps[wish.trap] ?? 0) > 0;
+  // (Hardly anywhere costs much for betting too small and nothing for not
+  // betting at all, so for that it's wherever there's value to be had.)
+  const fresh = (d: Drill) => !wish.not?.has(d.id), trap = (d: Drill) => !wish.trap || (d.traps[wish.trap] ?? 0) > 0 || (wish.trap === "tooSmall" && (d.traps.missedValue ?? 0) > 0);
   for (const rule of [(d: Drill) => near(d) && fresh(d) && trap(d), (d: Drill) => fresh(d) && trap(d), trap, (d: Drill) => near(d) && fresh(d), fresh, () => true]) {
     const some = kind.filter(rule);
     if (!some.length) continue;
@@ -123,8 +128,7 @@ export function pickDrill(wish: DrillWish, random: () => number = Math.random, f
   return null;
 }
 
-const BY_CODE = new Map(createOrderedDeck().map((c) => [cardCode(c), c]));
-export const cardOf = (code: number): Card => BY_CODE.get(code)!;
+
 
 /** A deck that deals these hands (in the order they're dealt) and then this
  * board; whatever isn't said is as shuffled as ever. */

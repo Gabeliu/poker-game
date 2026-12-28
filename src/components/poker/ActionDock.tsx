@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { PlayingCard } from "./PlayingCard";
 import { BuyInDialog } from "./BuyInDialog";
 import { RunItPrompt } from "./RunItPrompt";
 import { getStartHandError } from "@/server/engine/seats";
+import { isSolo } from "@/lib/solo";
 import { cn } from "@/lib/utils";
 import { RabbitHuntButton, RailCalls, ShowCardsButton, isPlayingHand } from "./club/ClubPanels";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
@@ -32,9 +33,11 @@ interface ActionDockProps {
   onSitOut: (sittingOut: boolean) => void;
   onRequestBuyIn: (amount: number, type: "initial" | "topup") => Promise<{ ok: true } | { ok: false; error: string }>;
   onChooseRunIt: (choice: RunItChoice) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** At the Academy, whatever the coach has to say goes where the keys are. */
+  coach?: ReactNode;
 }
 
-export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRequestBuyIn, onChooseRunIt }: ActionDockProps) {
+export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRequestBuyIn, onChooseRunIt, coach }: ActionDockProps) {
   const t = useT();
   const { lang } = useLang();
   const me = room.players.find((p) => p.id === room.you.playerId);
@@ -53,8 +56,9 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
     Boolean(me?.hasBoughtIn) && me!.chips <= 0 && me!.handStatus !== "active" && me!.handStatus !== "all-in";
   // Out of chips with nothing on the way: this player can't be dealt in
   // again until they buy more, so that has to be the loudest thing on screen.
-  // (Not in the Back Room: there it's the end of the game.)
-  const needsChips = isBusted && queuedChips <= 0 && !room.run;
+  // (Not in the Back Room, where it's the end of the game, or at the
+  // Academy, where every hand starts with a full stack.)
+  const needsChips = isBusted && queuedChips <= 0 && !isSolo(room);
   // Over, or paused by the one person in it: there's no next hand to offer.
   const runOver = room.run?.status === "won" || room.run?.status === "lost";
   const runStopped = runOver || (Boolean(room.run) && iAmSittingOut);
@@ -78,7 +82,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
     isMyTurn && me && preAction ? resolvePreAction(preAction, getLegalActions(me, room.hand, room.settings.bigBlind)) : null;
   const [sentTurn, setSentTurn] = useState<string | null>(null);
   // A queued action answers the turn by itself: nothing to call them back for.
-  useTurnTitle(isMyTurn && !autoAction);
+  useTurnTitle(isMyTurn && !autoAction && !coach);
   const fired = useRef<string | null>(null);
   useEffect(() => {
     if (!autoAction || fired.current === turnKey) return;
@@ -163,7 +167,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               </Button>
             </BuyInDialog>
           </div>
-        ) : room.hand.runItDecision ? (
+        ) : coach ? coach : room.hand.runItDecision ? (
           <RunItPrompt
             decision={room.hand.runItDecision}
             players={room.players}
@@ -290,7 +294,7 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
             {/* The everyday "top up" button. When the player is out of chips
                 the big call-out in the middle of the dock takes over instead,
                 so there's only ever one buy button on screen. */}
-            {!needsChips && !room.run && (
+            {!needsChips && !isSolo(room) && (
               <BuyInDialog
                 player={me}
                 settings={room.settings}

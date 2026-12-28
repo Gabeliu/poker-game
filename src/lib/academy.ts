@@ -1,6 +1,6 @@
-import type { BotDifficulty } from "./bots";
-import type { RegularId } from "./characters";
-import type { Card } from "./types";
+import { isBotDifficulty, type BotDifficulty } from "./bots";
+import { REGULAR_IDS, isRegular, type CharacterId, type RegularId } from "./characters";
+import { MAX_SEATS, type Card } from "./types";
 import type { Spot } from "@/server/ai/solver/spot";
 
 /**
@@ -34,6 +34,8 @@ export const LINES = {
   crumbs: 0.1,
   /** A move the balanced answer makes at least this often is part of it. */
   mixed: 0.15,
+  /** And one it makes at all, where the numbers can't tell them apart. */
+  sometimes: 0.05,
 } as const;
 
 export interface Judged {
@@ -46,16 +48,18 @@ export interface Judged {
   kindShare: number;
   /** It's the one recommended. */
   best: boolean;
+  /** Just calling, first in: never better than passable (see CoachMove). */
+  limp?: boolean;
   pot: number;
   bigBlind: number;
 }
 
 /** A decision's grade. It's never called a mistake on the strength of less
  * than the estimate can tell apart. */
-export function gradeOf({ loss, margin, share, kindShare, best, pot, bigBlind }: Judged): Grade {
+export function gradeOf({ loss, margin, share, kindShare, best, limp = false, pot, bigBlind }: Judged): Grade {
   const of = Math.max(pot, bigBlind), lost = Math.max(0, loss) / of, sure = Math.max(0, loss - margin), surely = sure / of, blinds = sure / bigBlind;
-  if (best || (lost <= LINES.excellent && (share >= 0.2 || kindShare >= 0.4))) return "excellent";
-  if (lost <= LINES.good || (lost <= LINES.acceptable && (share >= LINES.mixed || loss <= margin))) return "good";
+  if (best || (lost <= LINES.excellent && !limp && (share >= 0.2 || kindShare >= 0.4))) return "excellent";
+  if (!limp && (lost <= LINES.good || (lost <= LINES.acceptable && (share >= LINES.mixed || (loss <= margin && share >= LINES.sometimes))))) return "good";
   if (surely <= LINES.acceptable || blinds <= LINES.crumbs) return "acceptable";
   if ((surely >= LINES.major && blinds >= LINES.majorBlinds) || (blinds >= LINES.majorChips && surely >= LINES.majorChipsShare)) return "major";
   return "mistake";
@@ -94,6 +98,9 @@ export interface CoachMove {
    * that don't. */
   folds: number | null;
   called: number | null;
+  /** Just calling, first in and not from the small blind: something no
+   * balanced player does, though what it costs is hard to put a price on. */
+  limp?: boolean;
 }
 
 export type HandClass = "two" | "top" | "pair" | "draw" | "air";
@@ -197,13 +204,14 @@ export function leakOf(study: CoachStudy, chosen: number): Leak | null {
   const did = study.moves[chosen], best = study.moves[study.best];
   if (!did || !best || chosen === study.best) return null;
   if (did.kind === "raise" && best.kind === "raise") return did.to > best.to ? "tooBig" : "tooSmall";
+  const good = study.hand === "bigPair" || study.hand === "bigCards";
   if (did.kind === "raise") {
-    const strong = study.street ? study.hand === "two" || study.hand === "top" || (did.called ?? 0) >= 0.45 : (did.called ?? study.odds.equity) >= 0.45;
+    const strong = study.street ? study.hand === "two" || study.hand === "top" || (did.called ?? 0) >= 0.45 : good || study.hand === "smallPair";
     return strong ? "overplay" : "bluff";
   }
   if (did.kind === "fold") return "overfold";
   if (did.kind === "call" && best.kind === "fold") return "overcall";
-  if (best.kind === "raise") return (best.called ?? study.odds.equity) >= 0.5 ? "missedValue" : "missedBluff";
+  if (best.kind === "raise") return (study.street ? (best.called ?? study.odds.equity) >= 0.5 : good) ? "missedValue" : "missedBluff";
   return null;
 }
 
@@ -245,6 +253,41 @@ export interface AcademySetup {
   lively: boolean;
 }
 
+export const DEFAULT_SETUP: AcademySetup = {
+  opponents: [{ character: "tycoon", difficulty: "hard" }, { character: "ghost", difficulty: "medium" }, { character: "riot", difficulty: "medium" }],
+  stack: 100, bigBlind: 50, practice: "hands", trap: null, feedback: "every", lively: true,
+};
+
+/** A setup out of whatever was sent or saved: the parts that make sense, and
+ * the usual for the rest. Null when there's nobody to play. */
+export function tidySetup(value: unknown): AcademySetup | null {
+  const v = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<keyof AcademySetup, unknown>>;
+  const wanted = Array.isArray(v.opponents) ? v.opponents.slice(0, MAX_SEATS - 1) : [], taken = new Set<string>();
+  const opponents = wanted.flatMap((o: unknown): AcademyOpponent[] => {
+    const { character, difficulty } = (o ?? {}) as { character?: unknown; difficulty?: unknown };
+    if ((character !== "tycoon" && !isRegular(character)) || taken.has(character)) return [];
+    taken.add(character);
+    return [{ character, difficulty: isBotDifficulty(difficulty) ? difficulty : "hard" }];
+  });
+  if (!opponents.length) return null;
+  return {
+    opponents, stack: v.stack === null ? null : ACADEMY_STACKS.find((s) => s === v.stack) ?? 100, bigBlind: ACADEMY_BLINDS.find((b) => b === v.bigBlind) ?? ACADEMY_BLINDS[0],
+    practice: PRACTICES.find((p) => p === v.practice) ?? "hands", trap: LEAKS.find((l) => l === v.trap) ?? null,
+    feedback: FEEDBACK.find((f) => f === v.feedback) ?? "every", lively: v.lively === true,
+  };
+}
+
+/** Who'd be there with this player at the table: nobody plays themselves
+ * (but Tycoon can sit across from Tycoon, as in the Back Room). `seats`: how
+ * many places have to be filled, theirs included, for an old hand to be
+ * dealt again; more of the Regulars come over if it takes them. */
+export function seatedWith(setup: AcademySetup, mine: CharacterId | null, seats = 2): AcademyOpponent[] {
+  const others = setup.opponents.filter((o) => o.character === "tycoon" || o.character !== mine);
+  if (!others.length) others.push(DEFAULT_SETUP.opponents[0]);
+  const free = REGULAR_IDS.filter((id) => id !== mine && !others.some((o) => o.character === id));
+  return [...others, ...free.slice(0, Math.max(0, seats - 1 - others.length)).map((character): AcademyOpponent => ({ character, difficulty: "medium" }))];
+}
+
 export interface AcademyMove {
   kind: AcademyMoveKind;
   to: number;
@@ -260,6 +303,8 @@ export interface Decided {
   /** With a hint, or not the first time: it doesn't count. */
   helped: boolean;
   again: boolean;
+  /** Another go at one they got wrong, and haven't put right yet. */
+  mends: boolean;
 }
 
 /** The Academy's side of a table, as the player's own browser gets it. */
@@ -269,7 +314,7 @@ export interface AcademyTable {
   waiting: boolean;
   paused: boolean;
   /** The decision that's theirs to make. */
-  turn: { id: string; spot: Spot; helped: boolean; again: boolean } | null;
+  turn: Omit<Decided, "move"> | null;
   decided: Decided[];
   /** A set-up situation: how much of the hand had been played already, and
    * whether it's one they got wrong before. */
@@ -336,6 +381,8 @@ export interface KeptSpot {
   /** Drill notation (src/server/academy/drills.ts); the client never sees
    * it, since it says what the others had. */
   line?: string;
+  /** How many were dealt in, for the client's sake. */
+  seats?: number;
   hole: number[];
   board: number[];
   note: DecisionNote;

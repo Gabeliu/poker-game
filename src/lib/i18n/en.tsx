@@ -38,6 +38,7 @@ export const en = {
     description: "Create a private poker table, share the link, and play Texas Hold'em with virtual chips in real time.",
     turnTitle: `▶ Your turn! · ${GAME_NAME}`,
     backRoomTitle: `The Back Room · ${GAME_NAME}`,
+    academyTitle: `GTO Academy · ${GAME_NAME}`,
     ownerTitle: `Who's played · ${GAME_NAME}`,
   },
 
@@ -440,9 +441,11 @@ export const en = {
   },
 
   /** The Back Room (lib/backRoom.ts): one person against the Regulars. */
+  /** The way in; everything past it is in i18n/academy.ts. */
+  academy: { name: "GTO Academy", door: "Academy", locked: "locked" },
+
   backRoom: {
     title: "The Back Room",
-    solo: "Play solo",
     tagline: "Nine games, then the owner. Take every chip, and the next chair is yours.",
     /** Once the owner's been beaten. */
     newOwner: "Under new ownership.",

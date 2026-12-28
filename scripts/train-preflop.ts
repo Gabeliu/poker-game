@@ -27,7 +27,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { blueprintSpec } from "../src/server/ai/solver/blueprint";
 import { bookNodes, packBook } from "../src/server/ai/solver/bookPack";
 import { BOOK_FILE } from "../src/server/ai/solver/files";
-import { BOOK_DEPTHS, SEATS, after, buildBookTree, type BookNode, type BookTree } from "../src/server/ai/solver/bookTree";
+import { BOOK_DEPTHS, SEATS, after, buildBookTree, isOffbeat, type BookNode, type BookTree } from "../src/server/ai/solver/bookTree";
 import { CARD_A, CARD_B, COMBOS, KIND, KINDS, KIND_SIZE, boardBuckets, drawBuckets, drawCards, handSet, randomFrom, rankHands, riverBuckets, type Ranked } from "../src/server/ai/solver/cards";
 import { Solver } from "../src/server/ai/solver/cfr";
 import { DEAL, buildTree, type TreeNode } from "../src/server/ai/solver/tree";
@@ -38,6 +38,8 @@ const EQUITY = path.join(CACHE, "equity.bin");
 /** Boards everyone's dealt with three or more in. */
 const BOARDS = 3000;
 const K = KINDS;
+/** How often anyone does something the book wouldn't (see isOffbeat). */
+const WHIM = 0.05;
 
 type Job = { job: "equity"; boards: number; seed: number } | { job: "book"; depth: number; rounds: number; iterations: number };
 
@@ -290,6 +292,36 @@ class BookSolver {
     return sigma;
   }
 
+  /** Where there are moves the book won't make itself (see isOffbeat): what
+   * it does among the others, in `plain`; and in `sigma` that, but for the
+   * odd time it does whatever looks best of everything. That's who the rest
+   * of the table thinks is there when someone does limp in. */
+  private readonly plain = new Map<number, Float32Array>();
+  private readonly odd = new Map<BookNode, boolean[] | null>();
+  private oddOnes(node: BookNode): boolean[] | null {
+    let odd = this.odd.get(node);
+    if (odd === undefined) {
+      const list = node.moves.map((m, i) => isOffbeat(node, m, node.kids[i]));
+      this.odd.set(node, (odd = list.includes(true) ? list : null));
+    }
+    return odd;
+  }
+  private keepToThePlain(node: BookNode, depth: number, sigma: Float32Array, odd: boolean[]): Float32Array {
+    let plain = this.plain.get(depth);
+    if (!plain) this.plain.set(depth, (plain = new Float32Array(K * 6)));
+    const moves = node.moves.length, at = this.start[node.index], ordinary = odd.filter((x) => !x).length;
+    for (let k = 0; k < K; k++) {
+      let sum = 0;
+      for (let m = 0; m < moves; m++) { const v = this.regret[at + m * K + k]; if (!odd[m] && v > 0) sum += v; }
+      for (let m = 0; m < moves; m++) {
+        const v = this.regret[at + m * K + k];
+        plain[m * K + k] = odd[m] ? 0 : sum > 0 ? (v > 0 ? v / sum : 0) : 1 / ordinary;
+        sigma[m * K + k] = (1 - WHIM) * plain[m * K + k] + WHIM * sigma[m * K + k];
+      }
+    }
+    return plain;
+  }
+
   private slip = 0.005;
   /** What gets played, slips included. */
   private played(node: BookNode, m: number, k: number, sigma: number): number {
@@ -307,6 +339,7 @@ class BookSolver {
     if (node.player < 0) return this.end(node, p, reach, mass, gone, out);
     const learning = !this.record, moves = node.moves.length, at = this.start[node.index];
     const sigma = this.strategy(node, depth, learning ? this.regret : this.total);
+    const odd = learning ? this.oddOnes(node) : null, plain = odd && this.keepToThePlain(node, depth, sigma, odd);
     out.fill(0);
     if (node.player !== p) {
       const q = node.player, was = reach[q], had = mass[q];
@@ -350,12 +383,19 @@ class BookSolver {
     }
     for (let m = 0; m < moves; m++) { const v = values[m]; for (let k = 0; k < K; k++) out[k] += v[k] * sigma[m * K + k]; }
     if (this.record) return this.record(node, values, here);
+    // (Regret is for not having done better than the ordinary moves did.)
+    let base = out;
+    if (plain) {
+      base = this.buffer(depth, 20);
+      base.fill(0);
+      for (let m = 0; m < moves; m++) { const v = values[m]; for (let k = 0; k < K; k++) base[k] += v[k] * plain[m * K + k]; }
+    }
     const a = Math.pow(this.t, 1.5), good = a / (a + 1), w = (this.t / 100) ** 2;
     for (let m = 0; m < moves; m++) {
       const v = values[m], o = at + m * K;
       for (let k = 0; k < K; k++) {
         const r = this.regret[o + k];
-        this.regret[o + k] = r * (r > 0 ? good : 0.5) + v[k] - out[k];
+        this.regret[o + k] = r * (r > 0 ? good : 0.5) + v[k] - base[k];
         this.total[o + k] += w * mine[k] * sigma[m * K + k];
       }
     }
@@ -405,7 +445,9 @@ class BookSolver {
     for (let k = 0; k < K; k++) {
       let there = gone[k];
       for (const q of others) there *= mass[q][k];
-      const share = (shares[k] / this.boards.length) * (line ? place * (last ? line.ipTimes[k] : line.oopTimes[k]) : 1);
+      // (What a hand gets beyond its share one against one, it gets less of
+      // with more in: a pair of jacks has more ways to be beaten.)
+      const share = (shares[k] / this.boards.length) * (line ? place * Math.pow(last ? line.ipTimes[k] : line.oopTimes[k], 1 / others.length) : 1);
       out[k] = there * (pot * share - put);
     }
   }

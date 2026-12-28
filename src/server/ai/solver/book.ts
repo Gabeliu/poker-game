@@ -1,6 +1,6 @@
 import type { LoggedMove } from "../observer";
 import { bookNodes } from "./bookPack";
-import { BIG, BOOK_DEPTHS, BUTTON, SEATS, SMALL, bookMoves, bookStart, buildBookTree, type BookKind, type BookMove, type BookState } from "./bookTree";
+import { BIG, BOOK_DEPTHS, BUTTON, SEATS, SMALL, bookMoves, bookStart, buildBookTree, isOffbeat, type BookKind, type BookMove, type BookState } from "./bookTree";
 import { KINDS } from "./cards";
 import type { Spot } from "./spot";
 
@@ -67,13 +67,22 @@ export function bookFor(bigBlinds: number): Book | null {
   return book;
 }
 
+export interface BookPage {
+  moves: BookMove[];
+  chance: Float32Array[];
+  worth: Float32Array[];
+  /** Moves it has an answer to, but wouldn't make (see isOffbeat): their
+   * chances say who'd be there if someone did. */
+  odd: boolean[];
+}
+
 /** What the book does at a decision: for each move, how often each of the
  * 169 kinds makes it and what it's worth to them (in big blinds, against
  * folding). Null where it has nothing. */
-export function bookPage(book: Book, state: BookState): { moves: BookMove[]; chance: Float32Array[]; worth: Float32Array[] } | null {
+export function bookPage(book: Book, state: BookState): BookPage | null {
   const start = book.at.get(state.path);
   if (start === undefined) return null;
-  const moves = bookMoves(book.depth, state).map((m) => m.move), { cells, size } = book;
+  const options = bookMoves(book.depth, state), moves = options.map((m) => m.move), { cells, size } = book;
   const chance = moves.map((_, m) => Float32Array.from({ length: KINDS }, (_, k) => cells[start + m * KINDS + k]));
   for (let k = 0; k < KINDS; k++) {
     const sum = chance.reduce((s, c) => s + c[k], 0);
@@ -83,7 +92,25 @@ export function bookPage(book: Book, state: BookState): { moves: BookMove[]; cha
     const at = start + m * KINDS + k;
     return (((cells[size + at] | (cells[size * 2 + at] << 8)) << 16) >> 16) / 100;
   }));
-  return { moves, chance, worth };
+  return { moves, chance, worth, odd: options.map((o) => isOffbeat(state, o.move, o.next)) };
+}
+
+/** The page as advice: nothing it wouldn't do itself, and none of that worth
+ * more than the best of what it would. */
+export function advice(page: BookPage): BookPage {
+  const { odd } = page;
+  if (!odd.includes(true)) return page;
+  const chance = page.chance.map((c) => Float32Array.from(c)), worth = page.worth.map((w) => Float32Array.from(w));
+  for (let k = 0; k < KINDS; k++) {
+    let sum = 0, top = -Infinity;
+    odd.forEach((o, m) => { if (!o) { sum += chance[m][k]; top = Math.max(top, worth[m][k]); } });
+    const best = odd.findIndex((o, m) => !o && worth[m][k] === top);
+    odd.forEach((o, m) => {
+      chance[m][k] = o ? 0 : sum > 0 ? chance[m][k] / sum : m === best ? 1 : 0;
+      if (o) worth[m][k] = Math.min(worth[m][k], top);
+    });
+  }
+  return { ...page, chance, worth };
 }
 
 /** Who sits where in the book: the last of its eight seats, so a shorter
@@ -164,6 +191,15 @@ function follow(spot: Spot, book: Book, bigOpens: boolean): BookWalk | null {
   }
   if (!spot.board.length && state.player !== seats.get(spot.me)) return null;
   return { book, steps, state, seats, faithful };
+}
+
+/** What the book would do with one hand here, in the table's chips. Null
+ * where it has nothing (another caller than it knows, one against one). */
+export function byTheBook(spot: Spot, kind: number): { kind: BookKind; to: number; allIn: boolean; share: number; ev: number }[] | null {
+  const walk = walkBook(spot), page = walk && bookPage(walk.book, walk.state);
+  if (!walk || !page) return null;
+  const { moves, chance, worth } = advice(page), bet = Math.max(spot.bigBlind, ...spot.log.map((m) => m.to));
+  return moves.map((m, i) => ({ kind: m.kind, to: m.kind !== "raise" ? 0 : m.allIn ? Infinity : (m.to / walk.state.bet) * bet, allIn: m.allIn, share: chance[i][kind], ev: worth[i][kind] * spot.bigBlind }));
 }
 
 /** Which of the book's moves a real one is, and how much of each. `close`:

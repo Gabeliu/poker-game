@@ -2,6 +2,7 @@ import type { LoggedMove } from "../observer";
 import { preflopPercentile } from "../preflop";
 import { scoreCodes } from "../fastEval";
 import { chances, rowsOn, type Blueprint } from "./blueprint";
+import { byTheBook } from "./book";
 import { CARD_A, CARD_B, COMBOS, KIND, KINDS, comboOf, handSet, type HandSet } from "./cards";
 import { Solver, type Lean } from "./cfr";
 import { applyMove, everyHand, likelihood, preflopRanges, readStreet, without, type Habits, type Weights } from "./ranges";
@@ -498,6 +499,10 @@ export class Brain {
       raise = curve(pct, 1 - Math.max(0.018, theirs * (raised.length > 1 ? 0.22 : 0.3)), 0.012);
       call = (1 - raise) * curve(equity * (inPosition ? 0.96 : 0.86), need + 0.015, 0.012);
     }
+    // Worked out ahead of time, for nearly everything that comes up. (With
+    // one card face down there's no saying which hand it is.)
+    const book = spot.hole.length === 2 ? byTheBook(spot, KIND[comboOf(spot.hole[0], spot.hole[1])]) : null;
+    if (book) return { ...this.shown(spot, seen, equity), method: "studied", iterations: 0, accuracy: null, moves: legalMoves(spot, book) };
     const last = raised.at(-1)?.to ?? spot.bigBlind;
     const to = stack <= 14 ? Infinity : raised.length ? last * (inPosition ? 3 : 3.6) : spot.bigBlind * (2.4 + limpers);
     const calls: AdviceMove = { kind: spot.toCall > 0 ? "call" : "check", to: 0, allIn: false, share: call, ev: spot.toCall > 0 ? equity * (spot.pot + spot.toCall) - spot.toCall : null };

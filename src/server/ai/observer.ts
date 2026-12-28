@@ -190,6 +190,17 @@ export function observeTable(view: ClientRoomView, now: number = Date.now()): Ta
     hand.lastAction = { player: cue.player, label: cue.label, at: now };
   }
 
+  // The check that ends a hand: the table turns the cards over rather than
+  // say so, but it's a decision like any other. It was their turn on the
+  // river with nothing to pay, they've put nothing in, and it came to a
+  // showdown.
+  if (street === "river" && Object.keys(view.hand.result?.revealedHands ?? {}).length > 1 && !before.hand.result && hand.dealt.length) {
+    const was = before.players.find((p) => p.id === before.hand.activePlayerId), is = view.players.find((p) => p.id === was?.id);
+    if (was && is && is.handStatus !== "folded" && was.currentBet >= before.hand.currentBetAmount && is.totalCommittedThisHand === was.totalCommittedThisHand) {
+      hand.log.push({ player: is.id, street: 3, kind: "check", to: was.currentBet, put: 0, allIn: false });
+    }
+  }
+
   const result = view.hand.result;
   if (result && !before.hand.result) {
     for (const [id, shown] of Object.entries(result.revealedHands)) {

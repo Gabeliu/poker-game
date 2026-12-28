@@ -275,6 +275,21 @@ describe("practice situations", () => {
     await vi.waitFor(() => expect(me.academy().over).toBeTruthy());
     expect(me.academy().over!.cards[real.players.find((p) => p.character === "tycoon")!.id].map(cardCode)).toEqual([50, 46]);
   });
+
+  it("a check that ends the hand is a decision like any other", { timeout: 40_000 }, async () => {
+    const { me, roomId } = await seated({ opponents: [{ character: "tycoon", difficulty: "hard" }] });
+    const { profile } = await import("@/server/academy/record").then(async (r) => ({ profile: await r.loadProfile("gmoney") }));
+    const k = (at: number) => ({ at, kind: "check" as const, to: 0, allIn: false });
+    const line = writeDrill({ ...river, seats: 2, hero: 1, left: 2, hands: [river.hands[0], river.hands[1]], log: [{ at: 1, kind: "raise", to: 2.5, allIn: false }, { at: 0, kind: "call", to: 2.5, allIn: false }, k(0), k(1), k(0), k(1), k(0)] });
+    profile.kept.push({ id: "old", at: 1, line, hole: river.hands[1], board: river.board, note: note("1:1") });
+    await me.ask("academy:next", { roomId, kept: "old" });
+    await vi.waitFor(() => expect(me.academy().turn).toBeTruthy());
+    const { id } = me.academy().turn!;
+    expect(await me.ask("action:submit", { roomId, action: { action: "check" } })).toMatchObject({ ok: true });
+    await vi.waitFor(() => expect(me.academy().over).toBeTruthy());
+    expect(me.academy().decided).toMatchObject([{ id, move: { kind: "check" }, mends: true }]);
+    expect(me.academy().over!.spot.log).toHaveLength(8);
+  });
 });
 
 describe("the record", () => {

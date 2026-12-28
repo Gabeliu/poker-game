@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ArrowRight, BookOpen, Club, Diamond, DoorOpen, Heart, Plus, Spade, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Club, Diamond, DoorOpen, GraduationCap, Heart, Lock, Plus, Spade, Users } from "lucide-react";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
 import { getVipPass, vipOf } from "@/lib/vip";
@@ -89,6 +89,8 @@ export default function Home() {
     router.push(`/table/${roomId}`);
   }
 
+  // Only which sign's on the door: the page itself has the passcode checked.
+  const studying = vip === "gmoney" && getVipPass("gmoney") !== "";
   const progress = useProgress();
   const gamesTaken = gamesWon(progress);
   const gate = useRegularGate();
@@ -263,17 +265,31 @@ export default function Home() {
         </Dialog>
 
         {/* Nobody around? The Regulars are, one at a time. */}
+        <div className="opening-side-doors">
         <button
           className="opening-action opening-back-room"
           data-testid="back-room-trigger"
           onPointerEnter={() => router.prefetch("/back-room")}
           onClick={() => { menuSound(); router.push("/back-room"); }}
         >
-          <DoorOpen strokeWidth={2.8} /> {t.backRoom.title}
+          {gamesTaken === 0 && <DoorOpen strokeWidth={2.8} />} {t.backRoom.title}
           {/* The owner's seal: only for beating the last game alone. */}
           {progress.seal && <SafeImg className="opening-seal" src="/characters/tycoon/seal.svg" />}
-          <small>{gamesTaken > 0 ? t.backRoom.progress(gamesTaken, STAGES.length) : t.backRoom.solo}</small>
+          {gamesTaken > 0 && <small>{t.backRoom.progress(gamesTaken, STAGES.length)}</small>}
         </button>
+        {/* G-Money's for now: anyone can look in. */}
+        <button
+          className="opening-action opening-academy"
+          data-testid="academy-trigger"
+          data-locked={!studying || undefined}
+          aria-label={studying ? t.academy.name : `${t.academy.name} (${t.academy.locked})`}
+          onPointerEnter={() => router.prefetch("/academy")}
+          onClick={() => { menuSound(); router.push("/academy"); }}
+        >
+          <GraduationCap strokeWidth={2.6} /> {t.academy.door}
+          {!studying && <Lock strokeWidth={3} />}
+        </button>
+        </div>
       </section>
 
       <HeroStage />

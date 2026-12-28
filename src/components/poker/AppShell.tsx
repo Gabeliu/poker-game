@@ -9,13 +9,15 @@ interface AppShellProps {
   left: ReactNode;
   right: ReactNode;
   children: ReactNode;
+  /** The right side starts folded away (it's still a press off). */
+  quietRight?: boolean;
 }
 
 /** LEFT SIDEBAR | MAIN | RIGHT SIDEBAR, collapsible on desktop, drawers on mobile. */
-export function AppShell({ left, right, children }: AppShellProps) {
+export function AppShell({ left, right, children, quietRight = false }: AppShellProps) {
   const t = useT();
   const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(quietRight);
   const [mobileDrawer, setMobileDrawer] = useState<"left" | "right" | null>(null);
 
   // Escape closes an open drawer, as it does every other panel here.

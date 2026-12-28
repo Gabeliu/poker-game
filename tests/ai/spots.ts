@@ -1,4 +1,7 @@
+import type { CoachStudy } from "@/lib/academy";
 import type { LoggedMove } from "@/server/ai/observer";
+import { randomFrom } from "@/server/ai/solver/cards";
+import { Coach, type Decision } from "@/server/ai/solver/coach";
 import type { Spot } from "@/server/ai/solver/spot";
 
 /** "Ah Kd" as the solver's card numbers. */
@@ -40,3 +43,13 @@ export function spotOf(o: { seats: string; me: string; hole: string; board?: str
     minRaise: max > bet ? Math.min(max, bet + raise) : null, maxRaise: max > bet ? max : null,
   };
 }
+
+/** Everything there is to work out, worked out. */
+export function settle(coach: Coach, spot: Spot, until: "done" | "ready" = "done"): Decision {
+  const d = coach.open(spot);
+  while (!d.step(until === "done" ? 1000 : 100)) if (until === "ready" && d.ready) break;
+  return d;
+}
+export const study = (spot: Spot, seed = 1): CoachStudy => settle(new Coach(randomFrom(seed)), spot).study(true);
+export const share = (s: CoachStudy, kind: string): number => s.moves.reduce((sum, m) => sum + (m.kind === kind ? m.share : 0), 0);
+export const worth = (s: CoachStudy, kind: string): number => Math.max(...s.moves.filter((m) => m.kind === kind).map((m) => m.ev));

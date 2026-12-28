@@ -48,6 +48,10 @@ const BackRoomLayer = dynamic(() => import("@/components/poker/backroom/BackRoom
 const Strategist = dynamic(() => import("@/components/poker/assist/Strategist"), { ssr: false });
 const Reasoning = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.Reasoning), { ssr: false });
 const PracticeTag = dynamic(() => import("@/components/poker/assist/Strategist").then((m) => m.PracticeTag), { ssr: false });
+// The Academy's coach, for the one person who has it.
+const AcademyTable = dynamic(() => import("@/components/poker/academy/AcademyTable"), { ssr: false });
+const AcademyDock = dynamic(() => import("@/components/poker/academy/AcademyDock"), { ssr: false });
+const CoachPanel = dynamic(() => import("@/components/poker/academy/CoachPanel").then((m) => m.CoachPanel), { ssr: false });
 const TellNotes = dynamic(() => import("@/components/poker/backroom/TellNotes").then((m) => m.TellNotes), { ssr: false });
 
 export default function TablePage({ params }: { params: Promise<{ roomId: string }> }) {
@@ -207,11 +211,18 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
     setAskingForSeat(false);
   };
 
-  const handleLeave = () => {
-    const solo = Boolean(useRoomStore.getState().room?.run);
+  const leaveNow = () => {
+    const at = useRoomStore.getState().room;
     setLeaving(true);
     leaveRoom();
-    router.push(solo ? "/back-room" : "/");
+    router.push(at?.run ? "/back-room" : at?.academy ? "/academy" : "/");
+  };
+  // At the Academy, how it went comes first.
+  const [closing, setClosing] = useState(false);
+  const handleLeave = () => {
+    const table = useRoomStore.getState().room?.academy;
+    if (table && (table.hands > 1 || table.decided.length)) setClosing(true);
+    else leaveNow();
   };
   // From one Back Room game to the next: another table, without going by the wall.
   const nextRun = useRunStart(() => router.push("/back-room"));
@@ -336,7 +347,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   }
 
   const isHost = room.hostPlayerId === room.you.playerId;
-  const { run } = room;
+  const { run } = room, Dock = room.academy ? AcademyDock : ActionDock;
   // One floating card at a time in that corner: a seat request waits on a
   // person who can't do anything else meanwhile, so it goes first (buy-in
   // requests stay reachable from the bell).
@@ -380,12 +391,14 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
         />
 
         <AppShell
+          quietRight={Boolean(room.academy)}
           left={
             <>
+              {room.academy && <CoachPanel room={room} />}
               {room.assist?.by === room.you.playerId && <Reasoning room={room} />}
               <HandHistoryPanel entries={room.you.handHistory} />
               <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} />
-              {run ? <TellNotes room={room} /> : <ClubBoard room={room} />}
+              {run ? <TellNotes room={room} /> : !room.academy && <ClubBoard room={room} />}
             </>
           }
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
@@ -399,12 +412,13 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             <HostDisconnectedBanner room={room} />
             <DareTicket room={room} />
             {room.assist?.open && <PracticeTag room={room} />}
+            {room.academy && <AcademyTable room={room} leaving={closing} onStay={() => setClosing(false)} onLeave={leaveNow} />}
             <PokerTable room={room} isHost={isHost} onSit={handleSit} onStartHand={startHand} />
           </div>
 
           <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
             {room.assist?.by === room.you.playerId && <Strategist room={room} />}
-            <ActionDock
+            <Dock
               room={room}
               isHost={isHost}
               onAction={submitAction}

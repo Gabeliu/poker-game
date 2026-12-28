@@ -3,6 +3,7 @@ import {
   type AcademyProfile, type DecisionNote, type Grade, type KeptSpot, type SessionNote,
 } from "@/lib/academy";
 import { upstash, type Pipeline } from "@/server/upstash";
+import { seatsIn } from "./drills";
 
 /**
  * How someone's doing at the Academy: every decision that counted, added up,
@@ -98,7 +99,7 @@ export function countSession(profile: AcademyProfile, session: SessionNote): voi
 
 /** As the player's browser gets it: without what the others were holding. */
 export const shownProfile = (profile: AcademyProfile): AcademyProfile => ({ ...profile, kept: profile.kept.map(shownSpot) });
-export const shownSpot = ({ line: _line, ...spot }: KeptSpot): KeptSpot => spot;
+export const shownSpot = ({ line, ...spot }: KeptSpot): KeptSpot => ({ ...spot, seats: line ? seatsIn(line) : undefined });
 
 // ------------------------------------------------------------ keeping it
 

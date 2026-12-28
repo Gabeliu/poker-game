@@ -26,6 +26,7 @@ export const zh: Dict = {
     description: "开一张私人牌桌，发个链接，就能和朋友用游戏筹码实时打德州扑克。",
     turnTitle: `▶ 轮到你了！· ${GAME_NAME}`,
     backRoomTitle: `单挑常客 · ${GAME_NAME}`,
+    academyTitle: `GTO 学院 · ${GAME_NAME}`,
     ownerTitle: `谁来玩过 · ${GAME_NAME}`,
   },
 
@@ -410,9 +411,10 @@ export const zh: Dict = {
     allTaken: "所有常客都已经在这桌上了。",
   },
 
+  academy: { name: "GTO 学院", door: "学院", locked: "未开放" },
+
   backRoom: {
     title: "单挑常客",
-    solo: "一个人玩",
     tagline: "九场对决，最后见东家。赢光对手的筹码，才能坐上下一把椅子。",
     newOwner: "这屋子，换主人了。",
     allOpen: "G总自己的场子，每扇门都开着。",

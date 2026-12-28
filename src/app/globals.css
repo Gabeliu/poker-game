@@ -258,10 +258,14 @@ html:lang(zh) body { --font-geist-mono: var(--mono-latin), "PingFang SC", "Micro
 @media (pointer: coarse) {
   :is(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea, select):not(.bet-controls *) { font-size: 16px !important; }
 }
+/* (Gone at 99%, not at the very end: Safari can finish a hair short of 100%,
+   from rounding, and with nothing but the last frame to hide it the back
+   stayed up for the whole hand.) */
 @keyframes card-back-retire {
   from {
     visibility: visible;
   }
+  99%,
   to {
     visibility: hidden;
   }

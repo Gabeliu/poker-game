@@ -67,11 +67,6 @@
 .reasoning-who button { display: grid; place-items: center; width: 34px; height: 34px; padding: 2px; background: #1a2124; border: 2px solid #fff5de22; color: #fff5de; cursor: pointer; opacity: .65; }
 .reasoning-who button[aria-pressed="true"] { border-color: #f0b32a; opacity: 1; }
 .reasoning-who img { width: 100%; height: 100%; object-fit: contain; }
-.range-grid { max-width: max(200px, 34vh); display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; padding: 1px; background: #000; border: 1px solid #f0b32a55; touch-action: manipulation; }
-.range-grid i { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; font: 800 7.5px/1 var(--font-geist-mono), monospace; color: color-mix(in srgb, #0c1113 calc(var(--w) * 160%), #fff5de99); background: color-mix(in srgb, #ffcf4a calc(var(--w) * 100%), #1a2022); }
-.range-grid i[data-at] { outline: 2px solid #fff5de; z-index: 1; }
-.range-read { min-height: 17px; margin-top: 5px; font-size: 11.5px; color: #fff5decc; }
-.range-read b { color: #ffd97a; font-family: var(--font-geist-mono), monospace; }
 .reasoning-habits { display: grid; gap: 5px; margin-top: 5px; font-size: 11.5px; color: #fff5decc; }
 .reasoning-habits [data-tip] { padding: 5px 8px; color: #fff5de; background: #f0b32a1f; border-left: 3px solid #f0b32a; }
 .reasoning-sure { margin-top: 12px; font-size: 11.5px; color: #fff5decc; }

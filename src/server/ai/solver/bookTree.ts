@@ -77,6 +77,13 @@ export function raiseTo(depth: number, seat: number, raises: number, bet: number
  * be read as a bit of each. */
 export const bigOpen = (depth: number, seat: number): number => (depth <= 30 ? 3.6 : seat === SMALL ? 5 : 4.5);
 
+/** First in, there's raising and there's folding. Just calling (from
+ * anywhere but the small blind) and the big raise are in the tree because
+ * people do them, so there has to be an answer; but they're not what the
+ * book itself would do, and it never says to. */
+export const isOffbeat = (here: Pick<BookState, "raises" | "entered" | "player">, move: BookMove, next: Pick<BookState, "path">): boolean =>
+  here.raises === 0 && here.entered.length === 0 && here.player !== BIG && (move.kind === "call" ? here.player < SMALL : next.path.endsWith("R"));
+
 /** The order they act in once the flop's out: the button last. */
 export const after = (seat: number): number => (seat - SMALL + SEATS) % SEATS;
 

@@ -24,6 +24,7 @@ import { SeatName } from "./SeatName";
 import { RunResultTags } from "./RunResultTags";
 import { SeatOdds } from "./SeatOdds";
 import { useShownOdds } from "@/hooks/useShownOdds";
+import { isSolo } from "@/lib/solo";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { translateMessage } from "@/lib/i18n/messages";
@@ -74,7 +75,8 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
   // when they stop being the host, or when whoever it was for has gone.
   const { playerId: placingId, stop: stopPlacing } = useSeatPlacing();
   const moveSeat = useRoomStore((s) => s.moveSeat);
-  const placing = isHost && !room.run
+  const solo = isSolo(room);
+  const placing = isHost && !solo
     ? room.players.find((p) => p.id === placingId && !p.leaving && !p.bot?.leaving) : undefined;
   const placingOver = placingId !== null && !placing;
   useEffect(() => {
@@ -232,7 +234,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
               />
             )}
             </div>}
-            {waiting && !room.run && (
+            {waiting && !solo && (
               <div className="table-lobby">
                 <span className="room-eyebrow">{t.table.privateTable}</span>
                 <h1>{room.settings.roomName}</h1>
@@ -284,12 +286,12 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
                 avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
-                nameMenu={isHost && !room.run ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
+                nameMenu={isHost && !solo ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
               />
             );
           }
-          // In the Back Room nobody else is coming.
-          if (room.run) return null;
+          // In the Back Room or at the Academy nobody else is coming.
+          if (solo) return null;
           return (
             <EmptySeat
               key={seat}
@@ -309,7 +311,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
           );
         })}
 
-        {!room.run && <SeatsEmptied key={"gone" + session} players={room.players} ring={ringSeats} />}
+        {!solo && <SeatsEmptied key={"gone" + session} players={room.players} ring={ringSeats} />}
         <TableMotion key={session} room={room} />
         <TableOverlay room={room} />
         {me &&
@@ -340,7 +342,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 <AvatarFx room={room} playerId={me.id} />
               </div>
               <div><SeatName name={me.displayName} suffix={t.table.you} className="self-name" />{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
-              {me.isHost && !room.run && <span className="host-label">{t.common.host}</span>}
+              {me.isHost && !solo && <span className="host-label">{t.common.host}</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>
           </div>
@@ -352,7 +354,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
       </div>
       {placing
         ? <PlacingBar player={placing} isSelf={placing.id === me?.id} onStop={stopPlacing} />
-        : me && !room.run && (me.leaving ? <LeavingNotice /> : <SeatAskCard room={room} me={me} />)}
+        : me && !solo && (me.leaving ? <LeavingNotice /> : <SeatAskCard room={room} me={me} />)}
     </div>
   );
 }

@@ -147,7 +147,17 @@ const ZH_EXACT: Record<string, string> = {
   "Not at yourself.": "别扔自己呀。",
 
   // G-Money and Cindy
-  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant and the Back Room stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon、军师和单挑常客都还锁着。",
+  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant, the Back Room and GTO Academy stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon、军师、单挑常客和GTO学院都还锁着。",
+
+  // GTO Academy
+  "GTO Academy is locked. It's G-Money's for now.": "GTO 学院还没开放，目前是G总专属。",
+  "Pick at least one opponent.": "至少选一位对手。",
+  "That's not a table at the Academy.": "这不是学院的牌桌。",
+  "That decision's too long ago to go back to.": "那个决定太久了，回不去了。",
+  "That doesn't look like a decision.": "这不像是一个决定。",
+  "Your record couldn't be fetched just now. Try again in a moment.": "暂时取不到你的记录，过一会儿再试。",
+  "That's a practice table at the Academy: one person at a time.": "这是学院的练习桌，一次只坐一个人。",
+  "You can't do that at the Academy.": "在学院里不能这么做。",
   "That name is reserved. Pick another one.": "这个名字已被保留，换一个吧。",
   "That's not the G-Money passcode.": "口令不对。G总的位子，可不是谁都能坐的。",
   "That name is G-Money's. Enter the passcode, or pick another name.": "这个名字是G总专属。输入口令，或者换个名字。",

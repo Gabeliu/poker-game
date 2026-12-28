@@ -256,6 +256,34 @@ proven G-Money. With only AI players at the table it's private to that seat. It 
 sits down, and with people at the table it only comes back under a "Practice" tag they can all see.
 It's given that player's own view of the table and nothing else.
 
+**GTO Academy** (`/academy`), for G-Money: hands against AI opponents, with a coach that grades every
+decision and says why. Everyone can see it's there; the server only opens a table for someone with
+the entitlement (`feature:academy` in `src/lib/entitlements.ts`), and it's always a table for one.
+
+- *Where the numbers come from.* The coach (`src/server/ai/solver/coach.ts`) runs in the player's own
+  browser, in a worker, so it costs the server nothing. After the flop with two left, the street is
+  solved there and then with the bets that were really made; on the river every hand is counted and
+  the answer is checked against a perfect opponent. With three or more left it's solved a street at a
+  time, which is rougher (`crowd.ts`). Before the flop it goes by strategies worked out ahead of time
+  by the same solver: `blueprint.bin` and `heads.bin` one against one, `book.bin` with three to eight
+  in (`scripts/train-heads.ts`, `scripts/train-preflop.ts`).
+- *What's exact and what isn't.* Pot odds, the chances of a hand getting better, and (one against one,
+  on the turn and river) the share of the pot against a given range are counted out and marked
+  "Exact". What the others hold, and what each move is worth, are estimates and marked so. Every
+  worth has a margin, and nothing is called a mistake on less than it.
+- *Grades* (`gradeOf` in `src/lib/academy.ts`) go by the chips given up against the best move, as a
+  share of the pot. How the hand came out is never looked at, and the coach is never told what the
+  others held. Doing something different because of how someone's been playing is a separate look
+  ("against this player"), never mixed into the balanced answer.
+- *Situations* (`src/server/academy/drills.bin`, from `scripts/make-drills.ts`) are hands the coach
+  played against itself, kept where a natural-looking move goes wrong. The AI players in them hold
+  what they'd really hold there.
+- *The record* is kept apart from everything else, by the proven name, in Upstash when it's configured
+  (`src/server/academy/record.ts`). Chips won there count for nothing anywhere.
+
+After changing the preflop tree, train the book, then run `scripts/make-charts.ts` (the opening
+charts on the Academy's wall) and `scripts/make-drills.ts`.
+
 **Back Room tickets:** progress lives on the device. The coat check keeps a copy under a short code
 ("FOX-4821") that brings it to another one, in Upstash when it's configured and otherwise in memory
 until the server restarts (`src/server/services/backRoomSaves.ts`).
@@ -263,7 +291,7 @@ until the server restarts (`src/server/services/backRoomSaves.ts`).
 ## Testing
 
 `E2E_URL=http://localhost:3101 npx playwright test` runs the browser tests against a server you
-already have. `passcode.spec`, `premium.spec` and `strategist.spec` need `OWNER_KEY` and `CINDY_KEY` set for both the
+already have. `academy.spec`, `passcode.spec`, `premium.spec` and `strategist.spec` need `OWNER_KEY` and `CINDY_KEY` set for both the
 server and the tests; the tests for special names without passcodes need a development server
 without them.
 

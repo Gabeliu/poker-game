@@ -60,7 +60,7 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   // action the server then refused. A turn that really comes back to this
   // player (someone raised) has a new bet to face and a new clock, so it is
   // live again.
-  const turnId = `${room.hand.phase}|${room.hand.turnDeadline}|${room.hand.currentBetAmount}`;
+  const turnId = `${room.hand.handNumber}|${room.hand.phase}|${room.hand.turnDeadline}|${room.hand.currentBetAmount}`;
   const [spentTurn, setSpentTurn] = useState<string | null>(null);
   const spent = spentTurn === turnId;
 
@@ -126,7 +126,8 @@ export function PokerActions({ room, onAction }: PokerActionsProps) {
   // Own countdown, visible right above your controls on every screen size —
   // not just the small ring on other players' avatars or the desktop-only
   // "Your Turn!" pill.
-  const timerBar = (
+  // (At the Academy there's no clock, and the coach says whose turn it is.)
+  const timerBar = !room.academy && (
     <div className="turn-timer-stack flex w-full flex-col items-center gap-2">
       <TurnTimer key={`label-${room.hand.turnDeadline ?? 0}`} durationSeconds={room.settings.turnTimeLimitSeconds} endsAt={turnEndsAt} variant="pill" />
       <TurnTimer

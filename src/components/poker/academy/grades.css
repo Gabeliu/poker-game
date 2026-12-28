@@ -1,0 +1,20 @@
+/* Grades: a scale with a middle, lime to coral, and told apart by how light
+   they are as much as by hue. Each always comes with its mark or its name. */
+[data-grade] { --g: #a9a493; }
+[data-grade="excellent"] { --g: #c4f450; }
+[data-grade="good"] { --g: #5c9440; }
+[data-grade="acceptable"] { --g: #a9a493; }
+[data-grade="mistake"] { --g: #ffab4a; }
+[data-grade="major"] { --g: #e0301f; }
+
+.grade-stamp { display: inline-flex; align-items: center; flex: none; gap: 0; background: var(--g); color: #0c1113; transform: skewX(-9deg); white-space: nowrap; font: italic 950 16px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
+.grade-stamp i { display: grid; place-items: center; align-self: stretch; min-width: 30px; padding: 0 6px; background: #0c1113; color: var(--g); box-shadow: inset 0 0 0 2px var(--g); font: 950 17px/1 var(--font-geist-mono), monospace; letter-spacing: -.12em; }
+.grade-stamp b { padding: 7px 10px 6px; font-weight: 950; }
+.grade-stamp:is([data-grade="good"], [data-grade="major"]) { color: #fff5de; }
+/* The mark sits on ink: dark grades need a lighter figure there. */
+.grade-stamp[data-grade="good"] i, .grade-mark[data-grade="good"] { color: #9ccf7f; }
+.grade-stamp[data-grade="major"] i, .grade-mark[data-grade="major"] { color: #ff7a6c; }
+.grade-stamp[data-small] { font-size: 12.5px; }
+.grade-stamp[data-small] i { min-width: 24px; font-size: 13px; }
+.grade-stamp[data-small] b { padding: 5px 7px 4px; }
+.grade-mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; background: #0c1113; color: var(--g, #fff5de80); border: 2px solid var(--g, #fff5de40); font: 950 13px/1 var(--font-geist-mono), monospace; font-style: normal; letter-spacing: -.12em; }

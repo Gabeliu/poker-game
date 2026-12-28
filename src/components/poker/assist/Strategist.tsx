@@ -13,6 +13,7 @@ import type { ClientRoomView } from "@/lib/types";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { strategistStage, useStrategist, useStrategistStore } from "@/hooks/useStrategist";
 import { SafeImg } from "../SafeImg";
+import { RangeGrid } from "./RangeGrid";
 import { Fan } from "./StrategistButton";
 import "./strategist.css";
 
@@ -188,7 +189,7 @@ export function Reasoning({ room }: { room: ClientRoomView }) {
               })}
             </div>
           )}
-          <Grid key={them.id} them={them} />
+          <RangeGrid key={them.id} grid={them.grid} rest={t.assist.width(them.width < 0.1 ? `${(them.width * 100).toFixed(1)}%` : pct(them.width))} />
           <Habits them={them} />
         </>
       )}
@@ -198,35 +199,6 @@ export function Reasoning({ room }: { room: ClientRoomView }) {
       </p>
       <p className="reasoning-small">{t.assist.small}</p>
     </div>
-  );
-}
-
-const RANKS = "AKQJT98765432";
-function handName(i: number): string {
-  const row = Math.floor(i / 13), col = i % 13;
-  return row === col ? RANKS[row] + RANKS[row] : col > row ? `${RANKS[row]}${RANKS[col]}s` : `${RANKS[col]}${RANKS[row]}o`;
-}
-
-function Grid({ them }: { them: AssistOpponent }) {
-  const t = useT();
-  const [at, setAt] = useState<number | null>(null);
-  const w = at === null ? 0 : them.grid[at];
-  return (
-    <>
-      <div className="range-grid" data-testid="range-grid" onPointerLeave={() => setAt(null)}>
-        {them.grid.map((v, i) => (
-          <i
-            key={i} style={{ "--w": v < 0.02 ? 0 : 0.12 + v * 0.88 } as React.CSSProperties} data-at={at === i || undefined}
-            onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)}
-          >{i % 14 === 0 ? RANKS[i / 14] : ""}</i>
-        ))}
-      </div>
-      <p className="range-read">
-        {at === null
-          ? <>{t.assist.width(them.width < 0.1 ? `${(them.width * 100).toFixed(1)}%` : pct(them.width))}</>
-          : <><b>{handName(at)}</b> {w >= 0.6 ? t.assist.cell.likely : w >= 0.2 ? t.assist.cell.possible : w >= 0.02 ? t.assist.cell.rare : t.assist.cell.none}</>}
-      </p>
-    </>
   );
 }
 

@@ -13,7 +13,7 @@ const mounted = new Map<string, number>();
  * added anywhere on the page restyle the whole page, which costs a phone a
  * frame or more each time a card, chip or cue appears.
  */
-export function DocumentFlag({ name }: { name: "game" | "opening" | "raising" }) {
+export function DocumentFlag({ name }: { name: "game" | "opening" | "raising" | "coaching" }) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     mounted.set(name, (mounted.get(name) ?? 0) + 1);

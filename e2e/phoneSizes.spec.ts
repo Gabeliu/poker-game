@@ -70,6 +70,25 @@ async function whoseTurn(pages: Page[]): Promise<Page> {
   throw new Error("Nobody was given the turn");
 }
 
+// Safari rounds an animation's last frame away at some delays (177ms before
+// a 390ms turn, say), and the back of the card stayed up with it.
+test("however long a card waits to turn over, it doesn't stay face down", async ({ page }) => {
+  await page.goto("/");
+  const stuck = await page.evaluate(async () => {
+    const cards = Array.from({ length: 500 }, (_, ms) => {
+      const card = document.createElement("div");
+      card.className = "card-flipper";
+      card.style.cssText = `animation-delay:${ms}ms;--flip-delay:${ms}ms;`;
+      card.innerHTML = '<div class="card-face-front"></div><div class="card-face-back-side"></div>';
+      return card;
+    });
+    document.body.append(...cards);
+    await new Promise((done) => setTimeout(done, 1500));
+    return cards.flatMap((card, ms) => (getComputedStyle(card.lastElementChild!).visibility === "hidden" ? [] : [ms]));
+  });
+  expect(stuck).toEqual([]);
+});
+
 test("a hand can be played on a phone of any size, either way up", async ({ browser }) => {
   test.setTimeout(120_000);
   const host = await phonePage(browser);

@@ -1,12 +1,9 @@
 import {
-  ACADEMY_BLINDS, ACADEMY_STACKS, FEEDBACK, LEAKS, PRACTICES, addTo, emptyTally, weaknesses,
+  ACADEMY_STACKS, addTo, emptyTally, tidySetup, weaknesses,
   type AcademyProfile, type AcademySetup, type DecisionNote, type KeptSpot, type Leak, type Practice, type SessionSummary,
 } from "@/lib/academy";
-import { isBotDifficulty } from "@/lib/bots";
-import { isRegular } from "@/lib/characters";
 import { hasFeature, type Entitlement } from "@/lib/entitlements";
 import type { ActionRequest, Player, RoomState, SeatNumber } from "@/lib/types";
-import { MAX_SEATS } from "@/lib/types";
 import { addBot, seatBoss } from "@/server/ai/botService";
 import { cardCode } from "@/server/ai/fastEval";
 import { observeTable, rewindTable, tableNotes, type HandNotes, type PlayerStats } from "@/server/ai/observer";
@@ -17,7 +14,7 @@ import { startHand, submitAction } from "@/server/engine/handEngine";
 import { RoomServiceError, buildClientView, createRoom, setPlayerCharacter } from "@/server/services/roomService";
 import { roomStore } from "@/server/services/roomStore";
 import { generateRequestId } from "@/server/utils/ids";
-import { pickDrill, readDrill, stackedDeck, writeDrill, type Drill } from "./drills";
+import { pickDrill, readDrill, seatsIn, stackedDeck, writeDrill, type Drill } from "./drills";
 import { countDecision, countSession, emptyProfile, keepSpot, saveProfile, shownSpot } from "./record";
 
 /**
@@ -81,21 +78,9 @@ const AROUND: readonly (readonly SeatNumber[])[] = [[], [4], [3, 5], [2, 4, 6], 
 
 /** What was asked for, if it makes sense. */
 export function cleanSetup(value: unknown): AcademySetup {
-  const v = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<keyof AcademySetup, unknown>>;
-  const wanted = Array.isArray(v.opponents) ? v.opponents.slice(0, MAX_SEATS - 1) : [], taken = new Set<string>();
-  const opponents = wanted.flatMap((o: unknown): AcademySetup["opponents"] => {
-    const { character, difficulty } = (o ?? {}) as { character?: unknown; difficulty?: unknown };
-    if ((character !== "tycoon" && !isRegular(character)) || taken.has(character)) return [];
-    taken.add(character);
-    return [{ character, difficulty: isBotDifficulty(difficulty) ? difficulty : "hard" }];
-  });
-  if (!opponents.length) throw new RoomServiceError("Pick at least one opponent.");
-  const stack = v.stack === null ? null : ACADEMY_STACKS.find((s) => s === v.stack) ?? 100;
-  return {
-    opponents, stack, bigBlind: ACADEMY_BLINDS.find((b) => b === v.bigBlind) ?? ACADEMY_BLINDS[0],
-    practice: PRACTICES.find((p) => p === v.practice) ?? "hands", trap: LEAKS.find((l) => l === v.trap) ?? null,
-    feedback: FEEDBACK.find((f) => f === v.feedback) ?? "every", lively: v.lively === true,
-  };
+  const setup = tidySetup(value);
+  if (!setup) throw new RoomServiceError("Pick at least one opponent.");
+  return setup;
 }
 
 export function assertStudent(unlocks: readonly Entitlement[] | undefined): void {
@@ -106,7 +91,7 @@ export function createAcademy(displayName: string, wanted: unknown, character: u
   assertStudent(unlocks);
   const setup = cleanSetup(wanted);
   const made = createRoom(displayName, {
-    roomName: "GTO Academy", smallBlind: setup.bigBlind / 2, bigBlind: setup.bigBlind,
+    roomName: "Academy", smallBlind: setup.bigBlind / 2, bigBlind: setup.bigBlind,
     autoDeal: false, runItTwiceEnabled: false, allowAdditionalBuyIns: false, allowJoinDuringHand: false, botRebuy: false, botTalk: true,
   });
   const { room } = made, [me] = room.players;
@@ -214,7 +199,7 @@ export function followAcademy(room: RoomState, now = Date.now()): void {
     if (seen) {
       const spot: Spot = { ...seen, table: memory.session.id, hand: memory.deal, reads: {} };
       const id = `${hand.handNumber}:${spot.log.length}`;
-      academy.turn = { id, spot, helped: false, again: academy.again };
+      academy.turn = { id, spot, helped: false, again: academy.again, mends: memory.profile.kept.some((k) => k.id === memory.from && !k.fixed) };
       remember(room, memory, id, spot, notes.hand, notes.stats);
     }
   }
@@ -297,7 +282,7 @@ function choose(memory: Memory, practice: Exclude<Practice, "hands">, trap: Leak
   if (practice !== "mine") return found(practice, trap);
   // Their own mistakes: the very ones now and then, mostly new ones where
   // the same thing goes wrong, the dearest most often.
-  const again = memory.profile.kept.filter((k) => !k.fixed && k.line && !memory.tried.has(k.id) && Number(k.line.split(" ")[0]) <= wish.seats), dice = random();
+  const again = memory.profile.kept.filter((k) => !k.fixed && k.line && !memory.tried.has(k.id) && seatsIn(k.line) <= wish.seats), dice = random();
   if (again.length && dice < 0.3) {
     const old = again[Math.floor(random() * again.length)];
     memory.tried.add(old.id);
@@ -447,7 +432,8 @@ export function noted(room: RoomState, playerId: string, note: DecisionNote, now
       else old.at = now;
     }
     if (note.lost > 0.05 && !right) session.worst = [...session.worst, spot].sort((a, b) => b.note.lost - a.note.lost).slice(0, 5);
-    if (right && note.stake > 0.2) session.best = [...session.best, spot].sort((a, b) => b.note.stake - a.note.stake).slice(0, 5);
+    // (Of the best, nothing with a "but" to it: see `summary` in the client.)
+    if (right && note.lost < 0.05 && note.stake > 0.2) session.best = [...session.best, spot].sort((a, b) => b.note.stake - a.note.stake).slice(0, 5);
   }
   save(memory, now);
 }

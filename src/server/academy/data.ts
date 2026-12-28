@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { brotliDecompressSync } from "node:zlib";
 import { BLUEPRINT_FILE, BOOK_FILE, HEADS_FILE } from "@/server/ai/solver/files";
@@ -29,8 +29,9 @@ export function dataPass(now = Date.now()): { pass: string; edition: string; byt
 let known: { edition: string; bytes: number } | null = null;
 function edition() {
   if (!known) {
-    const sizes = Object.values(FILES).map((file) => (existsSync(file) ? statSync(file).size : 0));
-    known = { edition: sizes.map((n) => n.toString(36)).join("-"), bytes: sizes.reduce((a, b) => a + b, 0) };
+    const all = createHash("sha1"), files = Object.values(FILES).filter(existsSync).map((file) => readFileSync(file));
+    for (const file of files) all.update(file);
+    known = { edition: all.digest("base64url").slice(0, 12), bytes: files.reduce((sum, file) => sum + file.length, 0) };
   }
   return known;
 }

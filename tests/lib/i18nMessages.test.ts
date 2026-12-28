@@ -1,3 +1,4 @@
+import { ACADEMY_TEXT } from "@/lib/i18n/academy";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -159,6 +160,12 @@ describe("hand names in Chinese", () => {
   });
 });
 
+/** The Academy's words are mostly functions: with something in every gap. */
+const callAll = (v: unknown): unknown =>
+  typeof v === "function" ? callAll(v(...Array.from({ length: v.length }, () => 7)))
+    : Array.isArray(v) ? v.map(callAll)
+      : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, callAll(x)])) : v;
+
 describe("the dictionaries", () => {
   /** Every leaf path of an object, functions counted as leaves. */
   const paths = (o: unknown, at = ""): string[] =>
@@ -168,6 +175,7 @@ describe("the dictionaries", () => {
 
   it("have the same entries in both languages", () => {
     expect(paths(zh).sort()).toEqual(paths(en).sort());
+    expect(paths(ACADEMY_TEXT.zh).sort()).toEqual(paths(ACADEMY_TEXT.en).sort());
   });
 
   it("announce G-Money and Cindy the way they were asked to", () => {
@@ -180,7 +188,7 @@ describe("the dictionaries", () => {
   it("have no English left in the Chinese, outside names and card faces", () => {
     // Names of people, the game, instruments' makers and the licence stay as they are.
     // "Language · 语言" stays bilingual so either reader can find the switch.
-    const allowed = /Language|Noirante|Poker|G-Money|Cindy|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|Tycoon|FOX|OWNER_KEY|GET|Upstash|ipinfo\.io|VPN|EN|Rep|VIP|AKs|T9o/g;
+    const allowed = /Language|Noirante|Poker|G-Money|Cindy|CC-BY|CC0|www\.\w+|Scott Buckley|Karoryfer|Versilian|Swagbass|Virtuosity|Emilyguitar|Samples|Studios|Community|Sample|Library|Drums|Jinx|Ghost|Monarch|Gremlin|Ace|Shark|Riot|Zip|Tycoon|FOX|OWNER_KEY|GET|Upstash|ipinfo\.io|VPN|EN|Rep|VIP|AKs|T9o|GTO|BB/g;
     const strings: string[] = [];
     const walk = (v: unknown) => {
       if (typeof v === "string") strings.push(v);
@@ -188,6 +196,7 @@ describe("the dictionaries", () => {
       else if (v && typeof v === "object") Object.values(v).forEach(walk);
     };
     walk(zh);
+    walk(callAll(ACADEMY_TEXT.zh));
     const english = strings.filter((s) => /[A-Za-z]{3,}/.test(s.replace(allowed, "")));
     expect(english).toEqual([]);
   });

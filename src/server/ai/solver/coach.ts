@@ -2,7 +2,7 @@ import type { Basis, CoachMove, CoachStudy, Place, Rival, Situation, Verdict } f
 import { gradeOf, leakOf } from "@/lib/academy";
 import type { LoggedMove } from "../observer";
 import { chances } from "./blueprint";
-import { bookPage, placeOf, walkBook, type BookWalk } from "./book";
+import { advice, bookPage, placeOf, walkBook, type BookWalk } from "./book";
 import { Brain, HANDS, LIVE, gridOf, listed, mean, narrow, takenAt, thin, weightsAfter, widthOf } from "./brain";
 import { COMBOS, KIND, KINDS, KIND_SIZE, boardBuckets, comboOf, handSet, rankHands, riverBuckets, type HandSet } from "./cards";
 import { Solver, settled, type Sample } from "./cfr";
@@ -36,10 +36,12 @@ import { buildTree, type Move, type MoveKind, type Seat, type Tree, type TreeNod
 /** Times round after which more hardly changes a thing, and before which
  * there's nothing worth saying. */
 const ENOUGH: Record<number, number> = { 1: 240, 2: 420, 3: 700 };
-const LEAST: Record<number, number> = { 1: 50, 2: 70, 3: 120 };
+const LEAST: Record<number, number> = { 1: 50, 2: 70, 3: 160 };
 const CROWD_ENOUGH: Record<number, number> = { 1: 320, 2: 320, 3: 420 };
-/** What an earlier street gets, when it hasn't been solved on the way. */
-const EARLIER: Record<number, number> = { 1: 200, 2: 240 };
+/** What an earlier street gets, when it hasn't been solved on the way.
+ * (Twice this is twice the wait and no nearer a solve several times as long:
+ * measured on forty river situations.) */
+const EARLIER: Record<number, number> = { 1: 100, 2: 120 };
 /** The sizes tried at the decision being looked at (shares of the pot):
  * the table's own buttons. Elsewhere in the tree, fewer. */
 const HERE = { bet: [0.33, 0.5, 0.75, 1], raise: [0.5, 1] } as const;
@@ -51,10 +53,13 @@ const SIZES: typeof LIVE = {
 /** How much of a range is kept however little a move looked like it. */
 const DOUBT = 0.06;
 
-/** How far apart two solves of the same decision usually have the same two
- * moves, as a share of the pot (measured: tests/ai/coach.test.ts). The
- * margin is never less. */
+/** How far off a move's worth usually is against the best one's, as a share
+ * of the pot: the margin is never less. Measured by solving some two hundred
+ * of the Academy's own situations twice over. */
 const APART: Record<number, number> = { 1: 0.015, 2: 0.01, 3: 0.005 };
+/** The same for a move a balanced player hardly ever makes: how it does
+ * hangs on a few of the other's hands, and nobody's sure of those. */
+const SELDOM = 0.08, SELDOM_APART = 0.025;
 
 /** One street of a hand, being worked out. */
 interface StreetWork {
@@ -313,7 +318,7 @@ export class Coach {
           accuracy: exploitable === null ? null : exploitable / pot, tilted,
           moves: at.moves.map((m, i) => {
             const after = m.kind === "raise" ? foldsAt(at.kids[i], theirs) : null;
-            return { kind: m.kind, to: m.to, allIn: m.allIn, share: share[i], ev: worth[i], margin: Math.max(2 * error[i], gap, exploitable ?? 0, APART[street] * middle), folds: after?.folds ?? null, stays: after ? new Map([[seats[1 - me], after.stays]]) : null };
+            return { kind: m.kind, to: m.to, allIn: m.allIn, share: share[i], ev: worth[i], margin: Math.max(2 * error[i], gap, exploitable ?? 0, (share[i] < SELDOM && m.kind !== "fold" ? SELDOM_APART : APART[street]) * middle), folds: after?.folds ?? null, stays: after ? new Map([[seats[1 - me], after.stays]]) : null };
           }),
         };
       },
@@ -516,25 +521,42 @@ export class Coach {
       const odds = this.oddsOf(spot, (inOnPurpose.length ? inOnPurpose : versus.slice(0, 1)).map((v) => v.range), final);
       const fallback = found ? null : this.brain.think({ ...spot, reads: {} }, { ms: 500, explain: true });
       const moves: CoachMove[] = found?.moves ?? fallback!.moves.map((m) => ({ kind: m.kind, to: m.to, allIn: m.allIn, share: m.share, ev: m.ev ?? (m.kind === "fold" ? 0 : NaN), margin: 0.6 * bb + 0.06 * spot.pot, folds: null, called: null }));
-      // A raise nobody has a price for: about as good as it's often made.
-      const known = Math.max(...moves.map((m) => (Number.isNaN(m.ev) ? -Infinity : m.ev)));
+      // A move nobody has a price for: about as good as it's often made,
+      // next to what the cards are worth on their own.
+      const known = Math.max(odds.equity * 0.9 * (spot.pot + spot.toCall) - spot.toCall, ...moves.map((m) => (Number.isNaN(m.ev) ? -Infinity : m.ev)));
       for (const m of moves) if (Number.isNaN(m.ev)) m.ev = known + (m.share > 0.4 ? 0.3 : m.share > 0.1 ? 0 : -1.2) * bb;
       return {
-        ...this.facts(spot, versus, null), usual: found?.usual ?? null, turn, basis: found ? "book" : "rough", odds, moves, best: pick(moves), accuracy: null, iterations: 0, exploit: null, done: true, ms: performance.now() - started,
+        ...this.facts(spot, versus, null), usual: found?.usual ?? null, turn, basis: found && !found.rough ? "book" : "rough", odds, moves, best: pick(moves), accuracy: null, iterations: 0, exploit: null, done: true, ms: performance.now() - started,
       };
     };
     return { spot, turn, step: () => true, ready: true, study };
   }
 
-  private fromBook(spot: Spot, kind: number) {
-    const walk = walkBook(spot), page = walk && bookPage(walk.book, walk.state);
-    if (!walk || !page || spot.log.some((m) => m.street > 0)) return null;
+  private fromBook(real: Spot, kind: number) {
+    if (real.log.some((m) => m.street > 0)) return null;
+    // The book stops at a few callers. With more, it's the nearest thing to
+    // it: the same with one of them out of it (and a wider margin).
+    let spot = real, dropped = 0, walk = walkBook(spot), page = walk && bookPage(walk.book, walk.state);
+    while (!page) {
+      const next = withoutCaller(spot);
+      if (!next) return null;
+      spot = next;
+      dropped++;
+      walk = walkBook(spot);
+      page = walk && bookPage(walk.book, walk.state);
+    }
+    if (!walk) return null;
     const bb = spot.bigBlind, stack = spot.players.find((p) => p.id === spot.me)!.chips;
     const realBet = Math.max(bb, ...spot.log.map((m) => m.to));
-    const error = pageError(page.chance, page.worth) + (walk.faithful ? 0.04 : 0.25);
     const ranges = new Map(spot.players.map((p) => [p.id, everyHand()]));
     bookRanges(walk, ranges);
-    return { ranges, ...this.priced(spot, page.moves.map((m) => ({ ...m, to: m.allIn ? stack : (m.to / walk.state.bet) * realBet })), page.chance, page.worth, kind, error), usual: usualOf(page.moves, page.chance) };
+    const { moves, chance, worth, odd } = advice(page);
+    const error = pageError(chance, worth, gridOf(ranges.get(spot.me)!, [])) + (walk.faithful ? 0.04 : 0.25) + dropped * 0.4;
+    if (dropped) {
+      const usual = preflopRanges({ ...real, reads: {} });
+      for (const p of real.players) if (spot.log.some((m) => m.player === p.id && m.kind === "fold") && !real.log.some((m) => m.player === p.id && m.kind === "fold")) ranges.set(p.id, usual.get(p.id)!);
+    }
+    return { rough: dropped > 0, ranges, ...this.priced(spot, moves.map((m, i) => ({ ...m, to: m.allIn ? stack : (m.to / walk.state.bet) * realBet, limp: odd[i] && m.kind === "call" })), chance, worth, kind, error), usual: usualOf(moves, chance) };
   }
 
   private headsUp(spot: Spot, kind: number) {
@@ -547,17 +569,17 @@ export class Coach {
     const ranges = this.brain.rangesBefore(spot, 300);
     // Worked out for the nearest of ten depths: chips come to scale.
     return {
-      ranges, usual: usualOf(node.moves, chance),
-      ...this.priced(spot, node.moves.map((m) => ({ kind: m.kind, allIn: m.allIn, to: m.kind === "raise" ? (m.allIn ? stack : (m.to / owes) * real[1 - seat]) : 0 })), chance, worth, kind, pageError(chance, worth) + 0.05),
+      rough: false, ranges, usual: usualOf(node.moves, chance),
+      ...this.priced(spot, node.moves.map((m) => ({ kind: m.kind, allIn: m.allIn, to: m.kind === "raise" ? (m.allIn ? stack : (m.to / owes) * real[1 - seat]) : 0 })), chance, worth, kind, pageError(chance, worth, gridOf(ranges.get(spot.me)!, [])) + 0.05),
     };
   }
 
-  private priced(spot: Spot, moves: { kind: MoveKind; to: number; allIn: boolean }[], chance: readonly Float32Array[], worth: readonly Float32Array[], kind: number, error: number): { moves: CoachMove[]; chance: Float32Array[] } {
+  private priced(spot: Spot, moves: { kind: MoveKind; to: number; allIn: boolean; limp?: boolean }[], chance: readonly Float32Array[], worth: readonly Float32Array[], kind: number, error: number): { moves: CoachMove[]; chance: Float32Array[] } {
     const bb = spot.bigBlind;
     const all = moves.map((m, i): CoachMove => ({
       kind: m.kind === "check" && spot.toCall > 0 ? "call" : m.kind === "call" && spot.toCall === 0 ? "check" : m.kind,
       to: m.kind === "raise" ? Math.min(spot.maxRaise ?? m.to, Math.max(spot.minRaise ?? 0, m.allIn ? m.to : Math.round(m.to))) : 0,
-      allIn: m.allIn, share: chance[i][kind], ev: worth[i][kind] * bb, margin: error * bb, folds: null, called: null,
+      allIn: m.allIn, share: chance[i][kind], ev: worth[i][kind] * bb, margin: error * bb, folds: null, called: null, ...(m.limp && { limp: true }),
     }));
     const kept = all.flatMap((m, i) => ((m.kind === "raise" && spot.maxRaise === null) || all.findIndex((x) => x.kind === m.kind && x.to === m.to) !== i ? [] : [i]));
     return { moves: kept.map((i) => all[i]), chance: kept.map((i) => chance[i]) };
@@ -677,8 +699,8 @@ function bookRanges(walk: BookWalk, ranges: Map<string, Weights>): { lost: Set<s
 export function pick(moves: readonly CoachMove[]): number {
   const top = Math.max(...moves.map((m) => m.ev));
   let best = -1;
-  moves.forEach((m, i) => { if (top - m.ev <= Math.max(m.margin, 1e-6) * 0.5 && (best < 0 || m.share > moves[best].share + 1e-9)) best = i; });
-  const first = moves.findIndex((m) => m.ev === top);
+  moves.forEach((m, i) => { if (!m.limp && top - m.ev <= Math.max(m.margin, 1e-6) * 0.5 && (best < 0 || m.share > moves[best].share + 1e-9)) best = i; });
+  const first = moves.findIndex((m) => m.ev === top && !m.limp);
   // Hardly ever made, however good it looks: the one that looks best.
   return best >= 0 && moves[best].share >= 0.08 ? best : first;
 }
@@ -693,16 +715,26 @@ function unsettled(share: readonly number[], worth: readonly number[]): number {
 }
 
 /** The same for a page of a strategy worked out ahead of time, over every
- * hand that mixes: in big blinds. */
-export function pageError(chance: readonly Float32Array[], worth: readonly Float32Array[]): number {
+ * hand that mixes and that they'd have got here with (`held`: how likely
+ * each kind is): in big blinds. */
+export function pageError(chance: readonly Float32Array[], worth: readonly Float32Array[], held: readonly number[]): number {
   let sum = 0, all = 0;
   for (let k = 0; k < KINDS; k++) {
-    const mixed = chance.flatMap((c, m) => (c[k] >= 0.25 ? [worth[m][k]] : []));
-    if (mixed.length < 2) continue;
-    sum += KIND_SIZE[k] * (Math.max(...mixed) - Math.min(...mixed)) ** 2;
-    all += KIND_SIZE[k];
+    const mixed = chance.flatMap((c, m) => (c[k] >= 0.25 ? [worth[m][k]] : [])), size = KIND_SIZE[k] * held[k];
+    if (mixed.length < 2 || held[k] < 0.2) continue;
+    sum += size * (Math.max(...mixed) - Math.min(...mixed)) ** 2;
+    all += size;
   }
   return all > 0 ? Math.sqrt(sum / all) : 0;
+}
+
+/** The same hand with the last to call along (and not all in) out of it. */
+function withoutCaller(spot: Spot): Spot | null {
+  const raised = new Set(spot.log.filter((m) => m.kind === "raise").map((m) => m.player));
+  const at = spot.log.findLastIndex((m) => m.kind === "call" && !m.allIn && m.player !== spot.me && !raised.has(m.player));
+  if (at < 0) return null;
+  const { player, put, to, street } = spot.log[at];
+  return { ...spot, log: spot.log.flatMap((m, i) => (i === at ? [{ player, street, kind: "fold" as const, to: to - put, put: 0, allIn: false }] : i > at && m.player === player ? [] : [m])) };
 }
 
 function usualOf(moves: readonly { kind: MoveKind }[], chance: readonly Float32Array[]): { raise: number; call: number } {
@@ -741,7 +773,7 @@ export function verdictOn(study: CoachStudy, chosen: number, turn: string, flags
   const top = Math.max(...study.moves.map((m) => m.ev)), loss = chosen === study.best ? 0 : Math.max(0, top - did.ev);
   const kindShare = study.moves.reduce((sum, m) => sum + (m.kind === did.kind ? m.share : 0), 0);
   const margin = Math.max(did.margin, best.margin);
-  let grade = gradeOf({ loss, margin, share: did.share, kindShare, best: chosen === study.best, pot: study.pot, bigBlind: study.bigBlind });
+  let grade = gradeOf({ loss, margin, share: did.share, kindShare, best: chosen === study.best, limp: !!did.limp, pot: study.pot, bigBlind: study.bigBlind });
   // Right against this player, wrong against a balanced one: the balanced
   // grade says what it is, but it isn't a mistake.
   const { exploit } = study;

@@ -7,6 +7,8 @@ import { registerRoomHandlers } from "./src/server/socket/handlers";
 import { roomStore } from "./src/server/services/roomStore";
 import { forgetRoom } from "./src/server/services/playLog";
 import { forgetBots } from "./src/server/socket/botDriver";
+import { answeredData } from "./src/server/academy/data";
+import { forgetAcademy } from "./src/server/academy/table";
 import { HEALTH_PATH, healthReply } from "./src/server/health";
 import { OWNER_API_PATH, handleOwnerApi } from "./src/server/ownerApi";
 
@@ -83,7 +85,7 @@ async function start(): Promise<void> {
   await app.prepare();
 
   const httpServer = createServer((req, res) => {
-    if (answeredHealth(req, res)) return;
+    if (answeredHealth(req, res) || answeredData(req, res)) return;
     if (req.url?.split("?")[0] === OWNER_API_PATH) {
       void handleOwnerApi(req, res);
       return;
@@ -103,6 +105,7 @@ async function start(): Promise<void> {
   setInterval(() => roomStore.reapIdleRooms(IDLE_ROOM_TTL_MS).forEach((roomId) => {
     forgetRoom(roomId);
     forgetBots(roomId);
+    forgetAcademy(roomId);
   }), REAP_INTERVAL_MS).unref();
 
   if (KEEP_AWAKE_URL) {

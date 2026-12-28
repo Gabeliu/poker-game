@@ -21,6 +21,9 @@ export function cardCode(card: Card): number {
   return RANK_INDEX[card.rank] * 4 + SUIT_INDEX[card.suit];
 }
 
+const RANKS = Object.keys(RANK_INDEX).sort((a, b) => RANK_INDEX[a as Rank] - RANK_INDEX[b as Rank]) as Rank[], SUITS = Object.keys(SUIT_INDEX) as Suit[];
+export const cardOf = (code: number): Card => ({ rank: RANKS[code >> 2], suit: SUITS[code & 3] });
+
 export const rankOfCode = (code: number): number => code >> 2;
 export const suitOfCode = (code: number): number => code & 3;
 
