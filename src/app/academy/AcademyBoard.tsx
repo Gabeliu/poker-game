@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
@@ -54,14 +54,16 @@ export function AcademyBoard() {
   const [record, setRecord] = useState<AcademyProfile | null | undefined>(undefined);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const gate = useRegularGate();
+  const gate = useRegularGate(), box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     useRoomStore.getState().initListeners();
     audioManager.attachUnlockListeners();
+    // (Typed before the page's code was here: it counts.)
+    const typed = box.current?.value;
     setTimeout(() => {
-      const stored = getStoredDisplayName();
-      if (stored) setName(stored);
+      const first = typed || getStoredDisplayName();
+      if (first) setName(first);
       setSetup(academySetup());
     }, 0);
     // A table left a moment ago is still there: offered, if it is.
@@ -135,7 +137,7 @@ export function AcademyBoard() {
 
       {!open ? (
         <Locked
-          name={name} onName={setName} field={vipPass.field} ready={isOwner && !vipPass.checking}
+          box={box} name={name} onName={setName} field={vipPass.field} ready={isOwner && !vipPass.checking}
           onOpen={async () => { if (await vipPass.check()) storeDisplayName(name.trim()); }}
         />
       ) : tab === "practise" ? (
@@ -158,7 +160,7 @@ export function AcademyBoard() {
 }
 
 /** For everyone else: what it is, and whose. */
-function Locked({ name, onName, field, ready, onOpen }: { name: string; onName: (name: string) => void; field: ReactNode; ready: boolean; onOpen: () => void }) {
+function Locked({ box, name, onName, field, ready, onOpen }: { box: RefObject<HTMLInputElement | null>; name: string; onName: (name: string) => void; field: ReactNode; ready: boolean; onOpen: () => void }) {
   const t = useT(), a = useAcademyText();
   return (
     <div className="academy-locked">
@@ -173,7 +175,7 @@ function Locked({ name, onName, field, ready, onOpen }: { name: string; onName: 
         <form onSubmit={(e) => { e.preventDefault(); if (ready) onOpen(); }}>
           <p><b>{a.page.locked}</b> {a.page.lockedHow}</p>
           <input
-            value={name} onChange={(e) => onName(e.target.value)} aria-label={t.common.displayName} placeholder={t.common.namePlaceholder}
+            ref={box} value={name} onChange={(e) => onName(e.target.value)} aria-label={t.common.displayName} placeholder={t.common.namePlaceholder}
             data-vip={vipOf(name) ?? undefined} maxLength={24} autoComplete="off" data-testid="academy-name"
           />
           {field}

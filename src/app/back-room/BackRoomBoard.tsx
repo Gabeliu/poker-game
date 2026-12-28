@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
@@ -62,7 +62,7 @@ export function BackRoomBoard() {
   /** G-Money, with the passcode still to be checked. */
   const canOpen = locked && vipOf(name) === "gmoney";
   const [waiting, setWaiting] = useState<string | null>(null);
-  const run = useRunStart();
+  const run = useRunStart(), box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     useRoomStore.getState().initListeners();
@@ -72,8 +72,9 @@ export function BackRoomBoard() {
     void import("@/components/poker/backroom/BackRoomLayer").catch(() => {});
     // Won something on another device since?
     void syncTicket();
-    const stored = getStoredDisplayName();
-    if (stored) setTimeout(() => setName(stored), 0);
+    // (Typed before the page's code was here: it counts.)
+    const first = box.current?.value || getStoredDisplayName();
+    if (first) setTimeout(() => setName(first), 0);
     // A game left half way is still on for a while: offered, if it's there.
     const table = openTable();
     if (!table || !getStoredToken(table)) return;
@@ -184,6 +185,7 @@ export function BackRoomBoard() {
             onChoose={(id) => storeCharacter(id)}
           />
           <input
+            ref={box}
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label={t.common.displayName}
