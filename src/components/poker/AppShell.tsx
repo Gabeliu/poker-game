@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, History, MessageSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { DocumentFlag } from "./DocumentFlag";
+
+/** Puts the drawer a panel is in away; nothing where it's a fixed side. */
+const CloseDrawer = createContext<(() => void) | null>(null);
+export const useCloseDrawer = () => useContext(CloseDrawer);
 
 interface AppShellProps {
   left: ReactNode;
@@ -11,14 +16,20 @@ interface AppShellProps {
   children: ReactNode;
   /** The right side starts folded away (it's still a press off). */
   quietRight?: boolean;
+  /** The newest thing said by anyone else: while the chat is shut, its key
+   * has a dot on it until this has been looked at. */
+  newest?: string | null;
 }
 
 /** LEFT SIDEBAR | MAIN | RIGHT SIDEBAR, collapsible on desktop, drawers on mobile. */
-export function AppShell({ left, right, children, quietRight = false }: AppShellProps) {
+export function AppShell({ left, right, children, quietRight = false, newest = null }: AppShellProps) {
   const t = useT();
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(quietRight);
   const [mobileDrawer, setMobileDrawer] = useState<"left" | "right" | null>(null);
+  const [seen, setSeen] = useState(newest);
+  if (mobileDrawer === "right" && seen !== newest) setSeen(newest);
+  const unread = newest !== null && newest !== seen;
 
   // Escape closes an open drawer, as it does every other panel here.
   useEffect(() => {
@@ -93,37 +104,43 @@ export function AppShell({ left, right, children, quietRight = false }: AppShell
       </div>
       <div className="drawer-trigger-right absolute right-2 top-2 z-30 flex gap-1.5 md:hidden" data-keep-clear>
         <button
-          aria-label={t.shell.openChat}
+          aria-label={unread ? `${t.shell.openChat} (${t.chat.unread})` : t.shell.openChat}
           onClick={() => setMobileDrawer("right")}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-[var(--text-secondary)] backdrop-blur"
+          className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/50 text-[var(--text-secondary)] backdrop-blur"
         >
           <MessageSquare className="h-4 w-4" />
+          {unread && <span className="unread-dot" data-testid="chat-unread" aria-hidden />}
         </button>
       </div>
 
       {/* Mobile drawer overlay */}
       {mobileDrawer && (
         <div className="absolute inset-0 z-40 flex md:hidden">
+          {mobileDrawer === "right" && <DocumentFlag name="chatting" />}
           <div className="absolute inset-0 bg-black/60" onClick={() => setMobileDrawer(null)} />
           <div
             role="dialog"
             aria-modal="true"
             aria-label={mobileDrawer === "left" ? t.shell.leftPanel : t.shell.chatPanel}
+            data-side={mobileDrawer}
             className={cn(
-              "relative flex h-full w-[78%] max-w-xs flex-col bg-[var(--surface-app)] p-3 shadow-2xl animate-in duration-200",
+              "room-drawer relative flex h-full w-[84%] max-w-[340px] flex-col p-3 animate-in duration-200",
               mobileDrawer === "left" ? "slide-in-from-left" : "ml-auto slide-in-from-right"
             )}
           >
+            {/* On the first heading's own line: a row to itself took 50px. */}
             <button
               aria-label={t.shell.closeSidebar}
               onClick={() => setMobileDrawer(null)}
-              className="mb-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center self-end rounded-md text-[var(--text-secondary)] hover:bg-white/8"
+              className="drawer-close absolute right-1.5 top-1.5 z-10 flex h-10 w-10 items-center justify-center"
             >
               <X className="h-4 w-4" />
             </button>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-              {mobileDrawer === "left" ? left : right}
-            </div>
+            <CloseDrawer.Provider value={() => setMobileDrawer(null)}>
+              <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+                {mobileDrawer === "left" ? left : right}
+              </div>
+            </CloseDrawer.Provider>
           </div>
         </div>
       )}

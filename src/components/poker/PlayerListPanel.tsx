@@ -1,5 +1,8 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { Crown } from "lucide-react";
+import { characterById } from "@/lib/characters";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { SeatName } from "./SeatName";
 import { exactIfShort, shortChips } from "@/lib/format";
@@ -28,44 +31,59 @@ export function PlayerListPanel({
   players,
   meId,
   handInProgress = false,
+  bigBlind,
 }: {
   players: PublicPlayer[];
   meId: string | null;
   handInProgress?: boolean;
+  bigBlind?: number;
 }) {
   const t = useT();
   const sorted = [...players].sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99));
+  // Who's ahead: a crown on the one with the most (nobody, while it's level),
+  // and under each name how their stack compares with that.
+  const most = Math.max(0, ...players.map((p) => p.chips));
+  const leaders = players.filter((p) => p.chips === most);
+  const leader = most > 0 && leaders.length === 1 && players.length > 1 ? leaders[0].id : null;
 
   return (
     <div className="flex flex-col gap-2">
       <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-        {t.players.title} <span className="text-[var(--text-secondary)]/60">{players.length}</span>
+        {t.players.title} <span>{players.length}</span>
       </h3>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         {sorted.map((p) => {
           const fate = seatFate(p);
+          const status = fate ? fateLine(fate, t) : statusFor(p, handInProgress, t);
+          const blinds = bigBlind ? Math.floor(p.chips / bigBlind) : 0;
           return (
-          <div
-            key={p.id}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-1.5 py-1.5",
-              // Inset: the sidebar scrolls, and a scroll area clips anything drawn
-              // outside its children — an outer ring lost its left and right edges.
-              p.id === meId && "bg-[var(--accent-lime)]/8 ring-1 ring-inset ring-[var(--accent-lime)]/25"
-            )}
-          >
-            <PlayerAvatar name={p.displayName} size="xs" dimmed={!p.hasBoughtIn} />
-            <div className="min-w-0 flex-1">
-              <SeatName name={p.displayName} suffix={p.id === meId ? t.table.you : undefined} vip={p.vip}
-                className={cn("player-list-name text-xs font-medium text-[var(--text-primary)]", p.vip && "vip-name")} />
-              <p className="text-[10px] tabular-nums text-[var(--text-secondary)]">
-                {p.isHost ? `${t.common.host} · ` : ""}
-                {p.bot ? `${t.bots.tag} · ${p.bot.boss ? t.bots.boss : t.bots.levels[p.bot.difficulty]} · ` : ""}
-                {fate ? fateLine(fate, t) : statusFor(p, handInProgress, t)}
-              </p>
+            <div
+              key={p.id}
+              className="player-row"
+              data-testid="player-row"
+              data-me={p.id === meId || undefined}
+              data-leader={p.id === leader || undefined}
+              style={{ "--share": most > 0 ? p.chips / most : 0, "--c": characterById(p.character)?.color ?? "var(--acid)" } as CSSProperties}
+            >
+              <PlayerAvatar name={p.displayName} size="sm" illustrated character={p.character} dimmed={!p.hasBoughtIn || (handInProgress && p.handStatus === "folded")} />
+              <div className="player-row-who">
+                <SeatName name={p.displayName} suffix={p.id === meId ? t.table.you : undefined} vip={p.vip}
+                  className={cn("player-list-name text-[13px] text-[var(--text-primary)]", p.vip && "vip-name")} />
+                <p className="player-row-line">
+                  {p.isHost ? `${t.common.host} · ` : ""}
+                  {p.bot ? `${t.bots.tag} · ${p.bot.boss ? t.bots.boss : t.bots.levels[p.bot.difficulty]}` : ""}
+                  {/* (An AI player is always ready: only what's different is news.) */}
+                  {!p.bot ? status : status === t.players.ready ? "" : ` · ${status}`}
+                </p>
+              </div>
+              <div className="player-row-chips">
+                <span title={exactIfShort(p.chips)}>
+                  {p.id === leader && <Crown role="img" aria-label={t.players.chipLeader} />}
+                  {shortChips(p.chips)}
+                </span>
+                {blinds > 0 && <small>{shortChips(blinds)} BB</small>}
+              </div>
             </div>
-            <span className="text-xs tabular-nums text-[var(--text-primary)]" title={exactIfShort(p.chips)}>{shortChips(p.chips)}</span>
-          </div>
           );
         })}
       </div>

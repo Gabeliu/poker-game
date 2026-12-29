@@ -26,7 +26,7 @@ async function table(browser: Browser, options: object): Promise<{ host: Page; g
   await joinRoom(guest, room, "Bob");
   await requestBuyIn(guest, 1500);
   await approveLatestRequest(host, "Bob");
-  await expect(guest.locator('[data-your-chips="1500"]')).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByTestId("your-stack")).toHaveAttribute("data-your-chips", "1500", { timeout: 10_000 });
   return { host, guest };
 }
 
@@ -199,7 +199,7 @@ for (const [where, options] of SIZES) {
     const row = (name: string) => host.locator(`[data-testid="buyins-row"][data-player-name="${name}"]`);
     await requestBuyIn(guest, 500);
     await approveLatestRequest(host, "Bob");
-    await expect(guest.locator('[data-your-chips="2000"]')).toBeVisible({ timeout: 10_000 });
+    await expect(guest.getByTestId("your-stack")).toHaveAttribute("data-your-chips", "2000", { timeout: 10_000 });
 
     await host.getByTestId("ledger-trigger").click();
     await expect(row("Hattie")).toHaveAttribute("data-total", "2000");

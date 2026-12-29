@@ -510,7 +510,7 @@
 .game-client .seat-odds[data-lead] { background: var(--acid); color: var(--ink) !important; box-shadow: 0 0 0 2px var(--ink); }
 .game-client .seat-odds b { display: inline-block; font-weight: inherit; animation: odds-pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes odds-pop { 0% { transform: scale(1.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.game-client .seat-note { font-family: var(--font-geist-sans), sans-serif !important; font-size: 11px !important; }
+.game-client .seat-note { font-family: var(--font-geist-sans), sans-serif !important; font-size: 12.5px !important; }
 
 /* Dealer and blinds: tags clipped to the plate's top-right corner. */
 .game-client .poker-table .seat-badge {
@@ -749,7 +749,7 @@
      give back part of that.) */
   .game-client .seat-info > span:last-child:not(.seat-name) { font-size: calc(13px * clamp(1, .86 / var(--table-scale, 1), 1.18)); letter-spacing: -.035em; margin-top: 0; }
   .game-client .seat-info > .chip-stack[data-long]:last-child:not(.seat-name) { font-size: calc(11px * clamp(1, .86 / var(--table-scale, 1), 1.18)); }
-  .game-client .seat-info > .seat-note:last-child:not(.seat-name) { font-size: 9.5px !important; letter-spacing: -.03em; }
+  .game-client .seat-info > .seat-note:last-child:not(.seat-name) { font-size: calc(10.5px * clamp(1, .86 / var(--table-scale, 1), 1.18)) !important; letter-spacing: -.03em; }
   .game-client .seat-info > .seat-allin:last-child { padding-inline: 3px !important; font-size: calc(11.5px * clamp(1, .86 / var(--table-scale, 1), 1.18)) !important; letter-spacing: -.03em; }
   .game-client .seat-odds { font-size: 11px !important; padding: 0 4px !important; }
   .game-client .poker-table .seat-badge { top: -10px; right: -6px; }

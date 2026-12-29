@@ -14,7 +14,7 @@ async function two(browser: Browser, guestName: string, chips = 5000): Promise<[
   await joinRoom(guest, roomId, guestName);
   await requestBuyIn(guest, chips);
   await approveLatestRequest(host, guestName);
-  await expect(guest.locator(`[data-your-chips="${chips}"]`)).toBeVisible({ timeout: 10_000 });
+  await expect(guest.getByTestId("your-stack")).toHaveAttribute("data-your-chips", String(chips), { timeout: 10_000 });
   return [host, guest];
 }
 

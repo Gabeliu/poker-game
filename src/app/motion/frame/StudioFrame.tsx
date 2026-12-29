@@ -97,7 +97,7 @@ export function StudioFrame() {
               <HandHistoryPanel entries={room.you.handHistory} />
               <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress />
             </>}
-            right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={noop} />}
+            right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={noop} players={room.players} />}
           >
             <div className="table-stage">
               <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>

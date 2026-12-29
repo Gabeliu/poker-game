@@ -17,6 +17,7 @@ import { useRoomStore } from "@/hooks/useRoomStore";
 import { usePresentationPrefs } from "@/lib/presentationPrefs";
 import { PlayingCard } from "./PlayingCard";
 import { BuyInDialog } from "./BuyInDialog";
+import { LobbyDock } from "./LobbyDock";
 import { RunItPrompt } from "./RunItPrompt";
 import { getStartHandError } from "@/server/engine/seats";
 import { isSolo } from "@/lib/solo";
@@ -195,6 +196,8 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
           <>
             {handOver && (
               <>
+                {/* (With nobody to play yet, the invite is on the table itself.) */}
+                {room.hand.phase === "waiting" && !isSolo(room) && !needsChips && !iAmSittingOut && <LobbyDock room={room} canInvite={isHost && !startError} />}
                 {room.hand.result && <ResultSummary room={room} />}
                 <div className="club-after-hand">
                   <ShowCardsButton room={room} />

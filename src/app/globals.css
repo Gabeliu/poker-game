@@ -10,6 +10,7 @@
 @import "./table-fun.css";
 @import "./cindy.css";
 @import "./tycoon.css";
+@import "./table-panels.css";
 
 @custom-variant dark (&:is(.dark *));
 

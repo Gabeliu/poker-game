@@ -20,12 +20,12 @@ export function BuyInsTable({ rows, meId }: { rows: BuyInSummary[]; meId: string
   );
   return (
     <div data-testid="buyins-table">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.buyIns.title}</p>
-      <p className="mb-1.5 text-[11px] text-muted-foreground">{t.buyIns.onlyYou}</p>
+      <p className="panel-title">{t.buyIns.title}</p>
+      <p className="mt-2 mb-1.5 text-[11px] text-[var(--text-secondary)]">{t.buyIns.onlyYou}</p>
       <div className="max-h-[min(18rem,46dvh)] overflow-y-auto">
         <table className="w-full text-sm tabular-nums">
           <thead>
-            <tr className="text-left text-[11px] text-muted-foreground [&>th]:pb-1 [&>th]:font-medium">
+            <tr className="text-left text-[11px] text-[var(--text-secondary)] [&>th]:pb-1 [&>th]:font-medium">
               <th>{t.common.player}</th>
               <th className="pl-2 text-right">{t.buyIns.boughtIn}</th>
               <th className="pl-2 text-right">{t.buyIns.now}</th>

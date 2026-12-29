@@ -160,7 +160,18 @@ export const zh: Dict = {
     linkFailed: "复制失败——请直接从地址栏复制链接。",
     codeCopied: (code: string) => `房间号 ${code} 已复制`,
     codeShown: (code: string) => `房间号：${code}`,
+    shareText: (room: string) => `来“${room}”打德州，给你留了位子：`,
+    bring: "叫朋友来",
   },
+
+  lobbyTips: [
+    "点别人的头像，送朵玫瑰，或者赏个番茄。",
+    "点一下空位，就能换过去坐。",
+    "每手牌都有任务，照要求拿下底池就涨声望 ★。",
+    "弃牌了也别闲着，猜中下一张牌一样涨声望 ★。",
+    "加注时你的角色会放技能，全下时放大招。",
+    "连赢三个底池就手感火热，谁把你浇灭谁有赏。",
+  ],
 
   shell: {
     expand: "展开",
@@ -189,6 +200,7 @@ export const zh: Dict = {
     amount: (action: string) => `${action}额`,
     slider: "下注额滑块",
     behind: (amount: ReactNode): ReactNode => <>下完还剩 {amount}</>,
+    keep: (amount: ReactNode): ReactNode => <>还剩 {amount}</>,
     raiseTo: "加注到",
     presetMin: "最小",
     presetPot: "底池",
@@ -211,6 +223,9 @@ export const zh: Dict = {
     submit: "申请买入",
     request: "买入申请",
     topUpRequest: "追加筹码申请",
+    quickPicks: "快速选择",
+    deep: (blinds: string) => `${blinds} 倍大盲`,
+    hostIntro: "你就是房主，等申请弹出来，自己点批准就行。",
   },
 
   actions: {
@@ -369,6 +384,7 @@ export const zh: Dict = {
     inHand: "牌局中",
     waitingNext: "等下一手",
     ready: "已就绪",
+    chipLeader: "筹码最多",
   },
 
   bots: {
@@ -566,6 +582,7 @@ export const zh: Dict = {
     satOut: "暂离",
     board: "公共牌",
     boardRun: (n: number) => `公共牌，第 ${n} 次`,
+    lastHands: (n: number) => `最近 ${n} 手`,
   },
 
   chat: {
@@ -574,6 +591,9 @@ export const zh: Dict = {
     input: "聊天消息",
     placeholder: "说点什么…",
     send: "发送",
+    quickLabel: "一键发言",
+    quick: ["好牌！", "弃得漂亮", "这河牌！", "你在诈唬吧？", "就差一点…", "让我想想…", "哇！", "打得开心！"],
+    unread: "有新消息",
   },
 
   buyIns: {
@@ -699,6 +719,7 @@ export const zh: Dict = {
     notifications: "提示音",
     nowPlaying: (title: string, artist: string) => `正在播放：“${title}”，${artist} 作品，CC-BY 4.0 授权`,
     animations: "角色动画",
+    table: "牌桌显示",
     modeNote: (hint: string | null) =>
       `${hint ? `${hint}。` : "你的设备开启了“减少动态效果”，角色动画已关闭。"}纯属观赏，不影响牌局。`,
     modes: {

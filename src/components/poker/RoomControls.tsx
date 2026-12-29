@@ -107,7 +107,7 @@ export function RoomControls({
 
         {me && !room.academy && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} buyIns={isHost ? room.buyIns : undefined} meId={me.id} />}
 
-        {isHost && !solo && <HostRequestsPanel requests={room.buyInRequests} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
+        {isHost && !solo && <HostRequestsPanel requests={room.buyInRequests} players={room.players} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
 
         {!room.academy && <StrategistButton room={room} />}
 

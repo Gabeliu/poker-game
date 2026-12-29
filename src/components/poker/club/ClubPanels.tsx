@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Eye } from "lucide-react";
 import {
-  CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repTier, type CallKind,
+  CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repProgress, repTier, type CallKind,
 } from "@/lib/club";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { ClientRoomView } from "@/lib/types";
@@ -235,15 +235,28 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
   return (
     <div className="club-board flex flex-col gap-2" data-testid="club-board">
       <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t.club.repTitle}</h3>
-      <ol className="flex flex-col gap-1">
-        {ranked.map(({ p, rep: r }, i) => (
-          <li key={p.id} className={cn("club-board-row", p.id === room.you.playerId && "is-me")}>
-            <span className="club-board-rank">{r > 0 ? i + 1 : "–"}</span>
-            <SeatName name={p.displayName} vip={p.vip} className={cn("club-board-name min-w-0 flex-1", p.vip && "vip-name")} />
-            <span className="club-board-title">{t.club.titles[repTier(r)]}</span>
-            <span className="club-board-rep">★{r}</span>
-          </li>
-        ))}
+      <ol className="flex flex-col gap-1.5">
+        {ranked.map(({ p, rep: r }, i) => {
+          const progress = repProgress(r);
+          return (
+            <li
+              key={p.id}
+              className={cn("club-board-row", p.id === room.you.playerId && "is-me")}
+              data-top={(i === 0 && r > 0) || undefined}
+              // How far along they are to the next title.
+              style={{ "--share": progress?.share ?? 1 } as CSSProperties}
+            >
+              <PlayerAvatar name={p.displayName} size="sm" illustrated character={p.character} />
+              <div className="min-w-0 flex-1">
+                <SeatName name={p.displayName} vip={p.vip} className={cn("club-board-name", p.vip && "vip-name")} />
+                <p className="club-board-title">
+                  <b>{t.club.titles[repTier(r)]}</b> <span>{progress ? t.club.repNext(progress.toGo, t.club.titles[progress.next]) : t.club.repTop}</span>
+                </p>
+              </div>
+              <span className="club-board-rep">★{r}</span>
+            </li>
+          );
+        })}
       </ol>
       <p className="club-board-help">{t.club.repHelp}</p>
     </div>

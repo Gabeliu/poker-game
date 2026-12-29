@@ -177,7 +177,20 @@ export const en = {
     linkFailed: "Couldn't copy link — copy it from the address bar instead.",
     codeCopied: (code: string) => `Room code ${code} copied`,
     codeShown: (code: string) => `Room code: ${code}`,
+    /** What a phone's own share sheet is given along with the link. */
+    shareText: (room: string) => `Poker at ${room}. There’s a seat for you:`,
+    bring: "Bring your friends",
   },
+
+  /** What there is to do at a table, one at a time, before the first hand. */
+  lobbyTips: [
+    "Tap someone’s picture to throw them a rose. Or a tomato.",
+    "Tap an open seat to move there.",
+    "Every hand has a mission. Win the pot its way for ★ Rep.",
+    "Out of the hand? Call the next card for ★ Rep.",
+    "Your Regular has a move for raises and a bigger one for all-ins.",
+    "Three pots in a row and you’re on fire. Everyone else gets paid for putting you out.",
+  ],
 
   shell: {
     expand: "Expand",
@@ -207,6 +220,8 @@ export const en = {
     amount: (action: string) => `${action} amount`,
     slider: "Bet amount slider",
     behind: (amount: ReactNode): ReactNode => <>You&apos;ll have {amount} behind</>,
+    /** The same, where there's half a line for it. */
+    keep: (amount: ReactNode): ReactNode => <>Keep {amount}</>,
     raiseTo: "Raise to",
     /** Quick-size buttons in the raise panel. */
     presetMin: "Min",
@@ -231,6 +246,11 @@ export const en = {
     /** The host's card for one request. */
     request: "Buy-in request",
     topUpRequest: "Additional chip request",
+    /** Ready-made sizes, in chips and in big blinds. */
+    quickPicks: "Quick picks",
+    deep: (blinds: string) => `${blinds} BB`,
+    /** The host asks the host. */
+    hostIntro: "You’re the host, so the yes is yours too: approve it when it pops up.",
   },
 
   /** The betting keys, and the words for each action wherever it shows. */
@@ -395,6 +415,7 @@ export const en = {
     inHand: "In the hand",
     waitingNext: "Waiting for next hand",
     ready: "Ready",
+    chipLeader: "Chip leader",
   },
 
   /** AI players: seats the server plays. */
@@ -612,6 +633,8 @@ export const en = {
     satOut: "Sat out",
     board: "Board",
     boardRun: (n: number) => `Board, run ${n}`,
+    /** Over the list: how the hands in it add up. */
+    lastHands: (n: number) => (n === 1 ? "Last hand" : `Last ${n} hands`),
   },
 
   chat: {
@@ -620,6 +643,11 @@ export const en = {
     input: "Chat message",
     placeholder: "Message…",
     send: "Send message",
+    /** One tap says it. The same lines in the same order in every language:
+     * each player reads them in their own. */
+    quickLabel: "Say it in one tap",
+    quick: ["Nice hand!", "Good fold", "That river!", "Is that a bluff?", "So close…", "Let me think…", "Wow!", "Good game!"],
+    unread: "New messages",
   },
 
   /** The host's sheet of what everyone has bought in for. */
@@ -750,6 +778,7 @@ export const en = {
     notifications: "Notifications",
     nowPlaying: (title: string, artist: string) => `Now playing: “${title}” by ${artist} – released under CC-BY 4.0`,
     animations: "Character animations",
+    table: "On the table",
     /** The line under the animation choice; `hint` is null when the device asks for reduced motion. */
     modeNote: (hint: string | null) =>
       `${hint ? `${hint}.` : "Your device asks for reduced motion, so character animations are off."} Looks only: never affects play.`,

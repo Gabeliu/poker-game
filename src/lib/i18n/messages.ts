@@ -248,6 +248,23 @@ export function translateMessage(text: string, lang: Lang): string {
   return text;
 }
 
+/** Whether a notice (as the server words it) is a line in the chat as well,
+ * so somebody reading the chat needn't be told twice. Most aren't: who's back,
+ * who left, when your chips arrive. */
+export function isInChatToo(notice: string): boolean {
+  return /^(.+ joined the table\.|The host removed .+)$/.test(notice);
+}
+
+/** A chat line as this reader sees it: one of the ready-made ones (chat.quick)
+ * reads in their own language, whoever sent it; anything else is as typed. */
+export function translateTalk(text: string, lang: Lang): string {
+  for (const dict of Object.values(DICTS)) {
+    const at = dict.chat.quick.indexOf(text);
+    if (at >= 0) return DICTS[lang].chat.quick[at] ?? text;
+  }
+  return text;
+}
+
 const RANK_OF_LABEL: Record<string, number> = { Jack: 11, Queen: 12, King: 13, Ace: 14 };
 const rankOf = (label: string) => RANK_OF_LABEL[label] ?? Number(label);
 

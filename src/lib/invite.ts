@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { GAME_NAME } from "@/lib/brand";
 import { tr } from "@/lib/i18n";
 
 /** Copies the room's invite link, showing a toast either way. Shared by the
@@ -10,6 +11,19 @@ export async function copyInviteLink(roomId: string): Promise<void> {
     toast.success(tr().invite.linkCopied);
   } catch {
     toast.error(tr().invite.linkFailed);
+  }
+}
+
+/** Asks friends over: a phone opens its own share sheet (straight into their
+ * chat), anything else copies the link. */
+export async function inviteFriends(roomId: string, roomName: string): Promise<void> {
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (!touch || typeof navigator.share !== "function") return copyInviteLink(roomId);
+  try {
+    await navigator.share({ title: GAME_NAME, text: tr().invite.shareText(roomName), url: `${window.location.origin}/table/${roomId}` });
+  } catch (e) {
+    // Closing the sheet is an answer too; only a real failure falls back.
+    if ((e as Error)?.name !== "AbortError") await copyInviteLink(roomId);
   }
 }
 

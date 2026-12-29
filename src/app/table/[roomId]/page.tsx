@@ -34,9 +34,10 @@ import { vipOf } from "@/lib/vip";
 import { useVipPass } from "@/components/poker/VipPassField";
 import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
-import { translateMessage } from "@/lib/i18n/messages";
+import { isInChatToo, translateMessage } from "@/lib/i18n/messages";
 import { STAGES, bossMusic } from "@/lib/backRoom";
 import { GAME_NAME } from "@/lib/brand";
+import { enterPressed } from "@/lib/enterKey";
 import { roomTint } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 
@@ -157,7 +158,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
       const message = translateMessage(item.message, lang);
       if (item.variant === "error") toast.error(message);
       else if (item.variant === "success") toast.success(message);
-      else toast(message);
+      else toast(message, { className: isInChatToo(item.message) ? "in-chat-too" : undefined });
       dismissToast(item.id);
     }
   }, [toasts, dismissToast, lang]);
@@ -320,7 +321,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               placeholder={t.common.namePlaceholder}
               maxLength={24}
               autoFocus
-              onKeyDown={(e) => e.key === "Enter" && handleJoin()}
+              onKeyDown={(e) => enterPressed(e) && handleJoin()}
             />
           </div>
           {vipPass.field}
@@ -398,11 +399,12 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
               {room.academy && <CoachPanel room={room} />}
               {room.assist?.by === room.you.playerId && <Reasoning room={room} />}
               <HandHistoryPanel entries={room.you.handHistory} />
-              <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} />
+              <PlayerListPanel players={room.players} meId={room.you.playerId} handInProgress={room.status === "in-hand"} bigBlind={room.settings.bigBlind} />
               {run ? <TellNotes room={room} /> : !room.academy && <ClubBoard room={room} />}
             </>
           }
-          right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
+          right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} players={room.players} />}
+          newest={room.chatMessages.findLast((m) => m.type === "chat" && m.playerId !== room.you.playerId)?.id ?? null}
         >
           {/* The Back Room takes on the colour of whoever's in it. */}
           <div className="table-stage" data-mission={hasMissions(room) || undefined} data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>

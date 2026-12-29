@@ -6,6 +6,7 @@ import { THROW_FLIGHT_MS, VIP_THROWS, chatBubbleLife, vipThrower, type ThrowItem
 import type { ChatMessage, ClientRoomView } from "@/lib/types";
 import type { VipKind } from "@/lib/vip";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
+import { translateTalk } from "@/lib/i18n/messages";
 import { banterText } from "@/lib/banter";
 import { characterById, type PremiumId } from "@/lib/characters";
 import { useBanterStore } from "@/hooks/useBanterStore";
@@ -266,6 +267,7 @@ function Burst({ id, item, at, delay, show = "full" }: { id: string; item: Throw
 
 /** Each player's latest line floats over their picture for a few seconds. */
 function ChatPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement }) {
+  const { lang } = useLang();
   const latest = new Map<string, ChatMessage>();
   for (const m of room.chatMessages) if (m.type === "chat" && m.playerId) latest.set(m.playerId, m);
   const seated = new Set(room.players.filter((p) => p.seat !== null).map((p) => p.id));
@@ -274,7 +276,7 @@ function ChatPops({ room, stage }: { room: ClientRoomView; stage: HTMLElement })
     <ChatPop
       key={m.id}
       playerId={m.playerId!}
-      text={m.text}
+      text={translateTalk(m.text, lang)}
       stage={stage}
       me={room.you.playerId}
       left={chatBubbleLife(m.text) - Math.max(0, room.serverNow - m.createdAt)}

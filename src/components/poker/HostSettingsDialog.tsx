@@ -23,6 +23,7 @@ import { botBuyInFor } from "@/lib/bots";
 import { ConfirmRemoveDialog } from "./ConfirmRemoveDialog";
 import { fateLine, seatFate } from "./SeatChanges";
 import { BlindFields } from "./BlindFields";
+import { PlayerAvatar } from "./PlayerAvatar";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { toast } from "sonner";
@@ -163,7 +164,7 @@ export function HostSettingsDialog({
               maxDigits={3}
               onChange={(v) => setLimits({ ...limits, turnSeconds: v })}
             />
-            <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+            <div className="setting-row">
               <Label htmlFor="allow-topups" className="text-sm font-normal">
                 {t.host.allowTopUps}
               </Label>
@@ -173,7 +174,7 @@ export function HostSettingsDialog({
                 onCheckedChange={(v) => setForm({ ...form, allowAdditionalBuyIns: v })}
               />
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+            <div className="setting-row">
               <Label htmlFor="allow-join" className="text-sm font-normal">
                 {t.host.allowMidHand}
               </Label>
@@ -183,7 +184,7 @@ export function HostSettingsDialog({
                 onCheckedChange={(v) => setForm({ ...form, allowJoinDuringHand: v })}
               />
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+            <div className="setting-row">
               <Label htmlFor="run-it-twice" className="text-sm font-normal">
                 {t.host.allowRunTwice}
               </Label>
@@ -193,7 +194,7 @@ export function HostSettingsDialog({
                 onCheckedChange={(v) => setForm({ ...form, runItTwiceEnabled: v })}
               />
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+            <div className="setting-row">
               <Label htmlFor="auto-deal" className="flex flex-col items-start gap-0.5 text-sm font-normal">
                 {t.host.autoDeal}
                 <span className="text-xs text-[var(--text-secondary)]">{t.host.autoDealHint}</span>
@@ -207,7 +208,7 @@ export function HostSettingsDialog({
             </div>
             {/* Only where it matters: a table with AI players (or with it on). */}
             {(players.some((p) => p.bot) || settings.botRebuy) && (
-              <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+              <div className="setting-row">
                 <Label htmlFor="bot-rebuy" className="flex flex-col items-start gap-0.5 text-sm font-normal">
                   {t.host.botRebuy}
                   <span className="text-xs text-[var(--text-secondary)]">{t.host.botRebuyHint(formatChips(botBuyInFor(settings)))}</span>
@@ -221,7 +222,7 @@ export function HostSettingsDialog({
               </div>
             )}
             {(players.some((p) => p.bot) || settings.botTalk === false) && (
-              <div className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
+              <div className="setting-row">
                 <Label htmlFor="bot-talk" className="flex flex-col items-start gap-0.5 text-sm font-normal">
                   {t.host.botTalk}
                   <span className="text-xs text-[var(--text-secondary)]">{t.host.botTalkHint}</span>
@@ -257,16 +258,17 @@ export function HostSettingsDialog({
                 const fate = seatFate(p);
                 const boughtIn = buyInLine(buyIns?.find((b) => b.playerId === p.id), t);
                 return (
-                <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2">
-                  <div>
-                    <p className="text-sm font-medium">
+                <div key={p.id} className="setting-row">
+                  <PlayerAvatar name={p.displayName} size="sm" illustrated character={p.character} />
+                  <div className="min-w-0 flex-1">
+                    <p className="wrap-anywhere text-sm font-medium">
                       {p.displayName} {p.id === hostPlayerId && <span className="text-[var(--accent-lime)]">{t.host.hostTag}</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
+                    <p className="text-xs text-[var(--text-secondary)] tabular-nums">
                       {p.bot && <><Bot className="mr-1 inline h-3 w-3 align-[-2px] text-[var(--accent-lime)]" aria-hidden />{t.bots.label(t.bots.levels[p.bot.difficulty])} · </>}
                       {fate ? fateLine(fate, t) : <>{formatChips(p.chips)} {t.common.chips}</>}
                     </p>
-                    {boughtIn && <p className="text-xs text-muted-foreground tabular-nums" data-testid="settings-buyin">{boughtIn}</p>}
+                    {boughtIn && <p className="text-xs text-[var(--text-secondary)] tabular-nums" data-testid="settings-buyin">{boughtIn}</p>}
                   </div>
                   {fate === "leaving" ? (
                     <Button size="sm" variant="outline" data-testid="keep-player" onClick={() => void keepPlayer(p.id)}>
@@ -283,7 +285,7 @@ export function HostSettingsDialog({
                       {t.bots.remove}
                     </Button>
                   ) : p.id !== hostPlayerId && (
-                    <div className="flex gap-1.5">
+                    <div className="setting-keys">
                       <Button size="sm" variant="outline" onClick={() => onTransferOwnership(p.id)}>
                         {t.host.makeHost}
                       </Button>

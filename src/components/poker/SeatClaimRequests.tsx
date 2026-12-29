@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { ClientRoomView, SeatClaim } from "@/lib/types";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { DocumentFlag } from "./DocumentFlag";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 /** Ready-made answers for turning a seat request down. The asker is shown
  * whichever one the host picks, so each is written to them directly. */
@@ -33,6 +35,7 @@ export function SeatClaimRequests({ room, onResolve }: SeatClaimRequestsProps) {
   if (mine.length === 0) return null;
   return (
     <div className="seat-claims" data-testid="seat-claims">
+      <DocumentFlag name="claiming" />
       {mine.map((claim) => (
         <SeatClaimCard key={claim.id} room={room} claim={claim} onResolve={onResolve} />
       ))}
@@ -56,9 +59,12 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
       <p className="seat-claim-eyebrow">{t.seatClaim.eyebrow}</p>
       {!rejecting ? (
         <>
-          <p className="seat-claim-title">
-            {t.seatClaim.says(claim.playerDisplayName, isOwnSeat)}
-          </p>
+          <div className="seat-claim-who">
+            <PlayerAvatar name={claim.playerDisplayName} size="md" illustrated character={holder?.character} />
+            <p className="seat-claim-title">
+              {t.seatClaim.says(claim.playerDisplayName, isOwnSeat)}
+            </p>
+          </div>
           <p className="seat-claim-note" data-testid="seat-claim-status">
             {isOwnSeat
               ? t.seatClaim.ownNote

@@ -28,16 +28,27 @@ function outcome(entry: HandHistoryEntry, t: Dict): string | null {
 export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
   const t = useT();
   const recent = [...entries].reverse().slice(0, 12);
+  const net = recent.reduce((sum, e) => sum + e.netChange, 0);
 
   return (
     <div className="flex flex-col gap-2">
       <h3 className="px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
         {t.history.title}
       </h3>
+      {recent.length > 1 && (
+        // How it's been going: one mark a hand, oldest first, and the sum.
+        <div className="history-run" data-testid="history-run" data-net={net}>
+          <span className="history-run-label">{t.history.lastHands(recent.length)}</span>
+          <span className="history-marks" aria-hidden>
+            {[...recent].reverse().map((e, i) => <i key={i} data-went={e.netChange > 0 ? "up" : e.netChange < 0 ? "down" : "level"} />)}
+          </span>
+          <strong data-went={net > 0 ? "up" : net < 0 ? "down" : "level"} title={exactIfShort(net)}>{shortSignedChips(net)}</strong>
+        </div>
+      )}
       {recent.length === 0 ? (
         <p className="px-1 text-xs text-[var(--text-secondary)]">{t.history.empty}</p>
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           {recent.map((entry, i) => {
             const said = outcome(entry, t);
             const boards = entry.boards ?? [];
@@ -45,19 +56,20 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
               <div
                 key={`${entry.handNumber}-${i}`}
                 data-testid="hand-history-entry"
-                className="flex flex-col gap-1.5 rounded-lg border border-white/5 bg-black/20 px-2 py-2 hover:bg-white/[0.04]"
+                data-went={entry.netChange > 0 ? "up" : entry.netChange < 0 ? "down" : "level"}
+                className="history-row flex flex-col gap-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex shrink-0 items-center gap-1">
                     {entry.holeCards.length > 0 ? (
                       entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" instant />)
                     ) : (
-                      <span className="text-[10px] text-[var(--text-secondary)]">{t.history.satOut}</span>
+                      <span className="text-[11px] text-[var(--text-secondary)]">{t.history.satOut}</span>
                     )}
                   </div>
                   {said && (
                     <span
-                      className="min-w-0 flex-1 wrap-anywhere text-[10px] leading-tight text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 wrap-anywhere text-[11px] leading-tight text-[var(--text-primary)]"
                       data-testid="hand-history-outcome"
                       title={said}
                     >
@@ -68,7 +80,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     <span
                       title={exactIfShort(entry.netChange)}
                       className={cn(
-                        "text-xs font-bold tabular-nums",
+                        "text-sm font-bold tabular-nums",
                         entry.netChange > 0
                           ? "text-[var(--positive)]"
                           : entry.netChange < 0
@@ -78,7 +90,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     >
                       {shortSignedChips(entry.netChange)}
                     </span>
-                    <span className="text-[9px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</span>
+                    <span className="text-[10px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</span>
                   </div>
                 </div>
                 {boards.map((board, bi) => (
@@ -89,7 +101,7 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
                     aria-label={boards.length > 1 ? t.history.boardRun(bi + 1) : t.history.board}
                   >
                     {boards.length > 1 && (
-                      <span className="mr-1 w-6 text-[9px] font-semibold text-[var(--text-secondary)]">{t.dock.runTag(bi + 1)}</span>
+                      <span className="mr-1 w-6 text-[10px] font-semibold text-[var(--text-secondary)]">{t.dock.runTag(bi + 1)}</span>
                     )}
                     {board.map((card, ci) => (
                       <PlayingCard key={ci} card={card} size="xs" instant />

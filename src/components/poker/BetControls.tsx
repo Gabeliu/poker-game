@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { BetPreset } from "@/lib/betPresets";
-import { formatChips } from "@/lib/format";
+import { formatChips, shortChips } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { DocumentFlag } from "./DocumentFlag";
@@ -136,6 +136,8 @@ export function BetControls({
           </>
         )}
         {actionLabel === "Raise" ? t.bet.minRaise : t.bet.minBet} <span className="text-[var(--text-primary)]">{formatChips(minAmount)}</span>
+        {/* (On a phone, where the line below has no room.) */}
+        <span className="bet-keep">{t.bet.keep(<strong>{shortChips(Math.max(0, behind))}</strong>)}</span>
       </p>
 
       <div className="bet-stepper flex items-center gap-2">
