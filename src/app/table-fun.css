@@ -6,41 +6,29 @@
    and nothing here ever takes a click meant for the game.
    ========================================================================== */
 
-/* ---------- The dare: a ticket pinned to the wall ---------- */
+/* ---------- The hand's mission: a ticket pinned to the wall ---------- */
 .dare-ticket {
   position: absolute;
   z-index: 4;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: clamp(190px, 30cqw, 310px);
-  padding: 6px 12px 7px 6px;
+  max-width: clamp(200px, 30cqw, 320px);
+  padding: 6px 8px 7px 6px;
   color: #0c1113;
-  background:
-    radial-gradient(circle, #0c111312 1px, transparent 1.3px) 0 0 / 6px 6px,
-    #fff5de;
+  background: #fff5de;
   border: 2px solid #000;
   box-shadow: -5px 5px 0 var(--c, #ff493b);
   rotate: -2.5deg;
-  pointer-events: none;
+  text-align: left;
+  cursor: pointer;
   animation: dare-pin .55s cubic-bezier(.2, 1.4, .4, 1) both;
 }
-.dare-ticket::before {
-  /* the pin */
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c, #ff493b);
-  border: 2px solid #000;
-}
+.dare-ticket:is(:hover, :focus-visible, [data-state="open"]) { outline: 2px solid #c4f450; outline-offset: 1px; }
 .dare-head {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   object-fit: cover;
   background:
     radial-gradient(circle, #0003 1px, transparent 1.3px) 0 0 / 5px 5px,
@@ -49,88 +37,182 @@
 }
 .dare-text {
   display: flex;
+  flex: 1;
   min-width: 0;
   flex-direction: column;
   gap: 2px;
-  padding-left: 8px;
-  border-left: 2px dashed #0c111340;
 }
 .dare-kicker {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font: 800 9px/1.1 var(--font-geist-mono), monospace;
-  letter-spacing: .1em;
+  gap: 3px;
+  font: 850 10px/1.15 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
   text-transform: uppercase;
-  color: #4a463d;
+  color: #45413a;
 }
-.dare-kicker b {
-  padding: 1px 4px;
+.dare-kicker svg { flex: none; width: 12px; height: 12px; stroke-width: 4; }
+.dare-text strong { font: italic 900 14px/1.12 var(--font-geist-sans), sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+.dare-line { font-size: 11.5px; line-height: 1.25; color: #45413a; }
+.dare-prize {
+  flex: none;
+  padding: 3px 5px;
+  font: 950 13px/1 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
   color: #000;
-  background: var(--c);
-  border: 1.5px solid #000;
-  letter-spacing: 0;
+  background: #c4f450;
+  border: 2px solid #000;
 }
-.dare-text strong {
-  font: 900 italic 13px/1.1 var(--font-geist-sans), sans-serif;
+/* What it asks for is in your hands: the whole ticket lights up. */
+.dare-ticket[data-outlook="fits"] { background: #c4f450; animation: dare-pin .55s cubic-bezier(.2, 1.4, .4, 1) both, dare-lit 1.6s .7s ease-in-out 2; }
+.dare-ticket[data-outlook="fits"] :is(.dare-kicker, .dare-line) { color: #1c2606; }
+.dare-ticket[data-outlook="fits"] .dare-prize { background: #fff5de; }
+@keyframes dare-lit { 50% { scale: 1.035; } }
+/* Somebody did it. */
+.dare-ticket[data-outlook="done"] .dare-prize { visibility: hidden; }
+.dare-stamp {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  padding: 3px 7px;
+  font: italic 950 13px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .02em;
   text-transform: uppercase;
-  letter-spacing: -.01em;
+  color: #fff5de;
+  background: #b3261b;
+  border: 2px solid #000;
+  translate: 0 -50%;
+  rotate: -9deg;
+  animation: dare-stamp .4s cubic-bezier(.2, 1.5, .4, 1) both;
 }
-.dare-line {
-  font-size: 10.5px;
-  line-height: 1.25;
-  color: #4a463d;
-}
-.dare-ticket.is-done {
-  background:
-    radial-gradient(circle, #0c111318 1px, transparent 1.3px) 0 0 / 6px 6px,
-    var(--c);
-}
-.dare-ticket.is-done .dare-line { font-weight: 800; color: #000; }
+@keyframes dare-stamp { from { opacity: 0; scale: 2.4; } }
 @keyframes dare-pin {
   from { opacity: 0; transform: translateY(-24px) rotate(-14deg); }
   to { opacity: 1; transform: none; }
 }
-/* Where on the wall it goes is measured (DareTicket tries each spot, full
-   size, then compact, then just the face, and takes the first that covers
-   nothing): a full table on a small screen leaves only some corners free. */
+/* Where on the wall it goes is measured (MissionTicket tries each spot at
+   full size, then smaller, down to just the face, and takes the first that
+   covers nothing): a full table on a small screen leaves few corners free. */
 .dare-ticket[data-spot="tl"] { left: 14px; top: 14px; }
 .dare-ticket[data-spot="top"] { left: 0; right: 0; top: 10px; width: fit-content; max-width: min(340px, calc(100% - 96px)); margin-inline: auto; }
 .dare-ticket[data-spot="bl"] { left: 14px; top: auto; bottom: 14px; }
 .dare-ticket[data-spot="br"] { left: auto; right: 14px; top: auto; bottom: 14px; }
 .dare-ticket[data-fit="hidden"] { display: none; }
-/* A Regular is performing (TableMotion): the ticket steps out of the way. */
-.table-stage[data-ability-on] .dare-ticket { visibility: hidden; }
-.dare-ticket[data-fit="compact"] { max-width: min(210px, 56cqw); gap: 6px; padding: 3px 8px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
-.dare-ticket[data-fit="compact"]::before { display: none; }
-.dare-ticket[data-fit="compact"] .dare-head { width: 28px; height: 28px; }
-.dare-ticket[data-fit="compact"] .dare-text { padding-left: 6px; }
-.dare-ticket[data-fit="compact"] .dare-text strong {
-  font-size: 11px;
-  line-height: 1.05;
-  text-wrap: balance;
-}
-.dare-ticket[data-fit="compact"] .dare-line { display: none; }
+/* A Regular is performing (TableMotion), or somebody special is walking in
+   (TableOverlay): the ticket steps out of the way. */
+.table-stage:is([data-ability-on], [data-visitor]) .dare-ticket { visibility: hidden; }
+.dare-ticket[data-fit="compact"] { max-width: min(230px, 56cqw); gap: 6px; padding: 3px 6px 4px 3px; box-shadow: -3px 3px 0 var(--c, #ff493b); }
+.dare-ticket[data-fit="compact"] .dare-head { width: 32px; height: 32px; }
+.dare-ticket[data-fit="compact"] .dare-text strong { font-size: 12.5px; }
+.dare-ticket:not([data-fit="full"]) .dare-line { display: none; }
 /* Last resort: the Regular's face and the prize. */
-.dare-mini { display: none; }
 .dare-ticket[data-fit="mini"] { padding: 3px; gap: 0; box-shadow: -3px 3px 0 var(--c, #ff493b); }
-.dare-ticket[data-fit="mini"]::before, .dare-ticket[data-fit="mini"] .dare-text { display: none; }
+.dare-ticket[data-fit="mini"] :is(.dare-text, .dare-stamp) { display: none; }
 .dare-ticket[data-fit="mini"] .dare-head { width: 30px; height: 30px; }
-.dare-ticket[data-fit="mini"] .dare-mini {
-  display: block;
-  position: absolute;
-  right: -8px;
-  bottom: -7px;
-  padding: 1px 3px;
-  font: 800 8px/1.2 var(--font-geist-mono), monospace;
-  color: #000;
-  background: var(--c);
-  border: 1.5px solid #000;
+.dare-ticket[data-fit="mini"] .dare-prize { position: absolute; right: -9px; bottom: -8px; padding: 1px 3px; font-size: 10px; border-width: 1.5px; }
+
+/* An upright phone: its own lane above the table (table-club.css), between
+   the two corner buttons. Always there, always with its words. */
+.dare-ticket[data-fit="strip"] {
+  left: 50px;
+  right: 50px;
+  top: 13px;
+  height: 36px;
+  max-width: 380px;
+  margin-inline: auto;
+  gap: 7px;
+  padding: 0 5px 0 0;
+  box-shadow: -3px 3px 0 var(--c, #ff493b);
+  rotate: 0deg;
 }
+.dare-ticket[data-fit="strip"] .dare-head { align-self: stretch; width: 34px; height: auto; border: 0; border-right: 2px solid #000; }
+.dare-ticket[data-fit="strip"] .dare-text { align-self: stretch; justify-content: center; padding-top: 4px; }
+.dare-ticket[data-fit="strip"] .dare-text strong { font-size: 13px; line-height: 1.04; }
+/* Whose it is, on a tab over its top edge: the title keeps the strip. */
+.dare-ticket[data-fit="strip"] .dare-kicker {
+  position: absolute;
+  left: 38px;
+  bottom: calc(100% - 3px);
+  max-width: calc(100% - 44px);
+  padding: 2px 5px;
+  font-size: 9.5px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--c) 72%, #fff5de);
+  background: #0c1113;
+}
+.dare-ticket[data-fit="strip"]:is([data-outlook="fits"], [data-outlook="done"]) .dare-kicker { color: #c4f450; }
+@media (max-width: 349px) {
+  .dare-ticket[data-fit="strip"] { left: 46px; right: 46px; gap: 5px; padding-right: 3px; }
+  .dare-ticket[data-fit="strip"] .dare-head { width: 30px; }
+  .dare-ticket[data-fit="strip"] .dare-text strong { font-size: 11.5px; }
+  .dare-ticket[data-fit="strip"] .dare-prize { padding-inline: 3px; font-size: 11.5px; }
+}
+
+/* A phone on its side: beside the corner button, above the upper-left seat
+   and short of the one straight across. The prize hangs off the picture. */
+.dare-ticket[data-fit="strip"][data-spot="rail"] { left: 49px; right: auto; top: 5px; width: calc(50% - 107px); height: 35px; margin: 0; gap: 6px; padding-right: 4px; }
+.dare-ticket[data-spot="rail"] .dare-head { width: 30px; }
+.dare-ticket[data-spot="rail"] .dare-kicker { display: none; }
+.dare-ticket[data-spot="rail"] .dare-text { padding-top: 0; }
+.dare-ticket[data-spot="rail"] .dare-text strong { font-size: 12.5px; }
+.dare-ticket[data-spot="rail"] .dare-prize { position: absolute; left: 3px; bottom: -8px; padding: 1px 3px; font-size: 10.5px; border-width: 1.5px; }
+.dare-ticket[data-spot="rail"] .dare-stamp { font-size: 11px; padding: 2px 4px; }
+@media (max-width: 740px) {
+  .dare-ticket[data-fit="strip"][data-spot="rail"] { width: calc(50% - 101px); gap: 4px; padding-right: 1px; }
+  .dare-ticket[data-spot="rail"] .dare-head { width: 25px; }
+  .dare-ticket[data-spot="rail"] .dare-prize { left: -4px; }
+  .dare-ticket[data-spot="rail"] .dare-text strong { font-size: 10.5px; line-height: .95; letter-spacing: -.03em; }
+}
+
+/* Tapped: what counts, where you stand, and your night's Rep. Portalled out
+   of the room, so its colours are spelled out. */
+.mission-card.mission-card {
+  width: min(320px, calc(100vw - 20px));
+  gap: 0;
+  padding: 10px 12px 12px;
+  color: #fff5de;
+  background: #0c1113;
+  border: 2px solid #fff5de;
+  border-radius: 2px;
+  box-shadow: -5px 5px 0 var(--c);
+}
+.mission-top { display: flex; align-items: center; gap: 10px; }
+.mission-top > div { flex: 1; min-width: 0; }
+.mission-top .dare-kicker { color: color-mix(in srgb, var(--c) 72%, #fff5de); }
+.mission-top strong { display: block; margin-top: 2px; font: italic 900 16px/1.12 var(--font-geist-sans), sans-serif; }
+.mission-quote { margin-top: 9px; font-size: 13px; font-style: italic; line-height: 1.35; color: #e9dcc0; }
+.mission-rule { margin-top: 6px; font-size: 12.5px; line-height: 1.35; color: #cfc7b2; }
+.mission-standing { margin-top: 9px; padding: 6px 9px; font-size: 13.5px; font-weight: 800; line-height: 1.25; background: #1f2a2d; border-left: 4px solid #7d8a86; }
+.mission-standing:is([data-outlook="fits"], [data-outlook="done"]) { color: #0c1113; background: #c4f450; border-color: #fff5de; }
+.mission-standing[data-outlook="open"] { border-color: #c4f450; }
+.mission-rep { margin-top: 11px; font-size: 12.5px; font-weight: 700; }
+.mission-rep p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.mission-rep p b { font-weight: 900; color: #c4f450; }
+.mission-rep small { margin-left: auto; font-size: 12px; font-weight: 600; color: #cfc7b2; }
+.mission-bar { display: block; height: 8px; margin-top: 5px; background: #1f2a2d; border: 1.5px solid #fff5de59; }
+.mission-bar i { display: block; height: 100%; background: #c4f450; }
+
+/* ---------- Fire: whoever keeps winning ----------
+   A spark at two pots in a row, a flame from three, in the corner of their
+   picture that nothing else uses. */
+.seat-fire {
+  left: -7px;
+  bottom: -8px;
+  z-index: 4;
+  width: 21px;
+  height: 25px;
+  pointer-events: none;
+  animation: fire-catch .5s cubic-bezier(.2, 1.7, .4, 1) both;
+}
+.seat-fire svg { width: 100%; height: 100%; overflow: visible; }
+.seat-fire b { position: absolute; inset: 9px 0 0; font: 950 12px/14px var(--font-geist-sans), sans-serif; text-align: center; color: #0c1113; }
+.seat-fire:not([data-lit]) { --flame: #cfc7b2; --flame-core: #fff5de; }
+.seat-fire[data-lit] svg { transform-origin: 50% 100%; animation: fire-lick .7s ease-in-out infinite alternate; }
+@keyframes fire-catch { from { scale: 0; rotate: -30deg; } 60% { scale: 1.35; } }
+@keyframes fire-lick { from { transform: scale(.96, 1); } to { transform: scale(1.05, 1.13); } }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
-  .dare-line { display: none; }
-  .dare-head { width: 32px; height: 32px; }
-  .dare-text strong { font-size: 12px; }
+  .player-seat .seat-fire { left: -6px; bottom: -5px; width: 17px; height: 20px; }
+  .player-seat .seat-fire b { inset: 7px 0 0; font-size: 10px; line-height: 12px; }
 }
 
 /* ---------- Things on avatars: throws, Rep ---------- */
@@ -613,18 +695,38 @@
   to { opacity: 1; transform: skewX(-9deg); }
 }
 @media (max-width: 639px) {
-  .rail-calls { gap: 4px 8px; padding: 4px 6px; }
+  /* The colour on one row, the players on the next. */
+  .rail-calls { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 5px 8px; padding: 6px 8px; }
   .rail-host { font-size: 11px; }
   .rail-host img { width: 24px; height: 24px; }
   .rail-prize { display: none; }
-  .rail-chip, .rail-pick { height: 26px; }
-  .rail-pick { max-width: 92px; }
+  .rail-chip, .rail-pick { height: 28px; }
+  .rail-group { justify-content: center; }
+  .rail-who { grid-area: 2 / 1 / auto / -1; }
+  .rail-pick { flex: 0 1 auto; min-width: 0; max-width: none; }
+  .rail-score { grid-area: 1 / 3; min-width: 24px; text-align: right; }
+  /* A call that came in: a stamp on the rail's edge, over nothing you press. */
+  .rail-won { position: absolute; left: 6px; bottom: calc(100% - 9px); white-space: nowrap; pointer-events: none; }
+  /* Four or more still in: by their faces, so they stay on one row. */
+  .rail-who[data-crowd] { gap: 4px; }
+  .rail-who[data-crowd] .rail-name { display: none; }
+  .rail-who[data-crowd] .rail-pick { padding-right: 2px; }
+}
+@media (max-width: 349px) {
+  .rail-calls { gap: 5px 4px; padding-inline: 5px; }
+  .rail-host span { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .rail-calls { gap: 3px 8px; padding: 2px 6px; }
+  .rail-calls { display: flex; gap: 3px 8px; padding: 2px 6px; }
   .rail-host img { width: 22px; height: 22px; }
   .rail-host span, .rail-prize { display: none; }
-  .rail-chip, .rail-pick { height: 24px; }
+  .rail-chip, .rail-pick { height: 26px; }
+  /* As many names to a row as fit, whole. */
+  .rail-who { flex-wrap: wrap; justify-content: center; }
+  .rail-pick { flex: none; max-width: 100%; }
+  .rail-who[data-crowd] { gap: 4px; }
+  .rail-who[data-crowd] .rail-name { display: none; }
+  .rail-who[data-crowd] .rail-pick { padding-right: 2px; }
 }
 
 /* ---------- Show your cards (an uncontested winner) ---------- */
@@ -746,7 +848,7 @@
 .club-board-help { padding: 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dare-ticket, .rail-won, .show-cards-button.is-dare, .self-cards[data-shown] { animation: none; }
+  .dare-ticket, .dare-ticket[data-outlook], .dare-stamp, .seat-fire, .seat-fire svg, .rail-won, .show-cards-button.is-dare, .self-cards[data-shown] { animation: none; }
   .shown-stamp, .cards-shown-note[data-done] { animation: none; }
   /* A plain fade, at its full length: poker-room.css cuts every animation to
      nothing, and these end faded out, so they'd never be seen at all. */
@@ -911,14 +1013,14 @@
 }
 
 /* Their name plate: gold foil, and a star that won't sit still. */
-.game-client .poker-table .player-seat[data-vip="gmoney"]:not(.seat-active):not(.seat-winner) .seat-panel::before {
-  border-color: #ffd23f;
-  background: linear-gradient(100deg, #3d2c08, #1c1504 60%);
-  box-shadow: -4px 4px 0 #000, 0 0 18px rgb(255 210 63 / .35);
+.game-client :is(.player-seat, .self-seat)[data-vip="gmoney"]:not(.seat-winner, .seat-folded, .seat-loser, .seat-out) {
+  --plate: #3d2c08; --plate-2: #1c1504; --plate-edge: #ffd23f; --plate-shadow: #a87a12;
+  --plate-text: #ffe9a3; --plate-soft: #ffe9a3; --plate-you: #ffd23f;
 }
+.game-client .poker-table .player-seat[data-vip="gmoney"]:not(.seat-active, .seat-winner) .seat-panel::before { box-shadow: -4px 4px 0 var(--plate-shadow), 0 0 18px rgb(255 210 63 / .35); }
 .game-client .poker-table .player-seat[data-vip="gmoney"] .seat-panel > .relative > div:not(.absolute),
 .game-client .self-seat[data-vip="gmoney"] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd23f, -3px 3px 0 2px #000, 0 0 14px rgb(255 210 63 / .55) !important; }
-.game-client .self-seat[data-vip="gmoney"]:not(.seat-active):not(.seat-winner) { border-color: #ffd23f; box-shadow: 0 0 22px rgb(255 210 63 / .25); }
+.game-client .self-seat[data-vip="gmoney"]:not(.seat-active):not(.seat-winner) { box-shadow: 0 0 22px rgb(255 210 63 / .25); }
 .game-client .player-seat[data-vip="gmoney"] .seat-avatar::after,
 .game-client .self-seat[data-vip="gmoney"] .self-avatar::after {
   content: "";

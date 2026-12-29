@@ -75,13 +75,61 @@ test("one table, two languages: each player reads the table in their own", async
   await expect(guest.getByText("Wei 入座了").first()).toBeVisible({ timeout: 10_000 });
   await expect(host.getByText("Wei took a seat").first()).toBeVisible();
 
-  // Switching at the table, from the sound menu, changes only this player's screen.
+  // One tap on the table's own key changes this player's screen, and back.
+  const key = host.getByTestId("table-lang");
+  await expect(key).toHaveText("中");
+  await key.click();
+  await expect(host.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(host.locator(".room-code-label")).toHaveText("房号");
+  await expect(key).toHaveText("EN");
+  await key.click();
+  await expect(host.locator("html")).toHaveAttribute("lang", "en");
+  await expect(guest.locator("html")).toHaveAttribute("lang", "zh-CN");
+
+  // The sound menu has the same switch.
   await host.getByTestId("sound-control-trigger").first().click();
   await host.getByTestId("lang-toggle-menu").getByTestId("lang-zh").click();
   await expect(host.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(host.getByText("Wei 入座了").first()).toBeVisible();
   await host.keyboard.press("Escape");
   await expect(guest.locator("html")).toHaveAttribute("lang", "zh-CN");
+});
+
+test("a player can change language in the middle of a hand, on any phone, and stays in it", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const host = await player(browser);
+  await createRoom(host, "Hana");
+  await requestBuyIn(host, 2000);
+  await approveLatestRequest(host, "Hana");
+  await host.getByTestId("lobby-add-bot").click();
+  await host.getByTestId("bot-level-easy").click();
+  await host.getByTestId("bot-pick-riot").click();
+  await host.getByTestId("start-hand-button").first().click();
+  const fold = host.getByTestId("action-fold").or(host.getByTestId("action-check")).first();
+  await expect(fold).toBeVisible({ timeout: 30_000 });
+  const cards = await host.locator(".self-cards [role=img]").count();
+  const mission = await host.getByTestId("dare-ticket").getAttribute("data-dare");
+
+  // The key's in the top bar at every size, on one row with the rest.
+  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 664 }, { width: 667, height: 331 }, { width: 1280, height: 800 }]) {
+    await host.setViewportSize(size);
+    await expect(host.getByTestId("table-lang")).toBeInViewport({ ratio: 1 });
+    const tops = await host.locator(".room-header > div:last-child button").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => r.top + r.height / 2));
+    expect(Math.max(...tops) - Math.min(...tops), `${size.width}×${size.height}: one row`).toBeLessThan(6);
+  }
+
+  await host.setViewportSize({ width: 390, height: 664 });
+  await host.getByTestId("table-lang").click();
+  await expect(host.locator(".pot-label")).toContainText("底池");
+  await expect(fold).toContainText(/弃牌|过牌/);
+  await expect(host.locator(".self-cards [role=img]")).toHaveCount(cards);
+  await expect(host.getByTestId("dare-ticket")).toHaveAttribute("data-dare", mission!);
+  await expect(host.locator(".dare-text strong")).toHaveText(/[\u4e00-\u9fff]/);
+
+  // Still Chinese after a refresh, still in the hand.
+  await host.reload();
+  await expect(host.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(host.locator(".pot-label")).toContainText("底池", { timeout: 15_000 });
 });
 
 test("G-Money is hailed in each player's language", async ({ browser }) => {

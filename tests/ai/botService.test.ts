@@ -488,7 +488,7 @@ describe("the club", () => {
     expect(room.hand.result?.winners.map((w) => w.playerId)).toEqual([bot.id]);
     expect(clubOf(room).rep[bot.id] ?? 0).toBe(0);
     expect(clubOf(room).dare?.doneBy).toEqual([]);
-    expect(room.chatMessages.some((m) => m.text.includes("did the dare"))).toBe(false);
+    expect(room.chatMessages.some((m) => m.text.includes("cleared the mission"))).toBe(false);
     // A person who does the same gets it, as before.
     stealHand(room, bot.id);
     expect(clubOf(room).rep[hostId]).toBeGreaterThan(0);

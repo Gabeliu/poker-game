@@ -12,8 +12,9 @@ export function requestBuyIn(
   room: RoomState,
   playerId: string,
   amount: number,
-  type: BuyInRequestType
+  kind: BuyInRequestType
 ): void {
+  const type: BuyInRequestType = kind === "topup" ? "topup" : "initial";
   const player = room.players.find((p) => p.id === playerId);
   if (!player) throw new RoomServiceError("Player not found in this room.");
 

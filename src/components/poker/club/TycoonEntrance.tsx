@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { characterFontVars } from "@/lib/characterFonts";
 import { SafeImg } from "../SafeImg";
-import { findClearSpot } from "./clearSpot";
+import { ENTRANCE_FITS, ENTRANCE_SPOTS, findClearSpot } from "./clearSpot";
 import { seeded } from "./seeded";
 
 /** How long the owner's entrance is on screen (ms); the CSS (tycoon.css) and
@@ -28,7 +28,7 @@ export function TycoonEntrance({ seed, line, vip, busy = false }: { seed: string
   useLayoutEffect(() => {
     const el = scene.current;
     const stage = el?.closest<HTMLElement>(".table-stage");
-    if (small && el && stage) findClearSpot(el, stage, ["full", "short"], ["middle", "left", "right", "low"], 2, ".dare-ticket");
+    if (small && el && stage) findClearSpot(el, stage, ENTRANCE_FITS, ENTRANCE_SPOTS, 2);
   }, [small]);
   return (
     <div className={cn("vip-entrance ty-entrance", characterFontVars, small && "is-small", busy && !small && "is-away")} data-vip={vip} data-entrance="tycoon" data-testid="vip-entrance">

@@ -3,7 +3,7 @@ import { actIfMyTurn, approveLatestRequest, confirmRegularIfAsked, createRoom, j
 
 /**
  * The club: the game around the game (lib/club.ts). Calls from the rail,
- * the Regulars' dares, things thrown at avatars, and Rep. None of it ever
+ * the Regulars' missions, things thrown at avatars, and Rep. None of it ever
  * touches chips, and none of it covers the game.
  */
 
@@ -48,7 +48,7 @@ test.describe("The club", () => {
     const [host] = pages;
     await host.getByTestId("start-hand-button").click();
 
-    // Everyone sees the same dare on the wall.
+    // Everyone sees the same mission.
     const dares = await Promise.all(pages.map(async (p) => {
       await expect(p.getByTestId("dare-ticket")).toBeVisible();
       return p.getByTestId("dare-ticket").getAttribute("data-dare");
@@ -283,7 +283,7 @@ test.describe("The club", () => {
     await expect(host.locator(".community-board .rabbit-card")).toHaveCount(0);
   });
 
-  test("a full table: the dare on the wall never covers a seat, card or control, at any size", async ({ browser }) => {
+  test("a full table: the mission never covers a seat, card or control, at any size", async ({ browser }) => {
     test.setTimeout(240_000);
     const names = ["Host", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi"];
     const pages = await table(browser, names, { width: 390, height: 844 });
@@ -310,9 +310,41 @@ test.describe("The club", () => {
         return { hits, fit: ticket.dataset.fit };
       }, keep);
       expect(hits, `${width}×${height}`).toEqual([]);
-      // Somewhere on the wall at every size, if only as a face.
-      expect(fit, `${width}×${height}`).not.toBe("hidden");
+      // On a phone, always in words (legible.spec.ts); on anything bigger,
+      // somewhere on the wall, if only as a face.
+      const phone = width < 768 || height <= 520;
+      if (phone) expect(fit, `${width}×${height}`).toBe("strip");
+      else expect(fit, `${width}×${height}`).toMatch(/full|compact|mini/);
     }
+  });
+
+  test("whoever keeps winning catches fire, for everyone to see, until somebody else wins", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const pages = await table(browser, ["Host", "Bea"]);
+    const [host, bea] = pages;
+    /** One hand, given up by this player before the flop. */
+    const givesUp = async (page: Page) => {
+      await host.getByTestId("start-hand-button").click();
+      await expect(host.getByTestId("hand-result-summary")).toHaveCount(0);
+      await expect(async () => {
+        for (const p of pages) {
+          if (await p.getByTestId("action-fold").isVisible().catch(() => false) && p === page) await p.getByTestId("action-fold").click({ timeout: 1000 });
+          else await actIfMyTurn(p);
+        }
+        await expect(host.getByTestId("hand-result-summary")).toBeVisible({ timeout: 400 });
+      }).toPass({ timeout: 25_000 });
+    };
+    for (let i = 0; i < 3; i++) await givesUp(bea);
+    for (const page of pages) {
+      await expect(page.getByTestId("seat-fire")).toHaveCount(1);
+      await expect(page.getByTestId("seat-fire")).toHaveText("3");
+      await expect(page.getByTestId("seat-fire")).toHaveAttribute("data-lit", "true");
+    }
+    await expect(host.locator(".self-seat")).toHaveAttribute("data-fire", "true");
+    await expect(bea.locator(".player-seat[data-fire]")).toHaveCount(1);
+    await givesUp(host);
+    for (const page of pages) await expect(page.getByTestId("seat-fire")).toHaveCount(0);
+    await expect(bea.locator(".club-board-row.is-me .club-board-rep")).toHaveText(/★[2-9]/);
   });
 
   test("Cindy walking in mid-hand covers nobody's cards, name or chips, on phones either way up", async ({ browser }) => {
@@ -332,8 +364,10 @@ test.describe("The club", () => {
     await cindy.getByTestId("table-join-submit").click();
     const arrivals = screens.map(async ([page, width, height]) => {
       await page.getByTestId("vip-entrance").waitFor({ timeout: 20_000 });
-      // She found a free spot to land in, and she's down, scroll open and sealed.
-      await expect(page.locator(".fairy-scene"), `${width}×${height}`).toHaveAttribute("data-fit", /full|short/);
+      // She found a free spot to land in, with her line, and she's down,
+      // scroll open and sealed. The mission steps aside for her.
+      await expect(page.locator(".fairy-scene"), `${width}×${height}`).toHaveAttribute("data-fit", /full|short|tight/);
+      await expect(page.getByTestId("dare-ticket")).toBeHidden();
       await page.waitForFunction(() => Number(document.querySelector(".fairy-descent")?.getAnimations()[0]?.currentTime) >= 2900);
       const hits = await page.evaluate((sel) => {
         const scene = [...document.querySelectorAll(".fairy-moon, .fairy-cloud, .fairy-silk-strip, .fairy-rod, .fairy-seal")].map((e) => e.getBoundingClientRect());
@@ -343,6 +377,7 @@ test.describe("The club", () => {
         }));
       }, [".player-seat .seat-panel", ".player-seat .opponent-cards", ".player-seat .seat-bet", ".self-seat", ".community-board", ".pot-display"]);
       expect(hits, `${width}×${height}`).toEqual([]);
+      await expect(page.getByTestId("dare-ticket")).toBeVisible({ timeout: 8_000 });
     });
     await confirmRegularIfAsked(cindy);
     await Promise.all(arrivals);

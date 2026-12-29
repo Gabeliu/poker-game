@@ -12,7 +12,8 @@ import { getStoredDisplayName, getStoredToken, storeDisplayName } from "@/lib/so
 import { RoomControls } from "@/components/poker/RoomControls";
 import { PokerTable } from "@/components/poker/PokerTable";
 import { ActionDock } from "@/components/poker/ActionDock";
-import { ClubBoard, DareTicket } from "@/components/poker/club/ClubPanels";
+import { ClubBoard } from "@/components/poker/club/ClubPanels";
+import { DareTicket, hasMissions } from "@/components/poker/club/MissionTicket";
 import { HostDisconnectedBanner } from "@/components/poker/HostDisconnectedBanner";
 import { AppShell } from "@/components/poker/AppShell";
 import { HandHistoryPanel } from "@/components/poker/HandHistoryPanel";
@@ -404,7 +405,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={sendChat} vips={new Map(room.players.flatMap((p) => (p.vip ? [[p.id, p.vip]] : [])))} />}
         >
           {/* The Back Room takes on the colour of whoever's in it. */}
-          <div className="table-stage" data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
+          <div className="table-stage" data-mission={hasMissions(room) || undefined} data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
             {/* Cut-paper blocks and giant printed suits around the table. */}
             <div className="stage-decor" aria-hidden>
               <b /><b /><b /><b /><i /><i />

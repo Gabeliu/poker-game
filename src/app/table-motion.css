@@ -60,7 +60,6 @@
 .poker-table .community-board { background: transparent; }
 .poker-table .card-placeholder { border: 2px dashed #d1fed035; background: #0a362f38; }
 .poker-table .pot-display { filter: none; }
-.poker-table .pot-display > span:first-child { font-weight: 850; color: #b9e6c5; letter-spacing: .24em; }
 .pot-count { font-weight: 900; color: var(--paper); letter-spacing: -.04em; text-shadow: 0 3px var(--ink); }
 .pot-count .pot-chips { padding-right: 3px; }
 .pot-chips .physical-chip { transform: rotate(-14deg) scaleY(.86); }

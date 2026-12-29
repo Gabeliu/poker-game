@@ -1,18 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Eye } from "lucide-react";
 import {
   CALL_REP, STREAK_BONUS, STREAK_LENGTH, dareById, holeCardDareMet, nextStreetName, repTier, type CallKind,
 } from "@/lib/club";
 import { useT } from "@/lib/i18n/LanguageProvider";
-import { characterById } from "@/lib/characters";
 import type { ClientRoomView } from "@/lib/types";
 import { audioManager } from "@/audio/AudioManager";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { cn } from "@/lib/utils";
-import { findClearSpot } from "./clearSpot";
 import { PlayerAvatar } from "../PlayerAvatar";
 import { SeatName } from "../SeatName";
 import { SafeImg } from "../SafeImg";
@@ -92,7 +90,7 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
       </div>
 
       {contenders.length >= 2 && (
-        <div className="rail-group" role="group" aria-label={t.club.whoTakesPot}>
+        <div className="rail-group rail-who" data-crowd={contenders.length > 3 || undefined} role="group" aria-label={t.club.whoTakesPot}>
           <span className="rail-q">{t.club.potQ}</span>
           {contenders.map((p) => {
             const count = winnerCalls.filter((c) => c.pick === p.id).length;
@@ -109,7 +107,7 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
                 data-player-id={p.id}
               >
                 <PlayerAvatar name={p.displayName} size="xs" illustrated character={p.character} />
-                <span>{p.displayName}</span>
+                <span className="rail-name">{p.displayName}</span>
                 {count > 0 && <small>{count}</small>}
               </button>
             );
@@ -126,68 +124,6 @@ export function RailCalls({ room }: { room: ClientRoomView }) {
         )}
       </div>
     </section>
-  );
-}
-
-const WALL_SPOTS = ["tl", "top", "bl", "br"] as const;
-const WALL_FITS = ["full", "compact", "mini"] as const;
-
-/** Puts the ticket in the first free spot on the wall (findClearSpot), tried
- * again whenever the room or the window changes. */
-function useWallSpot(ref: React.RefObject<HTMLElement | null>, version: number) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    // (Not offsetParent: that is null while the ticket is hidden.)
-    const stage = el?.closest<HTMLElement>(".table-stage") ?? null;
-    if (!el || !stage) return;
-    const place = () => findClearSpot(el, stage, WALL_FITS, WALL_SPOTS);
-    place();
-    // Again once the deal and the seats' own entrances have settled.
-    const later = [setTimeout(place, 450), setTimeout(place, 1400)];
-    const resize = new ResizeObserver(() => place());
-    resize.observe(stage);
-    return () => {
-      later.forEach(clearTimeout);
-      resize.disconnect();
-    };
-  }, [ref, version]);
-}
-
-/**
- * The hand's dare, set by one of the Regulars, pinned to the wall by the
- * table. Win a pot the way it says for Rep. Decorative: it never covers the
- * game and nothing can be pressed on it.
- */
-export function DareTicket({ room }: { room: ClientRoomView }) {
-  const t = useT();
-  const ref = useRef<HTMLElement>(null);
-  const dare = room.club?.dare;
-  const live = Boolean(dare && room.hand.handNumber > 0 && dare.handNumber === room.hand.handNumber);
-  useWallSpot(ref, live ? room.stateVersion : -1);
-  if (!dare || !live) return null;
-  const def = dareById(dare.id);
-  const patron = characterById(def?.patron);
-  if (!def || !patron) return null;
-  const doneBy = dare.doneBy.map((id) => room.players.find((p) => p.id === id)?.displayName).filter(Boolean);
-  const words = t.club.dares[def.id] ?? def;
-  return (
-    <aside
-      key={dare.handNumber}
-      ref={ref}
-      className={cn("dare-ticket", doneBy.length > 0 && "is-done")}
-      data-testid="dare-ticket"
-      data-dare={def.id}
-      style={{ "--c": patron.color, "--d": patron.deep } as CSSProperties}
-      aria-label={t.club.dareAria(patron.name, words.title, def.rep)}
-    >
-      <SafeImg className="dare-head" src={`/characters/${patron.id}/${doneBy.length ? "head-win" : "head"}.svg`} alt="" />
-      <div className="dare-text">
-        <span className="dare-kicker">{t.club.dareKicker(patron.name)} <b>+{def.rep}★</b></span>
-        <strong>{words.title}</strong>
-        <span className="dare-line">{doneBy.length ? t.club.doneBy(doneBy.join(t.common.listSep)) : t.club.quote(words.line)}</span>
-      </div>
-      <b className="dare-mini">+{def.rep}★</b>
-    </aside>
   );
 }
 

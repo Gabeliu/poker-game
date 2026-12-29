@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BIG_POT_BLINDS } from "@/lib/club";
 import { exactIfShort, shortChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { SidePot } from "@/lib/types";
@@ -20,15 +21,20 @@ function potTowers(total: number): { tone: string; count: number }[] {
   ].filter((t) => t.count > 0);
 }
 
+/** Where a pot gets a bigger name, in big blinds. ("Big" is what Monarch's
+ * mission asks for.) */
+const HUGE_POT_BLINDS = 100;
+
 interface PotProps {
   pots: SidePot[];
   liveTotal: number;
+  bigBlind: number;
   /** Chips returned because no one could match them — shown apart from the
    * pot, never as a side pot. */
   uncalled?: { playerName: string; amount: number } | null;
 }
 
-export function Pot({ pots, liveTotal, uncalled }: PotProps) {
+export function Pot({ pots, liveTotal, bigBlind, uncalled }: PotProps) {
   const t = useT();
   const total = pots.length > 0 ? pots.reduce((s, p) => s + p.amount, 0) : liveTotal;
 
@@ -39,10 +45,11 @@ export function Pot({ pots, liveTotal, uncalled }: PotProps) {
   if (!changed && total !== initialTotal) setChanged(true);
 
   if (total <= 0) return null;
+  const tier = total >= HUGE_POT_BLINDS * bigBlind ? "huge" : total >= BIG_POT_BLINDS * bigBlind ? "big" : undefined;
 
   return (
-    <div className="pot-display flex flex-col items-center gap-0.5">
-      <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-secondary)]">{t.table.totalPot}</span>
+    <div className="pot-display flex flex-col items-center gap-0.5" data-tier={tier}>
+      <span key={tier} className="pot-label">{tier === "huge" ? t.table.hugePot : tier === "big" ? t.table.bigPot : t.table.totalPot}</span>
       <span
         key={total}
         title={exactIfShort(total)}
@@ -61,12 +68,12 @@ export function Pot({ pots, liveTotal, uncalled }: PotProps) {
         {shortChips(total)}
       </span>
       {uncalled && uncalled.amount > 0 && (
-        <span className="mt-1 text-[10px] font-medium text-[var(--accent-lime)]" data-testid="uncalled-bet">
+        <span className="pot-note" data-testid="uncalled-bet">
           {t.table.uncalled(shortChips(uncalled.amount), uncalled.playerName)}
         </span>
       )}
       {pots.length > 1 && (
-        <div className="mt-1 flex gap-2 text-[10px] text-[var(--text-secondary)]">
+        <div className="pot-note flex gap-2">
           {pots.map((p, i) => (
             <span key={p.id}>
               {i === 0 ? t.table.mainPot : t.table.sidePot(i)} {shortChips(p.amount)}

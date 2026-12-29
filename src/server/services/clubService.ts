@@ -1,7 +1,8 @@
 import type { Card, HandResult, Player, RoomState } from "@/lib/types";
 import type { Deck } from "@/server/engine/deck";
 import {
-  CALL_REP, DARES, STREAK_BONUS, STREAK_LENGTH, THROW_RUN_MS, dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle, vipThrower,
+  BIG_POT_BLINDS, BLINDS_SEATS, CALL_REP, DARES, FIRE_AT, FIRE_OUT_REP, STREAK_BONUS, STREAK_LENGTH, THROW_RUN_MS,
+  dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle, vipThrower,
   type ClubState, type DareDef, type RailCall, type TableThrow,
 } from "@/lib/club";
 import type { VipKind } from "@/lib/vip";
@@ -121,8 +122,9 @@ function streetColor(board: Card[], boardCount: number): "red" | "black" | null 
 
 // ---------- Dares ----------
 
-function pickDare(previous: DareDef["id"] | undefined): DareDef {
-  const choices = DARES.filter((d) => d.id !== previous);
+function pickDare(room: RoomState, previous: DareDef["id"] | undefined): DareDef {
+  const dealt = room.players.filter(playingHand).length;
+  const choices = DARES.filter((d) => d.id !== previous && (d.id !== "blinds" || dealt >= BLINDS_SEATS));
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
@@ -143,6 +145,13 @@ function winningCategories(room: RoomState, playerId: string): number[] {
     .map((b) => b.revealedHands[playerId]?.rank ?? -1);
 }
 
+/** What was played for. The part of a bet nobody called isn't in it:
+ * shoving at a table that folds doesn't make a big pot. */
+function potSize(room: RoomState): number {
+  const put = room.players.map((p) => p.totalCommittedThisHand).sort((a, b) => b - a);
+  return put.reduce((sum, n) => sum + n, 0) - (put[0] - (put[1] ?? 0));
+}
+
 /** Whether a winner did this hand's dare, from what the table can see. */
 function dareDone(room: RoomState, dare: DareDef, player: Player): boolean {
   if (dare.needsCards) return player.holeCardsRevealed && holeCardDareMet(dare.id, player.holeCards);
@@ -150,6 +159,12 @@ function dareDone(room: RoomState, dare: DareDef, player: Player): boolean {
   switch (dare.id) {
     case "steal":
       return room.hand.communityCards.length === 0 && Object.keys(room.hand.result?.revealedHands ?? {}).length === 0;
+    case "river-fold":
+      return room.hand.communityCards.length === 5 && !room.hand.secondBoard && Object.keys(room.hand.result?.revealedHands ?? {}).length === 0;
+    case "blinds":
+      return player.seat !== null && (player.seat === room.hand.smallBlindSeat || player.seat === room.hand.bigBlindSeat);
+    case "big-pot":
+      return potSize(room) >= BIG_POT_BLINDS * room.settings.bigBlind;
     case "flush-plus":
       return categories.some((c) => c >= HAND_CATEGORY.FLUSH);
     case "small-showdown":
@@ -167,7 +182,32 @@ function checkDare(room: RoomState, player: Player): void {
   if (!winnerIds(room).has(player.id) || !dareDone(room, dare, player)) return;
   club.dare!.doneBy.push(player.id);
   award(room, player.id, dare.rep, "Dare done");
-  postSystemMessage(room, `${player.displayName} did the dare: ${dare.title.toLowerCase()} (+${dare.rep}★)`);
+  postSystemMessage(room, `${player.displayName} cleared the mission: ${dare.title.toLowerCase()} (+${dare.rep}★)`);
+}
+
+// ---------- Fire ----------
+
+/** Who's winning pot after pot. AI players catch fire too, and putting one
+ * out pays the same; the Rep is for people, as ever. A split pot leaves a
+ * run where it was, or starts nobody's. */
+function settleFire(room: RoomState, winners: ReadonlySet<string>): void {
+  if (!winners.size) return;
+  const club = clubOf(room);
+  const nameOf = (id: string) => room.players.find((p) => p.id === id)?.displayName;
+  const before = club.hot ?? null;
+  const [only] = winners.size === 1 ? winners : [];
+  if (before && winners.has(before.playerId)) {
+    if (!only) return;
+    club.hot = { playerId: only, wins: before.wins + 1 };
+    if (club.hot.wins === FIRE_AT) postSystemMessage(room, `${nameOf(only) ?? "Someone"} is on fire: ${FIRE_AT} pots in a row. Win the next one to put it out (+${FIRE_OUT_REP}★)`);
+    return;
+  }
+  club.hot = only ? { playerId: only, wins: 1 } : null;
+  const winner = room.players.find((p) => p.id === only);
+  const burning = before && before.wins >= FIRE_AT ? nameOf(before.playerId) : undefined;
+  if (!winner || !burning) return;
+  if (!winner.bot) award(room, winner.id, FIRE_OUT_REP, "Fire out");
+  postSystemMessage(room, `${winner.displayName} put out ${burning}'s fire`);
 }
 
 // ---------- Settling ----------
@@ -185,7 +225,7 @@ export function settleClub(room: RoomState): void {
 
   // (No dares in the Back Room: there's nobody there to earn Rep from.)
   if (!room.run && !room.academy && room.status === "in-hand" && hand.handNumber > 0 && club.dare?.handNumber !== hand.handNumber) {
-    club.dare = { id: pickDare(club.dare?.id).id, handNumber: hand.handNumber, doneBy: [] };
+    club.dare = { id: pickDare(room, club.dare?.id).id, handNumber: hand.handNumber, doneBy: [] };
   }
 
   // Colour calls: settled by the street they were on, as soon as it's out.
@@ -214,6 +254,7 @@ export function settleClub(room: RoomState): void {
     for (const player of room.players) {
       if (winners.has(player.id)) checkDare(room, player);
     }
+    if (!room.run && !room.academy) settleFire(room, winners);
   }
 }
 

@@ -39,6 +39,7 @@ import { HostPlayerMenu } from "./HostPlayerMenu";
 import { LeavingNotice, PlacingBar, SeatAskCard, SeatsEmptied } from "./SeatChanges";
 import { useSeatPlacing } from "@/hooks/useSeatPlacing";
 import type { BotDifficulty } from "@/lib/bots";
+import { FIRE_AT } from "@/lib/club";
 import type { CharacterId } from "@/lib/characters";
 
 interface PokerTableProps {
@@ -101,6 +102,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
     return other && { by: "other", label: t.seats.keptFor(other.displayName) };
   };
   const canSit = Boolean(me) && mySeat === null;
+  const isOnFire = (id: string) => room.club?.hot?.playerId === id && room.club.hot.wins >= FIRE_AT;
   const handInProgress = room.hand.phase !== "waiting" && room.hand.phase !== "hand-complete";
   const ringSeats = ringSeatPositions(mySeat);
   const topSeatPlayer = ringSeats
@@ -197,6 +199,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
             {!waiting && <div className="table-board-content" key={session}>
             <Pot
               pots={room.hand.pots}
+              bigBlind={room.settings.bigBlind}
               liveTotal={room.players.reduce((s, p) => s + p.totalCommittedThisHand, 0)}
               uncalled={
                 room.hand.uncalledBet
@@ -285,6 +288,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 runResult={runResultByPlayerId.get(player.id) ?? null}
                 isRunItTwice={isRunItTwice}
                 odds={odds?.[player.id] ?? null}
+                onFire={isOnFire(player.id)}
                 avatarExtras={<><AvatarFx room={room} playerId={player.id} />{me && <ThrowMenu target={player} vip={me.vip} />}</>}
                 nameMenu={isHost && !solo ? (name) => <HostPlayerMenu room={room} player={player} trigger={name} /> : undefined}
               />
@@ -316,7 +320,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
         <TableOverlay room={room} />
         {me &&
         (mySeat !== null ? (
-          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", showDualBoard && "self-seat-dual-board")} data-vip={me.vip || undefined}>
+          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", (me.handStatus === "folded" || me.sittingOut || !me.hasBoughtIn) && "seat-out", showDualBoard && "self-seat-dual-board")} data-vip={me.vip || undefined} data-fire={isOnFire(me.id) || undefined}>
             <div className="self-cards" data-shown={shownToTable(room, me.id) || undefined}>
               <HoleCards key={dealKey} instant={!dealing} highlightCards={winningCards(me.id)} cards={me.holeCards} folded={me.handStatus === "folded"} dark={room.run !== undefined} />
               {/* You showed them: on your screen they looked the same either

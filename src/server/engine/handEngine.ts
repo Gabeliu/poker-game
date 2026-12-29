@@ -477,6 +477,9 @@ export function chooseRunIt(
   if (!decision.eligiblePlayerIds.includes(playerId)) {
     return { ok: false, error: "You're not one of the players deciding this.", resolved: false };
   }
+  // Kept, anything else would count as an answer that settles nothing: the
+  // decision would never end, and its timer would run out again and again.
+  if (choice !== "once" && choice !== "twice") return { ok: false, error: "Can't choose right now.", resolved: false };
 
   decision.choices[playerId] = choice;
   return { ok: true, resolved: tryResolveRunItDecision(room) };
@@ -489,7 +492,7 @@ export function resolveRunItByTimeout(room: RoomState): void {
   const decision = room.hand.runItDecision;
   if (!decision) return;
   for (const id of decision.eligiblePlayerIds) {
-    if (!decision.choices[id]) decision.choices[id] = "once";
+    if (decision.choices[id] !== "twice") decision.choices[id] = "once";
   }
   tryResolveRunItDecision(room);
 }

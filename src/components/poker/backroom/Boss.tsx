@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { audioManager } from "@/audio/AudioManager";
 import { SafeImg } from "@/components/poker/SafeImg";
-import { findClearSpot } from "@/components/poker/club/clearSpot";
+import { ENTRANCE_FITS, ENTRANCE_SPOTS, findClearSpot } from "@/components/poker/club/clearSpot";
 import { Door, GoldLeaf } from "@/components/poker/club/TycoonEntrance";
 import { SECOND_CASE, STAGES, type Progress, type RunState } from "@/lib/backRoom";
 import { characterFontVars } from "@/lib/characterFonts";
@@ -208,7 +208,7 @@ export function SecondCase({ room, run }: { room: ClientRoomView; run: RunState 
   }, [key]);
   const small = shown?.small;
   useLayoutEffect(() => {
-    if (small && scene.current && stage) findClearSpot(scene.current, stage, ["full", "short"], ["middle", "left", "right", "low"], 2, ".dare-ticket");
+    if (small && scene.current && stage) findClearSpot(scene.current, stage, ENTRANCE_FITS, ENTRANCE_SPOTS, 2);
   }, [small, stage]);
   if (!shown || !stage) return null;
   return createPortal(

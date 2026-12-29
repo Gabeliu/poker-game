@@ -129,13 +129,15 @@
 .hand-stamp .impact { width: 137%; height: 230%; }
 /* The stamp lands where the pot is drawn: everything in the pot readout,
    including an "uncalled … returned" line, ducks out of its way. */
-.poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) {
-  animation: clear-stamp 1.8s ease-out;
-}
+.poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,[data-testid=uncalled-bet]) { animation: clear-stamp 1.8s ease-out; }
+/* (Slanted as it is: it only fades.) */
+.poker-table[data-cues~=showdown] .pot-display::before,
+.poker-table[data-cues~=showdown] .pot-display > .pot-label { animation: clear-slab 1.8s ease-out; }
 @keyframes clear-stamp {
   0%, 16%, 100% { transform: none; opacity: 1; }
   24%, 91% { transform: scale(.86,.28); opacity: 0; }
 }
+@keyframes clear-slab { 0%, 16%, 100% { opacity: 1; } 24%, 91% { opacity: 0; } }
 @keyframes twirl {
   0% { transform: translateY(20px) rotate(-32deg) scale(.35); opacity: 0; }
   14% { transform: translateY(-7px) rotate(9deg) scale(1.24); opacity: 1; }
@@ -169,7 +171,8 @@
     animation: none !important; transition: none !important;
   }
   .poker-table .card-face-back-side { visibility: hidden; }
-  .poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) { visibility: hidden; }
+  .poker-table[data-cues~=showdown] .pot-display::before,
+  .poker-table[data-cues~=showdown] .pot-display > :is(.pot-count,.pot-label,[data-testid=uncalled-bet]) { visibility: hidden; }
   .poker-table :is(.muck,.pot-hit,.chip-volley,.impact) { display: none; }
   .poker-table .table-cue { animation: cue-life 1100ms linear !important; }
   .poker-table .held-cards .card-3d { translate: none; rotate: none; }

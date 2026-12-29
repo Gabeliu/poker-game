@@ -132,4 +132,7 @@
 .seat-ask .practice-foot { margin-top: 6px; font-size: 12px; color: #fff5deb3; }
 /* Beside the panel buttons, where there are some. */
 @media (max-width: 1050px), (orientation: landscape) and (max-height: 520px) { .practice-tag { top: 9px; left: 48px; } }
+/* (On a phone the hand's mission has that place.) */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) { .practice-tag { top: 46px; left: 8px; min-height: 26px; } }
+@media (orientation: landscape) and (max-height: 520px) { .practice-tag { left: auto; right: 48px; } }
 @media (prefers-reduced-motion: reduce) { .strategist *, .strategist-sheet, .reasoning * { animation: none !important; transition: none !important; } }

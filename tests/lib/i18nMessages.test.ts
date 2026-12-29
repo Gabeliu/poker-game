@@ -24,7 +24,7 @@ const SOURCES = [join(ROOT, "src", "server"), join(ROOT, "src", "lib", "blinds.t
 const NOT_MESSAGES = new Set([
   // Names and labels the client shows its own way.
   "Poker Night", "The Back Room", "Player", "A player", "Someone", "That Regular",
-  "Called it", "On a roll", "Dare done",
+  "Called it", "On a roll", "Dare done", "Fire out",
   // The verb in "X left the table." / "X disconnected." (whole lines are checked below).
   "left the table",
   // An action label (lib/tableMotion.ts) the AI players read from the table, never sent.
@@ -54,6 +54,7 @@ function sample(expr: string): string {
   if (/err\b/.test(expr)) return "timeout";
   if (/\bverb\b/.test(expr)) return "left the table";
   if (/SECONDS/.test(expr)) return "30";
+  if (/FIRE/.test(expr)) return "3";
   if (/\brep\b/.test(expr)) return "12";
   // An AI player goes by its Regular's name.
   if (/\bbot\.displayName/.test(expr)) return "Jinx";
@@ -108,8 +109,8 @@ describe("server messages in Chinese", () => {
     }
     expect(translateMessage("Gabriel made Club royalty (★30)", "zh")).toBe(`Gabriel 晋升为「${zh.club.titles.royalty}」（★30）`);
     for (const dare of DARES) {
-      const line = translateMessage(`Gabriel did the dare: ${dare.title.toLowerCase()} (+${dare.rep}★)`, "zh");
-      expect(line).toBe(`Gabriel 完成了挑战：${zh.club.dares[dare.id].title}（+${dare.rep}★）`);
+      const line = translateMessage(`Gabriel cleared the mission: ${dare.title.toLowerCase()} (+${dare.rep}★)`, "zh");
+      expect(line).toBe(`Gabriel 完成了任务：${zh.club.dares[dare.id].title}（+${dare.rep}★）`);
     }
     expect(translateMessage("Small blind: Must be at most 1,000,000.", "zh")).toBe("小盲：不能超过 1,000,000。");
   });

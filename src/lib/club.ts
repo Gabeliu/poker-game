@@ -5,7 +5,9 @@
  *
  * - Calls: anyone not playing the hand (folded, sitting out, between seats)
  *   calls the next card's colour, or who takes the pot. Jinx runs the book.
- * - Dares: one Regular sets a dare each hand. Win a pot the way it says.
+ * - Missions ("dares" in the code): one Regular sets one each hand. Win a
+ *   pot the way it says.
+ * - Fire: win pot after pot and you catch it; whoever ends the run earns Rep.
  * - Throws: tomatoes, roses and the rest, at another player's avatar.
  *
  * Shared by the server (which decides all of it) and the client (which
@@ -20,6 +22,7 @@ import type { VipKind } from "./vip";
 
 export const DARE_IDS = [
   "seven-deuce", "pocket-pair", "suited", "picture-cards", "low-cards", "flush-plus", "steal", "small-showdown",
+  "red-cards", "big-pot", "river-fold", "blinds",
 ] as const;
 export type DareId = (typeof DARE_IDS)[number];
 
@@ -46,7 +49,15 @@ export const DARES: readonly DareDef[] = [
   { id: "flush-plus", patron: "monarch", title: "Win a showdown with a flush or better", line: "Show them a proper hand. As planned.", rep: 3, needsCards: false },
   { id: "steal", patron: "zip", title: "Take a pot before the flop", line: "Everyone folds, you're gone. Fast.", rep: 2, needsCards: false },
   { id: "small-showdown", patron: "gremlin", title: "Win a showdown with one pair or less", line: "Tiny hand, big grin. Make them show first.", rep: 3, needsCards: false },
+  { id: "red-cards", patron: "ace", title: "Win with two red cards", line: "Red looks good on a winner. Trust me.", rep: 2, needsCards: true },
+  { id: "big-pot", patron: "monarch", title: "Win a pot of 30 big blinds", line: "I don't get up for small change.", rep: 3, needsCards: false },
+  { id: "river-fold", patron: "ghost", title: "Make them all fold on the river", line: "Last card, last bet. Then nobody's there.", rep: 3, needsCards: false },
+  { id: "blinds", patron: "gremlin", title: "Win from a blind", line: "You paid to sit there. Get it back.", rep: 2, needsCards: false },
 ];
+/** How big a pot has to be for the "big-pot" one, in big blinds. */
+export const BIG_POT_BLINDS = 30;
+/** From one of the blinds is only worth setting with somebody who isn't. */
+export const BLINDS_SEATS = 3;
 
 export function dareById(id: string | null | undefined): DareDef | undefined {
   return DARES.find((d) => d.id === id);
@@ -72,9 +83,46 @@ export function holeCardDareMet(id: DareId, cards: readonly Card[]): boolean {
       return PICTURE.includes(a.rank) && PICTURE.includes(b.rank);
     case "low-cards":
       return LOW.includes(a.rank) && LOW.includes(b.rank);
+    case "red-cards":
+      return [a, b].every((c) => c.suit === "hearts" || c.suit === "diamonds");
     default:
       return false;
   }
+}
+
+/** Where the viewer stands with the hand's mission. */
+export type DareOutlook =
+  /** They've done it. */
+  | "done"
+  /** Everything it asks for is there: win this pot. */
+  | "fits"
+  /** It can still happen. */
+  | "open"
+  /** Not this hand: they're out, or it needs something they haven't got. */
+  | "off";
+
+/** Told from what the viewer can see anyway: their own cards, their seat and
+ * the board. For their screen only, and it decides nothing. */
+export function dareOutlook(id: DareId, at: {
+  done: boolean;
+  /** Still holding cards in the hand. */
+  playing: boolean;
+  /** The hand's over. */
+  over: boolean;
+  hole: readonly Card[];
+  boardCount: number;
+  inBlind: boolean;
+  /** What's in the middle, in big blinds. */
+  potBlinds: number;
+}): DareOutlook {
+  if (at.done) return "done";
+  if (!at.playing || at.over) return "off";
+  if (dareById(id)?.needsCards) return holeCardDareMet(id, at.hole) ? "fits" : "off";
+  if (id === "blinds") return at.inBlind ? "fits" : "off";
+  if (id === "steal") return at.boardCount === 0 ? "open" : "off";
+  if (id === "big-pot") return at.potBlinds >= BIG_POT_BLINDS ? "fits" : "open";
+  if (id === "river-fold") return at.boardCount === 5 ? "fits" : "open";
+  return "open";
 }
 
 // ---------- Calls ----------
@@ -170,9 +218,16 @@ export interface RepAward {
   at: number;
 }
 
+/** Pots won in a row before someone's on fire... */
+export const FIRE_AT = 3;
+/** ...and the Rep for winning the pot that puts it out. */
+export const FIRE_OUT_REP = 2;
+
 export interface ClubState {
   /** Rep earned tonight, by player id. */
   rep: Record<string, number>;
+  /** Who won the last pot, and how many they've won in a row. */
+  hot?: { playerId: string; wins: number } | null;
   /** Correct calls in a row, by player id. */
   streak: Record<string, number>;
   /** This hand's dare, and who has done it. */
@@ -205,6 +260,14 @@ const TIERS: readonly [number, RepTier, string][] = [
 /** Which title a night's Rep earns (the client names it in the player's language). */
 export function repTier(rep: number): RepTier {
   return TIERS.find(([min]) => rep >= min)![1];
+}
+
+/** How far along to the next title: null once there isn't one. */
+export function repProgress(rep: number): { next: RepTier; toGo: number; share: number } | null {
+  const at = TIERS.findIndex(([min]) => rep >= min);
+  if (at <= 0) return null;
+  const [from] = TIERS[at], [to, next] = TIERS[at - 1];
+  return { next, toGo: to - rep, share: (rep - from) / (to - from) };
 }
 
 /** The title a night's Rep earns, in English (the server's table news). */

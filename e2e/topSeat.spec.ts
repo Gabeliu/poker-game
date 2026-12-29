@@ -84,10 +84,11 @@ const SIZES = [
   { name: "split-screen", viewport: { width: 940, height: 990 } },
   { name: "desktop", viewport: { width: 1440, height: 900 } },
   { name: "phone", viewport: { width: 390, height: 844 } },
+  { name: "phone, with the browser's bars", viewport: { width: 390, height: 664 } },
 ];
 
 for (const { name, viewport } of SIZES) {
-  test(`the player seated across never covers the pot or the board — ${name}`, async ({ browser }) => {
+  test(`the player seated across never covers the pot or the board, nor the mission their cards — ${name}`, async ({ browser }) => {
     test.setTimeout(90_000);
     const { hostCtx, guestCtx, host, guest } = await playRunItTwiceAcross(browser, viewport);
 
@@ -105,6 +106,8 @@ for (const { name, viewport } of SIZES) {
     expect(await overlapArea(host, '[data-bet-edge="top-center"]', ".community-board")).toBe(0);
     expect(await overlapArea(host, ".self-cards, .self-seat", ".community-board [role=img]")).toBe(0);
     await expect(host.locator(".pot-display")).toBeVisible();
+    await expect(host.getByTestId("dare-ticket")).toBeVisible();
+    expect(await overlapArea(host, '[data-bet-edge="top-center"] .opponent-cards [role=img]', '[data-testid="dare-ticket"]')).toBe(0);
 
     await hostCtx.close();
     await guestCtx.close();

@@ -680,9 +680,8 @@
   20%, 90% { opacity: 1; clip-path: inset(0 0 0 0); }
   100% { opacity: 0; clip-path: inset(0 0 0 0); }
 }
-/* Under the dare, where a phone keeps that along the top (club/DareTicket). */
-.ty-entrance.is-small .ty-scene[data-spot="low"] { top: 74px; }
-.ty-entrance.is-small .ty-scene:is([data-spot="middle"], [data-spot="low"]) { left: 0; right: 0; margin-inline: auto; }
+.ty-entrance.is-small .ty-scene[data-spot="middle"] { left: 0; right: 0; margin-inline: auto; }
+.ty-entrance.is-small .ty-scene[data-spot="rail"] { left: 45px; }
 .ty-entrance.is-small .ty-scene[data-spot="left"] { right: calc(50% + 28px); }
 .ty-entrance.is-small .ty-scene[data-spot="right"] { left: calc(50% + 28px); }
 .ty-entrance.is-small .ty-scene[data-fit="hidden"] { display: none; }
@@ -690,9 +689,12 @@
 .ty-entrance.is-small .ty-line { --n: 3px; margin: 0; padding: 4px 13px 5px; animation: none; }
 .ty-entrance.is-small .ty-line::before { inset: 2px; }
 .ty-entrance.is-small .ty-line b { font-size: 16px; }
-.ty-entrance.is-small .ty-scene[data-fit="short"] .ty-face { display: none; }
+.ty-entrance.is-small .ty-scene:is([data-fit="short"], [data-fit="tight"]) .ty-face { display: none; }
 .ty-entrance.is-small .ty-scene[data-fit="short"] .ty-line { padding: 3px 10px; }
 .ty-entrance.is-small .ty-scene[data-fit="short"] .ty-line b { font-size: 13px; }
+.ty-entrance.is-small .ty-scene[data-fit="tight"] .ty-line { padding: 3px 7px; }
+.ty-entrance.is-small .ty-scene[data-fit="tight"] .ty-line b { font-size: 11px; }
+.ty-entrance.is-small .ty-scene[data-fit="mini"] .ty-line { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .ty-leaves, .ty-doors, .ty-seam, .ty-beams { display: none; }

@@ -6,6 +6,32 @@ import { HTML_LANG, LANGS } from "@/lib/i18n/lang";
 import { cn } from "@/lib/utils";
 
 const NAMES = { en: "English", zh: "中文" } as const;
+/** Said in the language it switches to, whichever the page is in. */
+const SWITCH_TO = { en: "Switch to English", zh: "切换到中文" } as const;
+
+/** The table's own language key, in its top bar: one tap, and it's the other
+ * language. It's written in the one it switches to, so whoever can't read
+ * this table finds the way out of it. Only this player's screen changes. */
+export function LanguageKey() {
+  const { lang, setLang } = useLang();
+  const next = lang === "en" ? "zh" : "en";
+  return (
+    <button
+      type="button"
+      className="lang-key"
+      lang={HTML_LANG[next]}
+      aria-label={SWITCH_TO[next]}
+      title={SWITCH_TO[next]}
+      data-testid="table-lang"
+      onClick={() => {
+        audioManager.play("ui-click", { gain: 0.7 });
+        setLang(next);
+      }}
+    >
+      {next === "zh" ? "中" : "EN"}
+    </button>
+  );
+}
 
 /**
  * English or Chinese. "bar" is a tile for the title screen's and join

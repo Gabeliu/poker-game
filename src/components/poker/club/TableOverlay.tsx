@@ -602,6 +602,14 @@ function VipMoments({ room, stage }: { room: ClientRoomView; stage: HTMLElement 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winKey]);
 
+  // The hand's mission steps aside for them (table-fun.css): a phone has one
+  // free strip for the two of them.
+  const arriving = Boolean(entrance);
+  useLayoutEffect(() => {
+    stage.toggleAttribute("data-visitor", arriving);
+    return () => stage.removeAttribute("data-visitor");
+  }, [stage, arriving]);
+
   // Cards on the table, unless it's their own arrival and they aren't playing yet.
   const mine = entrance?.guest.id === room.you.playerId && !room.you.holeCards?.length;
   const busy = hand.phase !== "waiting" && !mine;

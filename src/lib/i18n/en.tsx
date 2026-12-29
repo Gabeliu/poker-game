@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { GAME_NAME } from "@/lib/brand";
 import { CHARACTERS, type CharacterId } from "@/lib/characters";
-import { DARES, THROW_LABELS, type DareId, type RepTier, type ThrowItem } from "@/lib/club";
+import { DARES, THROW_LABELS, type DareId, type DareOutlook, type RepTier, type ThrowItem } from "@/lib/club";
 
 /** One Regular's words: everything but their name. */
 export interface CharacterText {
@@ -308,6 +308,9 @@ export const en = {
     pickSeat: (name: string) => `${name}, pick an open seat to join the table`,
     aPlayer: "a player",
     totalPot: "Total pot",
+    /** The same line once the pot's worth looking at. */
+    bigPot: "Big pot",
+    hugePot: "Monster pot",
     uncalled: (amount: string, name: string) => `Uncalled ${amount} returned to ${name}`,
     mainPot: "Main",
     sidePot: (n: number) => `Side ${n}`,
@@ -933,7 +936,7 @@ export const en = {
     uncontested: "Won uncontested — all other players folded",
   },
 
-  /** The club: calls from the rail, the Regulars' dares, throws and Rep. */
+  /** The club: calls from the rail, the Regulars' missions, throws and Rep. */
   club: {
     streets: { flop: "Flop", turn: "Turn", river: "River" },
     railLabel: "Call it: side bets for Rep, no chips",
@@ -951,21 +954,37 @@ export const en = {
     takesPot: (name: string) => `${name} takes the pot`,
     inARow: (n: number) => ` · ${n} in a row`,
     /** The pop when Rep comes in: "Called it! +1★". */
-    awards: { "Called it": "Called it", "On a roll": "On a roll", "Dare done": "Dare done" } as Record<string, string>,
+    awards: { "Called it": "Called it", "On a roll": "On a roll", "Dare done": "Mission cleared", "Fire out": "Fire out" } as Record<string, string>,
     awardPop: (reason: string, amount: number) => `${reason}! +${amount}★`,
-    dareAria: (patron: string, title: string, rep: number) => `${patron}'s dare: ${title}. ${rep} Rep.`,
-    dareKicker: (patron: string): ReactNode => <>{patron}&rsquo;s dare</>,
+    dareAria: (patron: string, title: string, rep: number) => `${patron}'s mission: ${title}. ${rep} Rep.`,
+    dareKicker: (patron: string): ReactNode => <>{patron}&rsquo;s mission</>,
+    /** On the ticket, once your own cards (or seat) are what it asks for. */
+    dareFits: "You’ve got it: win this pot",
+    dareCleared: "Cleared",
+    /** What it says about the hand you're in, when you open it. */
+    dareOutlook: {
+      done: "You did it.",
+      fits: "You’ve got what it takes. Win this pot.",
+      open: "Still on.",
+      off: "Not this hand. There’s a new one every deal.",
+    } as Record<DareOutlook, string>,
+    dareShow: "It counts at a showdown, or when you show your cards after they fold.",
+    repNext: (toGo: number, title: string) => `${toGo}★ to ${title}`,
+    repTop: "The top of the club",
+    /** On the plate of whoever keeps winning. */
+    onFire: (name: string, wins: number) => `${name} has won ${wins} pots in a row`,
+    fireOut: (rep: number) => `Win the next pot to put it out: +${rep}★`,
     doneBy: (names: string) => `Done by ${names}!`,
     quote: (line: string) => `“${line}”`,
     dares: Object.fromEntries(DARES.map((d) => [d.id, { title: d.title, line: d.line }])) as Record<DareId, { title: string; line: string }>,
     faceUp: "Face up: the table can see your cards",
     turning: "Turning them over…",
-    showForDare: (rep: number) => `Show them · dare +${rep}★`,
+    showForDare: (rep: number) => `Show them · mission +${rep}★`,
     showCards: "Show your cards",
     rabbitHint: "See the cards that would have come. Just for fun: the hand is over.",
     rabbit: "Rabbit hunt",
     repTitle: "Tonight’s Rep",
-    repHelp: "Rep is for bragging, never chips. Earn it by doing the Regular’s dare on the wall, or by calling cards and pots from the rail once you’ve folded. Tap someone’s picture to throw them a rose, or a tomato.",
+    repHelp: "Rep is for bragging, never chips. Earn it by clearing the Regular’s mission, by winning the pot that ends someone’s winning run, or by calling cards and pots from the rail once you’ve folded. Tap someone’s picture to throw them a rose, or a tomato.",
     repTonight: (rep: number, title: string) => `${rep} Rep tonight · ${title}`,
     titles: { royalty: "Club royalty", legend: "Rail legend", sharp: "Card sharp", regular: "Regular", new: "New face" } as Record<RepTier, string>,
     throwAt: (name: string) => `Throw something at ${name}`,

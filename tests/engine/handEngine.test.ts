@@ -600,6 +600,23 @@ describe("run it once / run it twice (heads-up all-in)", () => {
     expect(room.hand.secondBoard).toBeNull();
   });
 
+  it("turns down an answer that's neither, which would leave the decision open for good", () => {
+    const room = makeRoom([makePlayer("p1", 0, 20), makePlayer("p2", 1, 100)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    submitAction(room, deck, "p1", { action: "all-in" }, { paced: true });
+    submitAction(room, deck, "p2", { action: "call" }, { paced: true });
+    for (const answer of [2, "thrice", "", null, undefined, {}, true]) {
+      expect(chooseRunIt(room, "p1", answer as never)).toMatchObject({ ok: false, resolved: false });
+    }
+    expect(room.hand.runItDecision?.choices).toEqual({});
+    // However one got in there, running out of time still settles it.
+    room.hand.runItDecision!.choices.p2 = 2 as never;
+    resolveRunItByTimeout(room);
+    expect(room.hand.runItDecision).toBeNull();
+    expect(room.hand.runout).toMatchObject({ runs: 1 });
+  });
+
   it("defaults to running it once when a player never answers before the deadline", () => {
     const room = makeRoom([makePlayer("p1", 0, 20), makePlayer("p2", 1, 100)]);
     const deck = new Deck();

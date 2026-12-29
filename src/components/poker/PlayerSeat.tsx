@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { characterById } from "@/lib/characters";
 import { isTopCenterPosition, type ArcPosition } from "@/lib/seatLayout";
 import type { Card, PublicPlayer } from "@/lib/types";
 import type { PlayerRunResult } from "@/lib/handResultSummary";
@@ -48,6 +49,8 @@ interface PlayerSeatProps {
   /** The club's layer on the avatar (things thrown, Rep) and the button to
    * throw something: drawn inside the avatar's square. */
   avatarExtras?: React.ReactNode;
+  /** They've won enough pots in a row to be on fire (lib/club, FIRE_AT). */
+  onFire?: boolean;
   /** The host's menu for this player, opened from their name: given the
    * name, ready to be its trigger. */
   nameMenu?: (name: React.ReactElement) => React.ReactNode;
@@ -69,6 +72,7 @@ export function PlayerSeat({
   isRunItTwice,
   odds,
   avatarExtras,
+  onFire,
   nameMenu,
 }: PlayerSeatProps) {
   const t = useT();
@@ -79,12 +83,13 @@ export function PlayerSeat({
   const folded = player.handStatus === "folded";
   const allIn = player.handStatus === "all-in";
   const sittingOut = player.sittingOut || player.handStatus === "sitting-out" || !player.hasBoughtIn;
+  const who = characterById(player.character)?.color;
   const showCardBacks = player.hasHoleCards && !player.holeCardsRevealed && !folded;
   const showRevealedCards = player.hasHoleCards && player.holeCardsRevealed;
 
   return (
     <div
-      className={cn("player-seat group absolute flex flex-col items-center", isActiveTurn && "seat-active", isWinner && "seat-winner", isLoser && "seat-loser", folded && "seat-folded")}
+      className={cn("player-seat group absolute flex flex-col items-center", isActiveTurn && "seat-active", isWinner && "seat-winner", isLoser && "seat-loser", folded && "seat-folded", sittingOut && "seat-out")}
       data-testid="player-seat"
       data-player-id={player.id}
       data-player-name={player.displayName}
@@ -92,13 +97,16 @@ export function PlayerSeat({
       data-character={player.character ?? undefined}
       data-player-chips={player.chips}
       data-player-status={player.handStatus}
+      data-fire={onFire || undefined}
       data-bet-edge={position.yPct > 65 ? "bottom" : isTopCenterPosition(position) ? "top-center" : position.yPct < 35 ? "top" : position.xPct < 50 ? "left" : "right"}
       data-bet-side={position.xPct < 50 ? "left" : "right"}
       style={{
         left: `${position.xPct}%`,
         top: `${position.yPct}%`,
         transform: "translate(-50%, -50%)",
-      }}
+        // The edge of their plate (table-club.css).
+        ...(who && { "--who": who }),
+      } as React.CSSProperties}
     >
       <div className="seat-panel relative">
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Card, Player, RoomState } from "@/lib/types";
-import { DARES, THROW_REPEAT_MS, THROW_RUN_MS, chatBubbleLife, holeCardDareMet, repTitle, type DareId } from "@/lib/club";
+import { DARES, THROW_REPEAT_MS, THROW_RUN_MS, chatBubbleLife, dareOutlook, holeCardDareMet, repProgress, repTitle, type DareId } from "@/lib/club";
 import { vipOf } from "@/lib/vip";
 import { grantVip } from "@/server/vipPass";
 import { Deck } from "@/server/engine/deck";
@@ -96,7 +96,7 @@ describe("dares", () => {
     expect(room.players[0].holeCardsRevealed).toBe(true);
     expect(clubOf(room).rep.a).toBe(5);
     expect(clubOf(room).dare!.doneBy).toEqual(["a"]);
-    expect(room.chatMessages.at(-1)?.text).toMatch(/a did the dare/);
+    expect(room.chatMessages.at(-1)?.text).toMatch(/a cleared the mission/);
     // Showing again, or settling again, gives nothing more.
     showCards(room, "a");
     settleClub(room);
@@ -139,6 +139,142 @@ describe("dares", () => {
     expect(clubOf(room).dare!.doneBy).toEqual(["a"]);
     expect(clubOf(room).rep.a).toBe(3);
     expect(clubOf(room).rep.b ?? 0).toBe(0);
+  });
+
+  const bets = (room: RoomState, deck: Deck, id: string, amount: number) => {
+    expect(room.hand.activePlayerId).toBe(id);
+    expect(submitAction(room, deck, id, { action: room.hand.phase === "preflop" ? "raise" : "bet", amount })).toEqual({ ok: true });
+    settleClub(room);
+  };
+  const HANDS: [string, string, string, string, string, string] = ["Kh", "2c", "Ks", "Qs", "9d", "8d"], BOARD = ["3h", "4h", "5c", "Jd", "10h"];
+
+  it("a bet on the river that nobody calls clears the river mission, and folding earlier doesn't", () => {
+    for (const early of [false, true]) {
+      const { room, deck } = threeHanded(HANDS, BOARD);
+      forceDare(room, "river-fold");
+      act(room, deck, "a", "call");
+      act(room, deck, "b", "call");
+      act(room, deck, "c", "check");
+      for (const street of early ? [] : ["flop", "turn"]) {
+        expect(room.hand.phase).toBe(street);
+        for (const id of ["b", "c", "a"]) act(room, deck, id, "check");
+      }
+      bets(room, deck, "b", 20);
+      act(room, deck, "c", "fold");
+      act(room, deck, "a", "fold");
+      expect(room.hand.phase).toBe("hand-complete");
+      expect(clubOf(room).dare!.doneBy).toEqual(early ? [] : ["b"]);
+    }
+  });
+
+  it("a big pot is what was really played for: a shove nobody calls isn't one", () => {
+    const alone = threeHanded(HANDS, BOARD);
+    forceDare(alone.room, "big-pot");
+    bets(alone.room, alone.deck, "a", 1000);
+    act(alone.room, alone.deck, "b", "fold");
+    act(alone.room, alone.deck, "c", "fold");
+    expect(clubOf(alone.room).dare!.doneBy).toEqual([]);
+
+    // 150 each and a blind: 31 big blinds.
+    const { room, deck } = threeHanded(HANDS, BOARD);
+    forceDare(room, "big-pot");
+    bets(room, deck, "a", 150);
+    act(room, deck, "b", "call");
+    act(room, deck, "c", "fold");
+    bets(room, deck, "b", 100);
+    act(room, deck, "a", "fold");
+    expect(clubOf(room).dare!.doneBy).toEqual(["b"]);
+    expect(clubOf(room).rep.b).toBe(3);
+  });
+
+  it("winning from a blind is for the blinds, and only set where somebody isn't in one", () => {
+    for (const winner of ["a", "c"]) {
+      const { room, deck } = threeHanded(HANDS, BOARD);
+      forceDare(room, "blinds");
+      act(room, deck, "a", winner === "a" ? "call" : "fold");
+      act(room, deck, "b", "fold");
+      if (winner === "a") act(room, deck, "c", "fold");
+      expect(clubOf(room).dare!.doneBy).toEqual(winner === "a" ? [] : ["c"]);
+    }
+    const two = makeRoom([makePlayer("a", 0), makePlayer("b", 1)]);
+    for (let i = 0; i < 150; i++) {
+      startHand(two, new Deck());
+      settleClub(two);
+      expect(clubOf(two).dare!.id).not.toBe("blinds");
+      submitAction(two, new Deck(), two.hand.activePlayerId!, { action: "fold" });
+    }
+  });
+
+  it("tells you where you stand from your own cards and the board", () => {
+    const at = { done: false, playing: true, over: false, hole: cards("7d", "2c"), boardCount: 0, inBlind: false, potBlinds: 3 };
+    expect(dareOutlook("seven-deuce", at)).toBe("fits");
+    expect(dareOutlook("seven-deuce", { ...at, playing: false })).toBe("off");
+    expect(dareOutlook("seven-deuce", { ...at, over: true })).toBe("off");
+    expect(dareOutlook("seven-deuce", { ...at, over: true, done: true })).toBe("done");
+    expect(dareOutlook("pocket-pair", at)).toBe("off");
+    expect(dareOutlook("red-cards", { ...at, hole: cards("7d", "2h") })).toBe("fits");
+    expect(dareOutlook("red-cards", at)).toBe("off");
+    expect(dareOutlook("steal", at)).toBe("open");
+    expect(dareOutlook("steal", { ...at, boardCount: 3 })).toBe("off");
+    expect(dareOutlook("blinds", { ...at, inBlind: true })).toBe("fits");
+    expect(dareOutlook("river-fold", { ...at, boardCount: 5 })).toBe("fits");
+    expect(dareOutlook("big-pot", { ...at, potBlinds: 30 })).toBe("fits");
+    expect(dareOutlook("flush-plus", at)).toBe("open");
+  });
+});
+
+describe("fire", () => {
+  /** One hand taken before the flop by whoever's named. */
+  function takes(room: RoomState, winner: string) {
+    const deck = new Deck();
+    startHand(room, deck);
+    settleClub(room);
+    forceDare(room, "flush-plus");
+    while (room.hand.phase !== "hand-complete") {
+      const id = room.hand.activePlayerId!;
+      submitAction(room, deck, id, { action: id === winner ? "call" : "fold" });
+      // The big blind has nothing to call once it's round to them.
+      if (room.hand.activePlayerId === id) submitAction(room, deck, id, { action: "check" });
+    }
+    settleClub(room);
+    settleClub(room);
+    expect(room.hand.result!.winners.map((w) => w.playerId)).toEqual([winner]);
+  }
+  const room3 = (opts: Partial<Player> = {}) => makeRoom([makePlayer("a", 0, 1000, opts), makePlayer("b", 1), makePlayer("c", 2)]);
+
+  it("three pots in a row, and the next to win puts it out", () => {
+    const room = room3();
+    for (const n of [1, 2, 3, 4]) {
+      takes(room, "a");
+      expect(clubOf(room).hot).toEqual({ playerId: "a", wins: n });
+    }
+    expect(room.chatMessages.filter((m) => /a is on fire: 3 pots/.test(m.text))).toHaveLength(1);
+    expect(clubOf(room).rep.a ?? 0).toBe(0);
+    takes(room, "b");
+    expect(clubOf(room).hot).toEqual({ playerId: "b", wins: 1 });
+    expect(clubOf(room).rep.b).toBe(2);
+    expect(clubOf(room).awards.at(-1)).toMatchObject({ playerId: "b", reason: "Fire out", amount: 2 });
+    expect(room.chatMessages.at(-1)?.text).toBe("b put out a's fire");
+  });
+
+  it("two in a row isn't a fire, and an AI player earns nothing for ending one", () => {
+    const room = room3({ bot: { difficulty: "easy" } as Player["bot"] });
+    takes(room, "b");
+    takes(room, "b");
+    takes(room, "c");
+    expect(clubOf(room).rep.c ?? 0).toBe(0);
+    takes(room, "c");
+    takes(room, "c");
+    takes(room, "a");
+    expect(clubOf(room).rep.a ?? 0).toBe(0);
+    expect(room.chatMessages.at(-1)?.text).toBe("a put out c's fire");
+  });
+
+  it("never in the Back Room or at the Academy", () => {
+    const room = room3();
+    room.run = {} as RoomState["run"];
+    takes(room, "a");
+    expect(clubOf(room).hot ?? null).toBeNull();
   });
 });
 
@@ -391,5 +527,11 @@ describe("club helpers", () => {
     expect(repTitle(4)).toBe("Regular");
     expect(repTitle(12)).toBe("Card sharp");
     expect(repTitle(40)).toBe("Club royalty");
+  });
+
+  it("says how far the next title is", () => {
+    expect(repProgress(0)).toEqual({ next: "regular", toGo: 4, share: 0 });
+    expect(repProgress(7)).toEqual({ next: "sharp", toGo: 3, share: 0.5 });
+    expect(repProgress(30)).toBeNull();
   });
 });

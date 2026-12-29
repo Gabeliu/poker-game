@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { toast } from "sonner";
-import { THROW_FLIGHT_MS, THROW_ITEMS, THROW_REPEAT_MS, VIP_THROWS, repTier, vipThrower, type TableThrow, type ThrowItem } from "@/lib/club";
+import { FIRE_AT, FIRE_OUT_REP, THROW_FLIGHT_MS, THROW_ITEMS, THROW_REPEAT_MS, VIP_THROWS, repTier, vipThrower, type TableThrow, type ThrowItem } from "@/lib/club";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import { characterById } from "@/lib/characters";
 import type { CSSProperties } from "react";
@@ -15,7 +15,7 @@ import { useThrowStore } from "@/hooks/useThrowStore";
 import { getPresentationPrefs, usePresentationPrefs } from "@/lib/presentationPrefs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { SplatArt, ThrowItemArt } from "./ClubArt";
+import { FlameArt, SplatArt, ThrowItemArt } from "./ClubArt";
 import { SafeImg } from "../SafeImg";
 
 /** An award this much older than the view (server time) is history: it has
@@ -34,8 +34,8 @@ const faceHeld = (t: TableThrow) => t.at - t.since >= THROW_FLIGHT_MS + 200;
  * What the club puts on one player's avatar, all inside the avatar's own
  * square so it never covers cards, names or chips: what something thrown at
  * them leaves behind once it lands (the flight itself is TableOverlay's),
- * the Rep they just earned, and their night's Rep in the corner. Decorative
- * only.
+ * the Rep they just earned, their night's Rep in one corner, and the flame
+ * of whoever keeps winning in another. Decorative only.
  */
 export function AvatarFx({ room, playerId }: { room: ClientRoomView; playerId: string }) {
   const t = useT();
@@ -43,6 +43,9 @@ export function AvatarFx({ room, playerId }: { room: ClientRoomView; playerId: s
   const now = room.serverNow;
   const awards = (club?.awards ?? []).filter((a) => a.playerId === playerId && now - a.at < FRESH_MS);
   const rep = club?.rep[playerId] ?? 0;
+  const wins = club?.hot?.playerId === playerId ? club.hot.wins : 0;
+  const name = room.players.find((p) => p.id === playerId)?.displayName ?? "";
+  const onFire = t.club.onFire(name, wins) + (wins >= FIRE_AT ? ` · ${t.club.fireOut(FIRE_OUT_REP)}` : "");
 
   return (
     <>
@@ -57,6 +60,12 @@ export function AvatarFx({ room, playerId }: { room: ClientRoomView; playerId: s
       {rep > 0 && (
         <span className="seat-rep absolute" data-testid="seat-rep" title={t.club.repTonight(rep, t.club.titles[repTier(rep)])}>
           ★{rep}
+        </span>
+      )}
+      {/* Two in a row is a spark, three a fire (FIRE_AT). */}
+      {wins >= 2 && (
+        <span key={wins} className="seat-fire absolute" data-testid="seat-fire" data-lit={wins >= FIRE_AT || undefined} role="img" title={onFire} aria-label={onFire}>
+          <FlameArt /><b aria-hidden>{wins}</b>
         </span>
       )}
     </>

@@ -13,9 +13,12 @@ interface ChipStackProps {
 
 /** Small coin-icon + number pill, used for a player's stack or their current bet. */
 export function ChipStack({ amount, variant = "stack", size = "sm", className }: ChipStackProps) {
+  const text = shortChips(amount);
   return (
     <span
       data-variant={variant}
+      // Six figures: a phone's plate sets them a size smaller.
+      data-long={text.length > 6 || undefined}
       title={exactIfShort(amount)}
       className={cn(
         "chip-stack inline-flex items-center gap-1 rounded-full tabular-nums",
@@ -30,7 +33,7 @@ export function ChipStack({ amount, variant = "stack", size = "sm", className }:
         {variant === "bet" && <PokerChip size={18} denomination={amount} className="absolute top-1" />}
         <PokerChip size={variant === "bet" ? 18 : 13} denomination={amount} />
       </span>
-      {shortChips(amount)}
+      {text}
     </span>
   );
 }

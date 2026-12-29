@@ -171,7 +171,7 @@ const ZH_EXACT: Record<string, string> = {
   "Too many wrong tries. Wait ten minutes, then try again.": "输错太多次了。过十分钟再试吧。",
 };
 
-/** A dare's English title, lower-cased the way the server's news line has it, to its Chinese. */
+/** A mission's English title, lower-cased the way the server's news line has it, to its Chinese. */
 const DARE_BY_LOWER = new Map(DARES.map((d) => [d.title.toLowerCase(), d.id]));
 const TIER_BY_TITLE = new Map(Object.entries(REP_TITLES).map(([tier, title]) => [title, tier as RepTier]));
 
@@ -213,10 +213,12 @@ const ZH_RULES: Rule[] = [
     const tier = TIER_BY_TITLE.get(m[2]);
     return tier ? `${m[1]} 晋升为「${DICTS[lang].club.titles[tier]}」（★${m[3]}）` : m[0];
   }],
-  [/^(.+) did the dare: (.+) \(\+(\d+)★\)$/, (m, lang) => {
+  [/^(.+) cleared the mission: (.+) \(\+(\d+)★\)$/, (m, lang) => {
     const id = DARE_BY_LOWER.get(m[2]);
-    return id ? `${m[1]} 完成了挑战：${DICTS[lang].club.dares[id].title}（+${m[3]}★）` : m[0];
+    return id ? `${m[1]} 完成了任务：${DICTS[lang].club.dares[id].title}（+${m[3]}★）` : m[0];
   }],
+  [/^(.+) is on fire: (\d+) pots in a row\. Win the next one to put it out \(\+(\d+)★\)$/, (m) => `${m[1]} 手感火热：连赢 ${m[2]} 个底池。赢下一手就能灭火（+${m[3]}★）`],
+  [/^(.+) put out (.+)'s fire$/, (m) => `${m[1]} 终结了 ${m[2]} 的连胜`],
 
   // Errors with a value in them
   [/^Small blind: (.+)$/, (m, lang) => `小盲：${translateMessage(m[1], lang)}`],

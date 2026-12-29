@@ -17,9 +17,14 @@
   --acid-deep: #7d9f2c;
   --punch: #ff493b;
   --punch-deep: #a8241c;
-  --felt: #4b7563;
-  --felt-deep: #375a4b;
-  --felt-line: #fff5de4d;
+  /* The coral for a key with cream words on it: 4.6:1, where --punch is 3. */
+  --punch-key: #d42a1e;
+  /* Deep enough that cream (cards, the plates of everyone still in) is 6:1
+     or better on every part of it. A mid green was nobody's contrast. */
+  --felt-lit: #2c6a53;
+  --felt: #215842;
+  --felt-deep: #143a2c;
+  --felt-line: #fff5de47;
   --accent-lime: #c4f450;
   --accent-lime-foreground: #0c1113;
   --danger: #ff6a5c;
@@ -85,23 +90,36 @@
 .game-client .room-header > div:last-child > [data-slot] > button,
 .game-client .room-header > div:last-child button[data-slot="popover-trigger"],
 .game-client .room-header > div:last-child button[data-slot="dialog-trigger"] {
-  border: 2px solid #fff5de30;
+  border: 2px solid #fff5de80;
   border-radius: 1px;
   background: var(--ink-2);
   color: var(--paper);
   transform: skewX(var(--skew));
 }
-.game-client .room-header > div:last-child button:not([data-buyin-request] button):hover {
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-  transform: skewX(var(--skew)) translateY(-2px) rotate(-2deg);
+/* (A mouse's: on a touch screen the last key tapped stayed lit.) */
+@media (hover: hover) {
+  .game-client .room-header > div:last-child button:not([data-buyin-request] button):hover {
+    border-color: var(--paper);
+    background: var(--paper);
+    color: var(--ink);
+    transform: skewX(var(--skew)) translateY(-2px) rotate(-2deg);
+  }
+  .game-client .room-header > div:last-child button[aria-label="Leave table"]:hover {
+    border-color: var(--punch);
+    background: var(--punch);
+    color: var(--ink);
+  }
 }
-.game-client .room-header > div:last-child button[aria-label="Leave table"]:hover {
-  border-color: var(--punch);
-  background: var(--punch);
-  color: var(--ink);
+/* The language key: the other language's own letters. */
+.game-client .room-header .lang-key {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  font: 900 14px/1 var(--font-geist-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
+  transition: transform .15s, background .15s, color .15s;
 }
+.game-client .room-header .lang-key:lang(zh) { font-size: 16px; }
 .game-client .room-header > div:last-child > :is(.seat-creature, [class*="rounded-full"]):not(button) {
   border-radius: 2px;
   transform: skewX(var(--skew));
@@ -274,8 +292,8 @@
 .poker-table > .table-dome-surface::before {
   --c: calc(var(--cut) - 7.5px);
   background:
-    radial-gradient(circle, #0c11132b 1.2px, transparent 1.5px) 0 0 / 7px 7px,
-    radial-gradient(ellipse at 50% 42%, #5b8673, var(--felt) 50%, var(--felt-deep));
+    radial-gradient(circle, #0c111326 1.2px, transparent 1.5px) 0 0 / 7px 7px,
+    radial-gradient(ellipse at 50% 42%, var(--felt-lit), var(--felt) 50%, var(--felt-deep));
 }
 .poker-table > .table-dome-surface::after {
   inset: 14px;
@@ -334,8 +352,30 @@
     box-shadow: -2px 2px 0 var(--punch);
   }
   .game-client .room-title > p:last-child { margin-top: 0; }
+  .game-client .room-header .lang-key { width: 32px; height: 30px; padding-inline: 0; font-size: 12.5px; }
+  .game-client .room-header .lang-key:lang(zh) { font-size: 14.5px; }
+  /* The narrowest phones: every key a little narrower, so they stay on one row. */
+  @media (max-width: 359px) {
+    .game-client .room-header > div:first-child { flex-basis: 20px; }
+    .game-client .room-header > div:last-child button:not([data-buyin-request] button, .regular-chip) { width: 29px; min-width: 0; padding-inline: 0; }
+    .game-client .room-header > div:last-child { gap: 1px; }
+  }
   .game-client .room-header > div:last-child > :is(.seat-creature, [class*="rounded-full"]):not(button) { width: 30px; height: 30px; font-size: 10px; }
   .stage-decor b:nth-of-type(3), .stage-decor b:nth-of-type(4) { display: none; }
+  /* Behind the table at this size they're most of what isn't the table:
+     darker, so the game is the brightest thing on the screen. */
+  .game-client .table-stage:not([data-rule]) .stage-decor b { opacity: .5; }
+  /* A lane above the table for the hand's mission (MissionTicket), 59px of
+     the screen: --lane is how far down that moves the table for the cards
+     over the seat straight across to start below it. In the table's own
+     units (--table-scale), those are 4px above the table's box plus 13% of
+     its height, which is 80px and the lane less than the room there is. */
+  .table-stage[data-mission] .poker-table {
+    --lane: max(8px, calc((59px / var(--table-scale, 1) + 4px - .13 * (100cqh - 80px)) / .87));
+    width: min(calc(100cqw - 58px), calc((100cqh - 80px - var(--lane)) * 1.25));
+    height: min(calc(100cqh - 80px - var(--lane)), calc((100cqw - 58px) / .78));
+    translate: 0 calc(var(--lane) / 2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -344,7 +384,39 @@
 
 /* ---------- Seats: name plates, like a fighting game's character panels ----------
    The plate is a skewed card drawn on ::before, so the seat's own box (which
-   the layout and the board-fitting measure) stays an upright rectangle. */
+   the layout and the board-fitting measure) stays an upright rectangle.
+
+   Who's still in is read off the plates alone: cream with ink on it while
+   they're playing for the pot, a sunk dark one once they're out (folded,
+   beaten, sitting out), lime for the winner. Out is never faded: a stack is
+   worth reading whether or not they're in this hand. Every pairing here is
+   4.5:1 or better (e2e/legible.spec.ts measures it). */
+.player-seat, .self-seat {
+  --plate: var(--paper);
+  --plate-2: #f1e2c0;
+  --plate-edge: var(--ink);
+  --plate-text: var(--ink);
+  --plate-soft: #2d3130;
+  --plate-you: #4a6111;
+  --plate-shadow: var(--who, #000);
+}
+.game-client :is(.player-seat, .self-seat):is(.seat-folded, .seat-loser, .seat-out) {
+  --plate: #18211f;
+  --plate-2: #121a18;
+  --plate-edge: #75807a;
+  --plate-text: #ddd6c2;
+  --plate-soft: #cdc6b2;
+  --plate-you: var(--acid);
+  --plate-shadow: #0000;
+}
+.game-client :is(.player-seat, .self-seat).seat-winner {
+  --plate: var(--acid);
+  --plate-2: var(--acid);
+  --plate-edge: var(--ink);
+  --plate-text: var(--ink);
+  --plate-soft: var(--ink);
+  --plate-you: var(--ink);
+}
 .game-client .poker-table .seat-panel {
   display: flex;
   flex-direction: row;
@@ -358,19 +430,19 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  color: var(--paper);
+  color: var(--plate-text);
   isolation: isolate;
-  transition: transform .18s cubic-bezier(.2,1.5,.4,1), opacity .25s, filter .25s;
+  transition: transform .18s cubic-bezier(.2,1.5,.4,1);
 }
 .game-client .poker-table .seat-panel::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, var(--ink-3), var(--ink-2) 60%);
-  border: 2px solid var(--paper);
+  background: linear-gradient(100deg, var(--plate) 40%, var(--plate-2));
+  border: 2px solid var(--plate-edge);
   transform: skewX(var(--skew));
-  box-shadow: -4px 4px 0 #000;
+  box-shadow: -4px 4px 0 var(--plate-shadow);
   transition: background-color .2s, border-color .2s, box-shadow .2s;
 }
 /* Avatar: a square tile hanging off the plate's left edge. */
@@ -381,33 +453,38 @@
   height: 40px;
   border-radius: 3px;
   background: var(--ink);
-  box-shadow: 0 0 0 2px var(--paper), -3px 3px 0 2px #000 !important;
+  box-shadow: 0 0 0 2px var(--ink), -3px 3px 0 2px #000 !important;
 }
+.game-client .poker-table :is(.seat-folded, .seat-out) .seat-avatar > div:first-child { opacity: 1; filter: grayscale(1) brightness(.72); box-shadow: 0 0 0 2px var(--plate-edge) !important; }
+.game-client .poker-table .seat-loser .seat-avatar > div:first-child { filter: grayscale(.7); box-shadow: 0 0 0 2px var(--plate-edge) !important; }
 .game-client .poker-table .seat-panel .seat-creature svg { width: 104%; height: 104%; left: -2%; bottom: -1%; }
 .game-client .poker-table .seat-crown { filter: drop-shadow(0 1px 0 #000); }
-.game-client .seat-info { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.05; }
+.game-client .seat-info { display: flex; flex-direction: column; flex: 1; min-width: 0; padding-top: 5px; line-height: 1.05; }
 /* Names are never cut short: SeatName picks the size, and two lines if it
    must, from these limits (px). */
 .fit-name { display: block; white-space: nowrap; line-height: 1; }
 /* The cards hang over the plate's top edge: two lines start below them. */
 .game-client .poker-table :is(.seat-name, .self-name)[data-lines="2"] { margin-top: 10px; }
 .game-client .seat-name {
-  --name-max: 12.5;
-  --name-one: 10.5;
-  --name-two: 11;
-  font-size: 12.5px;
+  --name-max: 14;
+  --name-one: 11;
+  --name-two: 11.5;
+  font-size: 14px;
   font-weight: 950;
   font-style: italic;
   letter-spacing: -.02em;
   text-transform: uppercase;
-  color: var(--paper);
+  color: var(--plate-text);
   text-shadow: none;
 }
+/* What they have: the number you read most, so it's as big as the name. */
 .game-client .seat-info > span:last-child:not(.seat-name) {
   padding: 0;
   margin-top: 3px;
-  font: 700 12px/1 var(--font-geist-mono), monospace;
-  color: #d9d2bd;
+  font: 800 15px/1 var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  color: var(--plate-soft);
 }
 .game-client .seat-info .chip-mini-stack { margin-right: 1px; }
 .game-client .seat-allin {
@@ -415,7 +492,7 @@
   padding: 1px 6px !important;
   background: var(--punch);
   color: var(--ink) !important;
-  font: 950 10px/1.3 var(--font-geist-sans), sans-serif !important;
+  font: 950 11.5px/1.3 var(--font-geist-sans), sans-serif !important;
   font-style: italic !important;
   text-transform: uppercase;
   transform: skewX(var(--skew));
@@ -425,18 +502,15 @@
 .game-client .seat-odds {
   align-self: flex-start;
   padding: 1px 6px !important;
-  background: var(--paper);
-  color: var(--ink) !important;
-  font: 900 11px/1.3 var(--font-geist-mono), monospace !important;
+  background: var(--ink);
+  color: var(--paper) !important;
+  font: 900 12.5px/1.3 var(--font-geist-mono), monospace !important;
   transform: skewX(var(--skew, -8deg));
-  box-shadow: -2px 2px 0 #000;
 }
-.game-client .seat-odds[data-lead] { background: var(--acid); }
-/* On a winner's acid plate (run 1 won, run 2 still to come). */
-.game-client .seat-winner .seat-odds { outline: 2px solid var(--ink); }
+.game-client .seat-odds[data-lead] { background: var(--acid); color: var(--ink) !important; box-shadow: 0 0 0 2px var(--ink); }
 .game-client .seat-odds b { display: inline-block; font-weight: inherit; animation: odds-pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes odds-pop { 0% { transform: scale(1.7); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.game-client .seat-note { font-family: var(--font-geist-sans), sans-serif !important; font-size: 10.5px !important; color: #b8b3a2 !important; }
+.game-client .seat-note { font-family: var(--font-geist-sans), sans-serif !important; font-size: 11px !important; }
 
 /* Dealer and blinds: tags clipped to the plate's top-right corner. */
 .game-client .poker-table .seat-badge {
@@ -481,18 +555,15 @@
   transform: translateY(-3px);
   animation: plate-snap .34s cubic-bezier(.2,1.55,.4,1);
 }
-.game-client .poker-table .seat-active .seat-panel::before {
-  border-color: var(--acid);
-  box-shadow: -5px 5px 0 var(--acid-deep), -7px 7px 0 #000;
-}
+.game-client .poker-table .seat-active .seat-panel::before { box-shadow: 0 0 0 3px var(--acid), -5px 6px 0 3px #000; }
 .game-client .poker-table .seat-active .seat-panel::after {
   content: "";
   position: absolute;
   z-index: -2;
-  top: -6px;
-  bottom: -6px;
-  left: -11px;
-  width: 8px;
+  top: -8px;
+  bottom: -8px;
+  left: -15px;
+  width: 9px;
   background: var(--acid);
   transform: skewX(var(--skew));
   animation: slash-in .3s cubic-bezier(.2,1.4,.4,1);
@@ -518,17 +589,13 @@
 .game-client .seat-fuse > div > div { border-radius: 0; }
 .game-client .seat-fuse .bg-\[var\(--accent-lime\)\] { background: var(--acid); }
 
-/* Folded: knocked back and drained. Lost at showdown: just set back. */
-.game-client .poker-table .seat-folded .seat-panel { opacity: .5; filter: grayscale(.85); transform: translateY(2px); }
-.game-client .poker-table .seat-loser .seat-panel { opacity: .68; }
+/* Folded: knocked back. */
+.game-client .poker-table .seat-folded .seat-panel { transform: translateY(2px); }
 /* Won: the plate turns lime. */
-.game-client .poker-table .seat-winner .seat-panel { opacity: 1; filter: none; animation: plate-win .55s cubic-bezier(.2,1.6,.4,1); }
-.game-client .poker-table .seat-winner .seat-panel::before {
-  background: var(--acid);
-  border-color: var(--ink);
-  box-shadow: -4px 4px 0 var(--ink), -7px 7px 0 var(--paper);
-}
-.game-client .poker-table .seat-winner :is(.seat-name, .seat-info > span) { color: var(--ink) !important; }
+.game-client .poker-table .seat-winner .seat-panel { animation: plate-win .55s cubic-bezier(.2,1.6,.4,1); }
+.game-client .poker-table .seat-winner .seat-panel::before { box-shadow: -4px 4px 0 var(--ink), -7px 7px 0 var(--paper); }
+/* On fire (pots in a row): the edge of the plate is burning. */
+.game-client .poker-table :is(.player-seat, .self-seat)[data-fire]:not(.seat-folded, .seat-loser, .seat-out) { --plate-shadow: #ff7a1a; }
 @keyframes plate-win {
   30% { transform: translateY(-6px) rotate(-2deg) scale(1.07); }
   65% { transform: translateY(1px) scale(.98, 1.02); }
@@ -592,21 +659,22 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(100deg, var(--ink-3), var(--ink-2) 60%);
-  border: 2px solid var(--acid);
+  background: linear-gradient(100deg, var(--plate) 40%, var(--plate-2));
+  border: 2px solid var(--plate-edge);
   transform: skewX(var(--skew));
-  box-shadow: -5px 5px 0 #000;
+  box-shadow: -5px 5px 0 var(--plate-shadow), 0 0 0 1.5px var(--acid);
 }
+.game-client .poker-table .self-seat { --who: var(--acid-deep); }
 .game-client .poker-table .self-seat .seat-creature,
 .game-client .poker-table .self-avatar > div:first-child {
   border-radius: 3px;
   rotate: -5deg;
-  box-shadow: 0 0 0 2px var(--paper), -3px 3px 0 2px #000 !important;
+  box-shadow: 0 0 0 2px var(--ink), -3px 3px 0 2px #000 !important;
 }
 .game-client .poker-table .self-identity > div:nth-child(2) { flex: 1; min-width: 0; }
 .game-client .poker-table .self-name {
-  --name-max: 13;
-  --name-one: 10.5;
+  --name-max: 14.5;
+  --name-one: 11;
   --name-two: 11.5;
   max-width: none;
   overflow: visible;
@@ -615,11 +683,16 @@
   font-style: italic;
   text-transform: uppercase;
   letter-spacing: -.02em;
-  color: var(--paper);
+  color: var(--plate-text);
   text-shadow: none;
 }
-.game-client .poker-table .self-name small { color: var(--acid); font-weight: 800; font-style: normal; text-transform: lowercase; }
-.game-client .poker-table .self-identity > div:nth-child(2) > span:last-child { font: 700 12px/1.2 var(--font-geist-mono), monospace; color: #d9d2bd; padding: 0; }
+.game-client .poker-table .self-name small { color: var(--plate-you); font-weight: 800; font-style: normal; text-transform: lowercase; }
+.game-client .poker-table .self-identity > div:nth-child(2) > span:last-child {
+  padding: 0;
+  font: 800 15.5px/1.2 var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--plate-soft);
+}
 .game-client .poker-table .self-seat .host-label {
   bottom: -11px;
   border: 2px solid var(--ink);
@@ -630,55 +703,62 @@
   font-weight: 900;
   transform: translateX(-50%) skewX(var(--skew));
 }
-.game-client .poker-table .self-seat.seat-active::before { border-color: var(--acid); box-shadow: -5px 5px 0 var(--acid-deep), -8px 8px 0 #000; }
+.game-client .poker-table .self-seat.seat-active::before { box-shadow: 0 0 0 3.5px var(--acid), -7px 7px 0 2px #000; }
 .game-client .poker-table .self-seat.seat-active { animation: self-snap .34s cubic-bezier(.2,1.55,.4,1); }
 @keyframes self-snap { 40% { scale: 1.06 1.02; translate: 0 -4px; } }
-.game-client .poker-table .self-seat.seat-winner::before { background: var(--acid); border-color: var(--ink); box-shadow: -4px 4px 0 var(--ink), -7px 7px 0 var(--paper); }
-.game-client .poker-table .self-seat.seat-winner :is(.self-name, .self-name small, .self-identity span) { color: var(--ink); }
-/* ...including the stack, which the plate's own rule above colours paper. */
-.game-client .poker-table .self-seat.seat-winner .self-identity > div:nth-child(2) > span:last-child:not(.seat-odds) { color: var(--ink); }
+.game-client .poker-table .self-seat.seat-winner::before { box-shadow: -4px 4px 0 var(--ink), -7px 7px 0 var(--paper); }
 
 @media (max-width: 1200px) {
   .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 124px; }
 }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   /* Narrow enough that the two bottom plates clear your own hole cards. */
-  .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 72px; height: 44px; gap: 5px; padding: 0 3px; }
+  .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 76px; height: 45px; gap: 5px; padding: 0 3px; }
   .game-client .poker-table .self-cards [role="img"] { width: 42px; height: 60px; font-size: 16px; }
-  .game-client .poker-table .seat-panel::before { border-width: 1.5px; box-shadow: -3px 3px 0 #000; }
+  .game-client .poker-table .seat-panel::before { border-width: 1.5px; box-shadow: -3px 3px 0 var(--plate-shadow); }
+  .game-client .poker-table .seat-active .seat-panel::before { box-shadow: 0 0 0 2.5px var(--acid), -4px 5px 0 2.5px #000; }
+  .game-client .poker-table .seat-active .seat-panel::after { left: -12px; width: 7px; top: -6px; bottom: -6px; }
   .game-client .poker-table .seat-avatar { align-self: flex-start; margin: -5px 0 0 -8px; }
   .game-client .poker-table .seat-panel .seat-creature,
-  .game-client .poker-table .seat-panel > .relative > div:not(.absolute) { width: 26px; height: 26px; box-shadow: 0 0 0 1.5px var(--paper), -2px 2px 0 1.5px #000 !important; }
+  .game-client .poker-table .seat-panel > .relative > div:not(.absolute) { width: 27px; height: 27px; box-shadow: 0 0 0 1.5px var(--ink), -2px 2px 0 1.5px #000 !important; }
   /* The picture and the stack above, and the name along the bottom with the
      plate's whole width: beside the picture only five letters fitted. */
-  .game-client .poker-table .seat-info { align-self: flex-start; height: 18px; margin-top: 8px; justify-content: center; }
+  .game-client .poker-table .seat-info { align-self: flex-start; height: 18px; margin-top: 8px; padding-top: 0; justify-content: center; }
   .game-client .poker-table .seat-name {
-    --name-max: 10.5;
-    --name-one: 8;
-    --name-two: 8;
+    --name-max: 11.5;
+    --name-one: 8.5;
+    --name-two: 8.5;
     position: absolute;
     left: 1px;
-    right: 5px;
+    right: 4px;
     bottom: 2px;
-    font-size: 10.5px;
+    font-size: 11.5px;
     line-height: 16px;
     text-align: center;
   }
   .game-client .poker-table .seat-name[data-lines="2"] { margin-top: 0; line-height: 8px; }
+  /* The side seats' bets: above the middle of their plates, clear of the
+     board's first and last cards (and of the blind's tag, and the picture). */
+  .game-client .poker-table .player-seat[data-bet-edge="left"] .seat-bet { top: -9px; left: calc(100% + 8px); }
+  .game-client .poker-table .player-seat[data-bet-edge="right"] .seat-bet { top: -9px; right: calc(100% + 10px); }
   /* The bottom two seats' bets: beside their plates your own cards hid them. */
   .game-client .poker-table .player-seat[data-bet-edge="bottom"] .seat-bet { top: -17px; }
   .game-client .poker-table .player-seat[data-bet-edge="bottom"][data-bet-side="left"] .seat-bet { left: calc(100% + 9px); }
   .game-client .poker-table .self-identity > .dealer-puck { top: -9px; right: 1px; }
-  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: 10px; margin-top: 0; }
-  .game-client .seat-allin { font-size: 8px !important; }
-  .game-client .seat-odds { font-size: 9px !important; padding: 0 4px !important; }
-  .game-client .poker-table .seat-badge { top: -9px; right: -6px; }
-  .game-client .poker-table .dealer-puck { width: 18px; height: 18px; font-size: 9px; }
-  .game-client .poker-table .blind-puck { height: 15px; font-size: 9px; padding: 0 3px; }
+  /* (On a small phone the table is scaled down (useTableScale): the stacks
+     give back part of that.) */
+  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: calc(13px * clamp(1, .86 / var(--table-scale, 1), 1.18)); letter-spacing: -.035em; margin-top: 0; }
+  .game-client .seat-info > .chip-stack[data-long]:last-child:not(.seat-name) { font-size: calc(11px * clamp(1, .86 / var(--table-scale, 1), 1.18)); }
+  .game-client .seat-info > .seat-note:last-child:not(.seat-name) { font-size: 9.5px !important; letter-spacing: -.03em; }
+  .game-client .seat-info > .seat-allin:last-child { padding-inline: 3px !important; font-size: calc(11.5px * clamp(1, .86 / var(--table-scale, 1), 1.18)) !important; letter-spacing: -.03em; }
+  .game-client .seat-odds { font-size: 11px !important; padding: 0 4px !important; }
+  .game-client .poker-table .seat-badge { top: -10px; right: -6px; }
+  .game-client .poker-table .dealer-puck { width: 20px; height: 20px; font-size: 11px; }
+  .game-client .poker-table .blind-puck { width: auto; height: 17px; font-size: 10.5px; padding: 0 4px; }
   .game-client .seat-fuse { bottom: -7px; height: 5px; }
   .game-client .poker-table .empty-seat .empty-label { display: none; }
   .game-client .poker-table .self-seat { min-width: 156px; padding: 6px 12px 6px 8px; }
-  .game-client .poker-table .self-name { --name-max: 11.5; --name-one: 9.5; --name-two: 10; font-size: 11px; }
+  .game-client .poker-table .self-name { --name-max: 12.5; --name-one: 10; --name-two: 10; font-size: 12.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-client .poker-table :is(.seat-panel, .self-seat), .game-client .poker-table .seat-panel::after { animation: none !important; }
@@ -721,7 +801,7 @@
   box-shadow: 0 6px 0 -1px var(--key-base), -4px 10px 0 -1px #000;
   transition: transform .2s cubic-bezier(.18,1.7,.3,1), box-shadow .1s, filter .1s;
 }
-.game-client .poker-action-danger { --key-color: var(--punch); --key-text: var(--paper); --key-base: var(--punch-deep); }
+.game-client .poker-action-danger { --key-color: var(--punch-key); --key-text: var(--paper); --key-base: #7e160f; }
 .game-client .poker-action-neutral { --key-color: var(--paper); --key-text: var(--ink); --key-base: #b3a37f; }
 .game-client .poker-action-positive { --key-color: var(--acid); --key-text: var(--ink); --key-base: var(--acid-deep); }
 .game-client .poker-action kbd {
@@ -762,7 +842,7 @@
   transform: skewX(-10deg);
   box-shadow: -3px 3px 0 #000;
 }
-.game-client [data-testid="turn-timer"].text-\[var\(--danger\)\] { background: var(--punch); color: var(--paper); }
+.game-client [data-testid="turn-timer"].text-\[var\(--danger\)\] { background: var(--punch-key); color: var(--paper); }
 .game-client [data-testid="turn-timer"] > span { background: #0c111333; }
 .game-client .turn-timer-stack > div:last-child {
   height: 7px;
@@ -781,8 +861,8 @@
   box-shadow: -6px 6px 0 #000;
   backdrop-filter: none;
 }
-.game-client .bet-controls p { color: #d9d2bd; font-size: 11px; }
-.game-client .bet-controls p span { color: var(--paper); font-weight: 800; }
+.game-client .bet-controls p { color: var(--paper-2); font: 600 12.5px/1.3 var(--font-geist-sans), sans-serif; }
+.game-client .bet-controls p span { color: var(--paper); font-weight: 850; }
 .game-client .bet-controls input[type="text"] {
   border: 2px solid var(--paper);
   border-radius: 1px;
@@ -834,7 +914,7 @@
   transform: skewX(-10deg);
 }
 .game-client .bet-controls .flex.gap-1\.5 > button {
-  border: 2px solid #fff5de59;
+  border: 2px solid #fff5dea6;
   border-radius: 1px;
   background: transparent;
   color: var(--paper);
@@ -856,7 +936,7 @@
 }
 .game-client .bet-controls [data-testid="betcontrols-confirm"]:active { transform: skewX(-10deg) translateY(4px); box-shadow: 0 1px 0 -1px var(--acid-deep); }
 .game-client .bet-controls .flex.gap-2 > button:first-child:not([data-testid]) {
-  border: 2px solid #fff5de59;
+  border: 2px solid #fff5dea6;
   border-radius: 1px;
   color: var(--paper);
   font-weight: 800;
@@ -864,10 +944,10 @@
   transform: skewX(-10deg);
 }
 .game-client .bet-controls[data-shove=true] :is([data-testid=betcontrols-confirm], [data-testid=betcontrols-allin-preset]) {
-  background: var(--punch);
+  background: var(--punch-key);
   color: var(--paper);
   border-color: var(--ink);
-  box-shadow: 0 5px 0 -1px var(--punch-deep), -4px 8px 0 -1px #000;
+  box-shadow: 0 5px 0 -1px #7e160f, -4px 8px 0 -1px #000;
 }
 
 /* Nothing to press them with. */
@@ -882,15 +962,14 @@
   box-shadow: -4px 4px 0 #000;
   backdrop-filter: none;
 }
-.game-client [data-testid="your-stack"] > span:first-child { color: #d9d2bd; font: 800 9px/1 var(--font-geist-mono), monospace; letter-spacing: .16em; }
+.game-client [data-testid="your-stack"] > span:first-child { color: var(--paper-2); font: 800 10px/1 var(--font-geist-sans), sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .game-client [data-testid="your-stack"] > span:nth-child(2) { color: var(--paper); font: 950 21px/1.05 var(--font-geist-mono), monospace; letter-spacing: -.04em; }
 /* Your best hand, under the stack, in the acid of a live hand. */
 .game-client [data-testid="your-stack"] > .made-hand {
   max-width: 100%;
   margin-top: 2px;
   color: var(--acid);
-  font: 800 10px/1.15 var(--font-geist-mono), monospace;
-  letter-spacing: .02em;
+  font: 800 11.5px/1.15 var(--font-geist-sans), sans-serif;
   text-align: right;
   white-space: nowrap;
 }
@@ -928,16 +1007,13 @@
 .game-client .action-dock [data-testid="start-hand-button"]:disabled { background: #6f6f65; box-shadow: 0 4px 0 -1px #3b3b35; }
 .game-client .table-lobby .room-primary { height: 42px; font-size: 16px; }
 
-/* Waiting lines and the sit-out key read like a terminal printout. */
+/* Waiting lines and the sit-out key. */
 .game-client .action-dock p.text-center,
-.game-client .action-dock .text-\[var\(--text-secondary\)\] {
-  font-family: var(--font-geist-mono), monospace;
-  letter-spacing: .02em;
-}
+.game-client .action-dock .text-\[var\(--text-secondary\)\] { color: var(--paper-2); font-family: var(--font-geist-sans), sans-serif; }
 .game-client .action-dock button.text-xs:not(.poker-action) {
-  border: 1.5px solid #fff5de40;
+  border: 1.5px solid #fff5dea6;
   border-radius: 1px;
-  color: #d9d2bd;
+  color: var(--paper);
   text-transform: uppercase;
   font-weight: 800;
   transform: skewX(-10deg);
@@ -1026,6 +1102,22 @@
   .game-client .action-dock:has(.winner-summary) > .dock-stack { width: auto; }
   /* (What you have now is on your own plate.) */
   .game-client .action-dock:has(.winner-summary) > .dock-stack > [data-testid="your-stack"] { display: none; }
+  /* A short phone: closer together, so the table above stays readable. */
+  @media (max-height: 620px) {
+    .game-client .action-dock:has(.winner-summary) { gap: 5px 10px; }
+    .game-client .action-dock .winner-summary { padding-block: 4px; }
+    .game-client .action-dock .winner-summary p { line-height: 1.2; }
+    .game-client .action-dock .club-after-hand > button { height: 28px; }
+  }
+  /* Out of the hand, calling it: two rows across the whole dock. In a column
+     beside your stack it took four, and the table shrank to make room. */
+  .game-client .action-dock:has(.rail-calls) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; }
+  .game-client .action-dock:has(.rail-calls) > .dock-main { display: contents; }
+  .game-client .action-dock:has(.rail-calls) > .dock-main > * { grid-column: 1; justify-self: center; }
+  .game-client .action-dock:has(.rail-calls) > .dock-main > .rail-calls { grid-column: 1 / -1; justify-self: stretch; }
+  .game-client .action-dock:has(.rail-calls) > .dock-spacer { display: none; }
+  .game-client .action-dock:has(.rail-calls) > .dock-stack { grid-area: 1 / 2; width: auto; }
+  .game-client .action-dock:has(.rail-calls) > .dock-stack > [data-testid="your-stack"] { display: none; }
   .game-client .winner-summary p { font-family: var(--font-geist-sans), sans-serif !important; letter-spacing: 0 !important; line-height: 1.3; }
   .game-client .winner-summary-runs { max-height: 122px; }
   .game-client .runit-choice { min-width: 0; padding-inline: 14px; }
@@ -1037,13 +1129,39 @@
   }
 }
 
-/* ---------- The pot: chip towers and a big printed number ---------- */
-.game-client .poker-table .pot-display > span:first-child {
-  color: #e9dcc0;
-  font: 800 10px/1 var(--font-geist-mono), monospace;
-  letter-spacing: .3em;
-  text-shadow: -1px 1px 0 #000;
+/* ---------- The pot: chip towers and a big printed number ----------
+   On a slab of its own, so the number reads the same whatever part of the
+   felt it ends up over. The slab changes with what's in it: coral once it's
+   a big one, lime for a monster. */
+.game-client .poker-table .pot-display {
+  --pot-edge: var(--paper);
+  position: relative;
+  isolation: isolate;
+  padding: 5px 20px 5px 14px;
 }
+.game-client .poker-table .pot-display::before {
+  content: "";
+  position: absolute;
+  /* (Its slanted corners stay inside the box the board is laid out by.) */
+  inset: 0 4px;
+  z-index: -1;
+  background: var(--ink);
+  border: 2px solid var(--pot-edge);
+  transform: skewX(var(--skew));
+  box-shadow: -4px 4px 0 #0c111380;
+  transition: border-color .2s;
+}
+.game-client .poker-table .pot-display[data-tier="big"] { --pot-edge: var(--punch); }
+.game-client .poker-table .pot-display[data-tier="huge"] { --pot-edge: var(--acid); }
+.game-client .poker-table .pot-display > .pot-label {
+  color: var(--paper-2);
+  font: 800 11px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.game-client .poker-table .pot-display[data-tier] > .pot-label { padding: 2px 7px; margin-block: -1px; background: var(--pot-edge); color: var(--ink); font-weight: 950; letter-spacing: .06em; transform: skewX(var(--skew)); animation: pot-tier .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pot-tier { 0% { scale: .4; } 45% { scale: 1.35; } }
+.game-client .poker-table .pot-note { margin-top: 2px; color: var(--paper-2); font: 700 11px/1.15 var(--font-geist-sans), sans-serif; }
 .game-client .poker-table .pot-count {
   gap: 10px;
   color: var(--paper);
@@ -1115,15 +1233,16 @@
   70% { transform: translateY(2px) scale(1.08, .8); }
 }
 @keyframes tower-squash { 40% { transform: scale(1.1, .9); } 75% { transform: scale(.97, 1.03); } }
-.game-client .poker-table .pot-display [data-testid="uncalled-bet"] { color: var(--acid); font-family: var(--font-geist-mono), monospace; }
+.game-client .poker-table .pot-display [data-testid="uncalled-bet"] { color: var(--acid); }
 
 /* Bets in front of a seat: chips and a slanted ink tag. */
 .game-client .poker-table :is(.seat-bet, .self-bet) {
-  border: 2px solid #000;
+  border: 1.5px solid var(--acid);
   border-radius: 1px;
   background: var(--ink);
   color: var(--acid);
-  font: 800 12px/1 var(--font-geist-mono), monospace;
+  font: 850 14px/1 var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
   transform: skewX(-10deg);
   box-shadow: -3px 3px 0 #0c1113aa;
   backdrop-filter: none;
@@ -1132,9 +1251,12 @@
 .game-client .poker-table .seat-bet { animation: bet-drop .3s cubic-bezier(.2,1.5,.4,1); }
 @keyframes bet-drop { from { transform: skewX(-10deg) translateY(-8px) scale(.6); opacity: 0; } }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
-  .game-client .poker-table .pot-chips { width: auto; scale: .8; transform-origin: right bottom; }
-  .chip-tower { --w: 22px; --h: 3.5px; }
-  .game-client .poker-table :is(.seat-bet, .self-bet) { font-size: 9.5px; padding: 1px 5px 1px 3px; }
+  .game-client .poker-table .pot-chips { width: auto; padding-right: 2px; }
+
+  .game-client .poker-table :is(.seat-bet, .self-bet) { gap: 3px; font-size: 12px; letter-spacing: -.02em; padding: 1px 5px 1px 3px; }
+  .game-client .poker-table .pot-display { min-width: 112px; padding: 4px 14px 4px 10px; }
+  .game-client .poker-table .pot-count { gap: 5px; line-height: 1.05; }
+  .game-client .poker-table .pot-display::before { border-width: 1.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pot-chips .chip-tower, .pot-chips .chip-tower::after, .game-client .poker-table .seat-bet { animation: none !important; }
@@ -1302,7 +1424,7 @@
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .table-cue[data-self=true] :is(.callout, .payout) { top: 16px; left: -96px; }
   .game-client .table-cue[data-self=true] .allin-slashes { top: 0; left: -150px; }
-  .chip-tower { --w: 24px; --h: 4px; }
+  .chip-tower { --w: 19px; --h: 2.6px; margin-left: -4px; }
 }
 
 /* ---------- Side panels: compact game panels, not a dashboard ---------- */
@@ -1526,6 +1648,8 @@
 }
 
 /* ---------- Card backs: ink, with a lime spade badge ---------- */
+/* Where the next cards go: five slots you can see from across the room. */
+.game-client .poker-table .card-placeholder { border: 2px dashed #fff5de8c; background: #0c11134d; }
 .game-client .poker-table .card-back, .game-client .muck i, .loading-club .card-back {
   background:
     repeating-linear-gradient(45deg, #fff5de14 0 1.5px, transparent 1.5px 6px),
@@ -1581,9 +1705,9 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
    waits for it, and then a moment for the hands and odds (RUN_IT_STAMP_MS,
    2.8s). */
 .table-cue[data-cue=runit] { animation-duration: 1950ms; }
-.poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) {
-  animation: clear-stamp 1.8s ease-out;
-}
+.poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display > :is(.pot-count,[data-testid=uncalled-bet]) { animation: clear-stamp 1.8s ease-out; }
+.poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display::before,
+.poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display > .pot-label { animation: clear-slab 1.8s ease-out; }
 
 /* The face-off: a spark leaves each of the two players, they meet on the
    pot, and "ALL IN!" slams down with a "SHOWDOWN" tag under it. */
@@ -1702,7 +1826,8 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
 }
 @media (prefers-reduced-motion:reduce) {
   .poker-table :is(.faceoff-spark,.faceoff-rays) { display: none; }
-  .poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display > :is(.pot-count,span:first-child,[data-testid=uncalled-bet]) { visibility: hidden; }
+  .poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display::before,
+  .poker-table:is([data-cues~=faceoff],[data-cues~=runit]) .pot-display > :is(.pot-count,.pot-label,[data-testid=uncalled-bet]) { visibility: hidden; }
   .runit-ghost { transform: translate(.32em,.42em) rotate(4deg); }
 }
 
@@ -1795,11 +1920,25 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
   .game-client .bet-controls .flex.gap-2 > button { min-height: 0; height: 38px; padding-block: 0; }
   /* The table is drawn at about 60% here: what's written on it is made
      larger to be read at that size. */
-  .game-client .poker-table .seat-name { --name-max: 15; --name-one: 12; --name-two: 11.5; }
-  .game-client .poker-table .self-name { --name-max: 15; --name-one: 12; --name-two: 12; }
-  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: 13.5px; }
-  .game-client .poker-table .self-identity > div:nth-child(2) > span:last-child { font-size: 14px; }
-  .game-client .poker-table .pot-display > span:first-child { font-size: 13px; }
+  .game-client .poker-table :is(.seat-panel, .empty-seat) { width: 138px; height: 58px; }
+  /* Clear of the cards held over the plate's top edge. */
+  .game-client .seat-info { padding-top: 9px; }
+  .game-client .poker-table .seat-name[data-lines="2"] { margin-top: 0; }
+  .game-client .poker-table .seat-name { --name-max: 18; --name-one: 14; --name-two: 13; }
+  .game-client .poker-table .self-seat { min-width: 228px; }
+  .game-client .poker-table .self-name { --name-max: 19; --name-one: 14; --name-two: 13; }
+  .game-client .seat-info > span:last-child:not(.seat-name) { font-size: 19px; letter-spacing: -.03em; }
+  .game-client .seat-info > .chip-stack[data-long]:last-child:not(.seat-name) { font-size: 17px; }
+  .game-client .seat-info > .seat-note:last-child:not(.seat-name) { font-size: 14.5px !important; }
+  .game-client .seat-allin { font-size: 16px !important; }
+  .game-client .seat-odds { font-size: 18px !important; }
+  .game-client .poker-table .self-identity > div:nth-child(2) > span:last-child { font-size: 20px; }
+  .game-client .poker-table :is(.seat-bet, .self-bet) { font-size: 19px; }
+  .game-client .poker-table .dealer-puck { width: 28px; height: 28px; font-size: 16px; }
+  .game-client .poker-table .blind-puck { width: auto; height: 24px; padding: 0 6px; font-size: 16px; }
+  .game-client .poker-table .pot-display > .pot-label { font-size: 17px; }
+  .game-client .poker-table .pot-note { font-size: 16px; }
+  .stage-decor b:is(:nth-of-type(1), :nth-of-type(2)) { opacity: .5; }
   .game-client .table-lobby .room-eyebrow { display: none; }
   .game-client .table-lobby :is(.seated-count, .lobby-hint) { font-size: 14px; }
   .game-client .table-lobby .table-invite { height: 46px; padding-inline: 20px; font-size: 16px; }
@@ -1900,6 +2039,8 @@ html[data-game] [data-buyin-request] { border-radius: 2px !important; border: 2p
   /* Raising, the panel has the console to itself; so do the keys on a small
      phone. Your stack is on your plate at the table. */
   .game-client .room-main .action-dock:has(.bet-controls) > .dock-stack { display: none; }
+  .game-client .room-main .action-dock:has(.rail-calls) > .dock-stack { justify-content: center; }
+  .game-client .room-main .action-dock:has(.rail-calls) > .dock-stack > [data-testid="your-stack"] { display: none; }
   @media (max-height: 359px) { .game-client .room-main .action-dock:has(.poker-action) > .dock-stack { display: none; } }
   .game-client .room-main .bet-controls .bet-info { font-size: 10.5px; letter-spacing: -.03em; }
   .game-client .room-main .bet-controls .flex.gap-1\.5 { gap: 4px; }

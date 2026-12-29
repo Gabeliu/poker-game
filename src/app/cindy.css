@@ -42,14 +42,14 @@
 
 /* Her place at the table: a pearl edge, moonlight round her picture, and a
    blossom on its corner that turns in the breeze and lets a petal go. */
-.game-client .poker-table .player-seat[data-vip="cindy"]:not(.seat-active):not(.seat-winner) .seat-panel::before {
-  border-color: #ffb3d4;
-  background: linear-gradient(100deg, #4a1c46, #1d1230 65%);
-  box-shadow: -4px 4px 0 #000, 0 0 18px rgb(255 158 203 / .35);
+.game-client :is(.player-seat, .self-seat)[data-vip="cindy"]:not(.seat-winner, .seat-folded, .seat-loser, .seat-out) {
+  --plate: #4a1c46; --plate-2: #1d1230; --plate-edge: #ffb3d4; --plate-shadow: #a24a86;
+  --plate-text: #ffe1ee; --plate-soft: #ffe1ee; --plate-you: #ffb3d4;
 }
+.game-client .poker-table .player-seat[data-vip="cindy"]:not(.seat-active, .seat-winner) .seat-panel::before { box-shadow: -4px 4px 0 var(--plate-shadow), 0 0 18px rgb(255 158 203 / .35); }
 .game-client .poker-table .player-seat[data-vip="cindy"] .seat-panel > .relative > div:not(.absolute),
 .game-client .self-seat[data-vip="cindy"] .self-avatar > div:first-child { box-shadow: 0 0 0 2px #ffd3e6, -3px 3px 0 2px #000, 0 0 16px 2px rgb(255 190 220 / .6) !important; }
-.game-client .self-seat[data-vip="cindy"]:not(.seat-active):not(.seat-winner) { border-color: #ffb3d4; box-shadow: 0 0 22px rgb(255 158 203 / .28); }
+.game-client .self-seat[data-vip="cindy"]:not(.seat-active):not(.seat-winner) { box-shadow: 0 0 22px rgb(255 158 203 / .28); }
 .game-client .player-seat[data-vip="cindy"] .seat-avatar::after,
 .game-client .self-seat[data-vip="cindy"] .self-avatar::after {
   content: "";
@@ -223,13 +223,20 @@
 .is-small .fairy-scene[data-spot="middle"] { left: 0; right: 0; margin-inline: auto; }
 .is-small .fairy-scene[data-spot="left"] { right: calc(50% + 28px); }
 .is-small .fairy-scene[data-spot="right"] { left: calc(50% + 28px); }
-.is-small .fairy-scene[data-fit="short"] { --w: 26px; --title: 70px; }
-.is-small .fairy-scene[data-fit="short"] .fairy-silk-strip span { display: none; }
+.is-small .fairy-scene[data-spot="rail"] { left: 45px; }
+.is-small .fairy-scene[data-fit="short"] { --w: 25px; --title: 70px; }
+.is-small .fairy-scene[data-fit="tight"] { --w: 24px; --title: 52px; padding-right: 9px; }
+.is-small .fairy-scene[data-fit="mini"] { --w: 25px; padding: 1px 2px 1px 0; }
+.is-small .fairy-scene:is([data-fit="short"], [data-fit="tight"]) .fairy-silk-strip span { display: none; }
+.is-small .fairy-scene[data-fit="mini"] .fairy-banner { display: none; }
 .is-small .fairy-scene[data-fit="hidden"] { display: none; }
 .is-small .fairy-descent { position: relative; left: auto; top: auto; flex: none; margin: 0 12px 5px 7px; }
 .is-small .fairy-banner { position: relative; left: auto; top: auto; translate: none; margin-block: 3px; }
 .is-small .fairy-silk-strip { padding: 1px 15px 2px; border-width: 2px; box-shadow: -3px 3px 0 #000; }
 .is-small .fairy-silk-strip b { font-size: 16px; }
+.is-small .fairy-scene[data-fit="tight"] .fairy-descent { margin: 0 9px 4px 4px; }
+.is-small .fairy-scene[data-fit="tight"] .fairy-silk-strip { padding: 1px 8px 2px; }
+.is-small .fairy-scene[data-fit="tight"] .fairy-silk-strip b { font-size: 11px; text-shadow: none; }
 .is-small .fairy-silk-strip span { margin-top: 0; font-size: 9px; letter-spacing: .04em; }
 .is-small .fairy-rod { top: -3px; bottom: -3px; width: 9px; border-width: 2px; box-shadow: -2px 3px 0 #000; }
 .is-small .fairy-seal { right: -8px; bottom: -3px; width: 16px; }

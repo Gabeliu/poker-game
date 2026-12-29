@@ -495,7 +495,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
       const player = room.players.find((p) => p.id === playerId);
       if (!player) throw new RoomServiceError("Player not found in this room.");
       if (room.academy) assertOpenTable(room);
-      player.sittingOut = payload.sittingOut;
+      player.sittingOut = payload.sittingOut === true;
       ack({ ok: true });
       void broadcastRoomState(io, room.id);
     } catch (err) {

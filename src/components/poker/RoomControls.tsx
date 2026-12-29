@@ -14,6 +14,7 @@ import { LedgerPanel } from "./LedgerPanel";
 import { toast } from "sonner";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { RegularPickerButton } from "./RegularPickerButton";
+import { LanguageKey } from "./LanguageToggle";
 import { SoundControl } from "./SoundControl";
 import { StrategistButton } from "./assist/StrategistButton";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -110,6 +111,7 @@ export function RoomControls({
 
         {!room.academy && <StrategistButton room={room} />}
 
+        <LanguageKey />
         <SoundControl />
 
         {isHost && !solo && (

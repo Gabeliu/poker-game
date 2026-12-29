@@ -7,7 +7,7 @@ import type { PublicPlayer } from "@/lib/types";
 import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 import { SafeImg } from "../SafeImg";
 import { BlossomArt } from "./ClubArt";
-import { findClearSpot } from "./clearSpot";
+import { ENTRANCE_FITS, ENTRANCE_SPOTS, findClearSpot } from "./clearSpot";
 import { seeded } from "./seeded";
 
 /** How long Cindy's entrance is on screen (ms); the CSS runs on the same clock. */
@@ -35,7 +35,7 @@ export function FairyEntrance({ seed, character, busy }: { seed: string; charact
   useLayoutEffect(() => {
     const el = scene.current;
     const stage = el?.closest<HTMLElement>(".table-stage");
-    if (small && el && stage) findClearSpot(el, stage, ["full", "short"], ["middle", "left", "right"], 2);
+    if (small && el && stage) findClearSpot(el, stage, ENTRANCE_FITS, ENTRANCE_SPOTS, 2);
   }, [small]);
   return (
     <div className={cn("vip-entrance fairy-entrance", small && "is-small")} data-vip="cindy" data-testid="vip-entrance">
