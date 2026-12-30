@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRoomStore } from "@/hooks/useRoomStore";
@@ -19,7 +18,6 @@ import { useLang, useT } from "@/lib/i18n/LanguageProvider";
  * different to someone who has things unlocked. */
 export function useVipPass(name: string, className = "grid gap-1.5", early = false) {
   const kind = vipOf(name);
-  const { lang } = useLang();
   const [checking, setChecking] = useState(false);
   /** What the server said no to (in English), and whose passcode that was. */
   const [refused, setRefused] = useState<{ kind: VipKind; error: string } | null>(null);
@@ -52,7 +50,6 @@ export function useVipPass(name: string, className = "grid gap-1.5", early = fal
     setChecking(kind !== null);
     const res = await useRoomStore.getState().checkVip(name.trim());
     setChecking(false);
-    if (res.ok && res.note) toast(translateMessage(res.note, lang), { duration: 9000 });
     if (!kind) return true;
     setAccepted(res.ok ? kind : null);
     setRefused(res.ok ? null : { kind, error: res.error });

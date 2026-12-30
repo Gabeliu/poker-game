@@ -41,12 +41,12 @@ describe("vip:check", () => {
     expect(roomStore.size()).toBe(tables);
   });
 
-  it("with no passcode on the server, the name lets a developer in but unlocks nothing", async () => {
+  it("with no passcode set, the name is enough on a developer's own machine, and nobody's on a live server", async () => {
     vi.stubEnv("OWNER_KEY", "");
-    const res = await connect()({ displayName: "G-Money", vipPass: "anything" });
-    expect(res).toMatchObject({ ok: true, unlocks: [], note: expect.stringContaining("OWNER_KEY") });
+    expect(await connect()({ displayName: "G-Money" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"] });
+    expect(await connect()({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
     vi.stubEnv("NODE_ENV", "production");
-    expect((await connect()({ displayName: "G-Money", vipPass: "anything" })).ok).toBe(false);
+    for (const vipPass of [undefined, "", "anything"]) expect((await connect()({ displayName: "G-Money", vipPass })).ok).toBe(false);
   });
 
   it("is no way around the limit on guesses", async () => {

@@ -123,14 +123,19 @@ describe("who can play Tycoon", () => {
     expect(await who.ask("seatClaim:request", { roomId, displayName: "G-Money", vipPass: "goldfish" })).toEqual({ ok: true });
   });
 
-  it("on a server with no passcode set, not even G-Money: the name proves nothing", async () => {
+  it("with no passcode set, G-Money has it by name on a developer's own machine, and nobody on a live server", async () => {
     vi.stubEnv("OWNER_KEY", "");
     const who = player();
-    const { roomId } = await opened(who, { displayName: "G-Money", vipPass: "goldfish", character: "tycoon" });
-    await vi.waitFor(() => expect(who.me()?.vip).toBe("gmoney")); // the look, on a developer's machine
-    expect(who.me()?.character ?? null).toBeNull();
-    expect(who.room()?.you.unlocks).toEqual([]);
-    expect((await who.ask("player:setCharacter", { roomId, character: "tycoon" })).ok).toBe(false);
+    const { roomId } = await opened(who, { displayName: "G-Money", character: "tycoon" });
+    await vi.waitFor(() => expect(who.me()).toMatchObject({ vip: "gmoney", character: "tycoon" }));
+    // It's still only G-Money's.
+    const other = player();
+    await other.ask("room:join", { roomId, displayName: "Bea", character: "tycoon" });
+    await vi.waitFor(() => expect(other.me()).toBeTruthy());
+    expect(other.me()?.character ?? null).toBeNull();
+    expect((await other.ask("player:setCharacter", { roomId, character: "tycoon" })).ok).toBe(false);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await player().ask("room:create", { displayName: "G-Money", settings: {}, vipPass: "goldfish", character: "tycoon" })).toMatchObject({ ok: false, code: "vip-pass" });
   });
 
   it("the Back Room holds to it too, and has a full table for someone playing as Tycoon", async () => {

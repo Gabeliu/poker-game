@@ -56,8 +56,7 @@ export interface ClientToServerEvents {
    * opening or joining a table checks both again. */
   "vip:check": (
     payload: { displayName: string; vipPass?: string },
-    /** `note`: something they should know, though they're let in. */
-    ack: (res: { ok: true; unlocks: Entitlement[]; note?: string } | { ok: false; error: string }) => void
+    ack: (res: { ok: true; unlocks: Entitlement[] } | { ok: false; error: string }) => void
   ) => void;
 
   /** The Back Room's coat check (server/services/backRoomSaves.ts): keep

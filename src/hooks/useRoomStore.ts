@@ -73,7 +73,7 @@ interface RoomStoreState {
   joinRoom: (roomId: string, displayName: string) => Promise<Ack>;
   /** Whether this device's passcode opens a special name (lib/vip.ts). The
    * error stays in the server's English, for the form to translate. */
-  checkVip: (displayName: string) => Promise<Ack & { note?: string }>;
+  checkVip: (displayName: string) => Promise<Ack>;
   /** What that check said this player has unlocked, for a picker that opens
    * before there's a table (at one, room.you.unlocks). It goes with the name
    * that was checked: another name typed in, or leaving a table, clears it. */

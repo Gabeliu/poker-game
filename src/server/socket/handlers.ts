@@ -165,12 +165,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("vip:check", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const proven = provenVip(vip);
-      ack({
-        ok: true,
-        unlocks: await unlocksFor({ vip: proven }),
-        ...(vip === "gmoney" && !proven && { note: "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant, the Back Room and GTO Academy stay locked." }),
-      });
+      ack({ ok: true, unlocks: await unlocksFor({ vip: provenVip(vip) }) });
     } catch (err) {
       ack({ ok: false, error: errorMessage(err) });
     }

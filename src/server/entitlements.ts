@@ -13,8 +13,8 @@ import type { VipKind } from "@/lib/vip";
  * the tables, the picker and its lock all work from the list this returns.
  */
 export interface Who {
-  /** Whose name this is, once its passcode has been checked (provenVip), so
-   * never on the strength of the name alone. */
+  /** Whose name this is, once its passcode has been checked (provenVip):
+   * on a live server, never on the strength of the name alone. */
   vip: VipKind | null;
 }
 

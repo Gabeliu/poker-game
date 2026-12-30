@@ -25,8 +25,8 @@ const PASSES: Record<VipKind, { env: string; missing: string; wrong: string }> =
  * takes its passcode. Returns whose look this player gets, or null for
  * everyone else; throws when someone tries a name without its passcode.
  * With no passcode set on the server, a developer's own machine lets anyone
- * in under the name (for the look only: see provenVip) and a live server
- * lets nobody. `from` is the address asking: too many wrong passcodes from
+ * in under the name, with everything that's theirs, and a live server lets
+ * nobody. `from` is the address asking: too many wrong passcodes from
  * one and it has to wait.
  */
 export function grantVip(displayName: string, pass: unknown, from = ""): VipKind | null {
@@ -45,9 +45,10 @@ export function grantVip(displayName: string, pass: unknown, from = ""): VipKind
   throw new RoomServiceError(wrong, "vip-pass");
 }
 
-/** The same answer, but only when a passcode stood behind it: what's
- * unlocked for good goes by this. A machine with no passcode set can check
- * nothing, so there the name alone unlocks nothing either. */
+/** The same answer, for what the name unlocks. On a live server that takes a
+ * passcode, checked. On a developer's own machine with none set the name is
+ * enough: `npm run dev` and everything's there, with nothing to set up. */
 export function provenVip(kind: VipKind | null): VipKind | null {
-  return kind && process.env[PASSES[kind].env]?.trim() ? kind : null;
+  if (!kind) return null;
+  return process.env[PASSES[kind].env]?.trim() || process.env.NODE_ENV !== "production" ? kind : null;
 }

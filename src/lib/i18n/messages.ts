@@ -147,7 +147,6 @@ const ZH_EXACT: Record<string, string> = {
   "Not at yourself.": "别扔自己呀。",
 
   // G-Money and Cindy
-  "No G-Money passcode is set on this server (OWNER_KEY), so Tycoon, the assistant, the Back Room and GTO Academy stay locked.": "这台服务器还没设置G总口令（OWNER_KEY），所以Tycoon、军师、单挑常客和GTO学院都还锁着。",
 
   // GTO Academy
   "GTO Academy is locked. It's G-Money's for now.": "GTO 学院还没开放，目前是G总专属。",
