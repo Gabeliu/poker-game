@@ -258,7 +258,10 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
           );
         })}
       </ol>
-      <p className="club-board-help">{t.club.repHelp}</p>
+      <details className="club-board-help">
+        <summary>{t.club.repHow}</summary>
+        <p>{t.club.repHelp}</p>
+      </details>
     </div>
   );
 }

@@ -21,31 +21,25 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
 .panel-fits { max-height: var(--radix-popover-content-available-height); overflow-y: auto; }
 html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:not(.opening-dialog)) .text-destructive { color: #ff8176; }
 
-/* A heading: a cream slip with a coral shadow. */
+/* A heading: lettering, and nothing round it. (The cream slip with the coral
+   shadow is the room's own name plate.) */
 .panel-title,
 .game-client .room-drawer h3 {
-  align-self: flex-start;
-  width: max-content;
-  padding: 3px 10px 3px 8px;
-  background: #fff5de;
-  color: #0c1113 !important;
-  font: italic 950 11px/1.1 var(--font-geist-sans), sans-serif;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-  transform: skewX(-9deg);
-  box-shadow: -3px 3px 0 #ff493b;
+  color: #fff5de !important;
+  font: italic 900 semi-condensed 17px/1.2 var(--font-poster);
+  letter-spacing: 0;
+  text-transform: none;
 }
-.panel-title { margin-left: 3px; }
-:is(.room-sidebar, .room-drawer) h3 span { color: #57534a !important; opacity: 1 !important; }
+.game-client .room-drawer h3 span { color: #b8b3a2 !important; }
 
 /* ---------- The phone's drawers ---------- */
 .game-client .room-drawer {
-  background: radial-gradient(circle, #fff5de0a 1px, transparent 1.3px) 0 0 / 8px 8px, var(--ink);
+  background: var(--ink);
 }
 .game-client .room-drawer[data-side="left"] { border-right: 2px solid var(--paper); box-shadow: 6px 0 0 #000; }
 .game-client .room-drawer[data-side="right"] { border-left: 2px solid var(--paper); box-shadow: -6px 0 0 #000; }
-.game-client .room-drawer h3 { margin: 5px 0 6px 4px; font-size: 12.5px; }
-.game-client .room-drawer > div > div + div { padding-top: 12px; border-top: 2px dashed #fff5de1f; }
+.game-client .room-drawer h3 { margin: 4px 0 4px; }
+.game-client .room-drawer > div > div + div { padding-top: 12px; border-top: 1px solid #fff5de24; }
 /* The key to shut it: small to look at, a whole thumb to hit. */
 .game-client .room-drawer > .drawer-close { color: var(--ink); }
 .game-client .room-drawer > .drawer-close svg {
@@ -77,11 +71,10 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 9px 9px 8px;
-  border: 2px solid #fff5de26;
-  background: var(--ink-2);
+  padding: 7px 9px 10px 8px;
+  background: #182023;
 }
-.player-row[data-me] { border-color: var(--acid); background: #1b2519; }
+.player-row[data-me], .club-board-row.is-me { outline: 2px solid var(--acid); outline-offset: -2px; }
 /* How deep they are next to the biggest stack here. */
 .player-row::after {
   content: "";
@@ -93,8 +86,8 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
   transform-origin: 0 50%;
   transition: transform .5s cubic-bezier(.2, .8, .3, 1);
 }
-.player-row .seat-character, .player-row .seat-creature { border: 2px solid #000; box-shadow: 0 0 0 1px var(--c); }
-.player-row .player-list-name { font-weight: 850; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+.player-row .seat-character, .player-row .seat-creature { border: 2px solid #000; }
+.player-row .player-list-name { font-weight: 900; font-style: italic; font-stretch: semi-condensed; font-family: var(--font-poster); text-transform: uppercase; letter-spacing: -.01em; }
 .player-row .player-list-name { --name-max: 13.5; --name-one: 11.5; --name-two: 12; }
 .player-row-who { flex: 1; min-width: 0; }
 /* The computer's side panel is narrow: the name gets a line to itself. */
@@ -105,37 +98,46 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
 .room-sidebar .player-row-line { grid-area: 2 / 2; align-self: center; }
 .room-sidebar .player-row-chips { grid-area: 2 / 3; align-self: end; }
 .room-sidebar .player-row-chips small { display: none; }
-.player-row-line { word-break: keep-all; margin-top: 1px; color: #aab6ae; font-size: 10.5px; line-height: 1.25; }
-.player-row-chips { display: flex; flex-direction: column; align-items: flex-end; font: 800 13px/1.2 var(--font-geist-mono), monospace; font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: var(--paper); }
+.player-row-line { word-break: keep-all; margin-top: 1px; color: #b8b3a2; font-size: 12px; line-height: 1.25; }
+.player-row-chips { display: flex; flex-direction: column; align-items: flex-end; font: 800 14px/1.2 var(--font-geist-sans), sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--paper); }
 .player-row-chips > span { display: inline-flex; align-items: center; gap: 4px; }
-.player-row-chips small { color: #aab6ae; font-size: 10.5px; font-weight: 600; letter-spacing: -.02em; }
+.player-row-chips small { color: #b8b3a2; font-size: 12px; font-weight: 600; letter-spacing: -.02em; }
 .player-row[data-leader] .player-row-chips > span { color: var(--acid); }
-.player-row-chips svg { width: 14px; height: 14px; fill: var(--acid); }
+/* (On the corner of their picture, where there's always room.) */
+.player-row-chips svg { position: absolute; left: 1px; top: 1px; width: 16px; height: 16px; fill: var(--acid); stroke: #000; stroke-width: 2px; paint-order: stroke; rotate: -14deg; }
 
 /* ---------- Tonight's Rep: a title each, and a bar filling to the next ---------- */
-.club-board-row { position: relative; display: flex; align-items: center; gap: 9px; padding: 7px 9px 9px 8px; border: 2px solid #fff5de26; background: var(--ink-2); }
-.club-board-row.is-me { border-color: var(--acid); background: #1b2519; }
+.club-board-row { position: relative; display: flex; align-items: center; gap: 9px; padding: 7px 9px 10px 8px; background: #182023; }
 .club-board-row::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; background: var(--acid); transform: scaleX(var(--share)); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 .club-board-row .seat-character, .club-board-row .seat-creature { border: 2px solid #000; }
 .club-board-row[data-top] .seat-character, .club-board-row[data-top] .seat-creature { box-shadow: 0 0 0 2px var(--acid); }
-.club-board-name { --name-max: 13.5; --name-one: 11.5; --name-two: 12; color: var(--text-primary); font-size: 13px; font-weight: 850; font-style: italic; line-height: 1.15; text-transform: uppercase; letter-spacing: -.01em; }
-.club-board-title { margin-top: 1px; color: #aab6ae; font-size: 10.5px; line-height: 1.25; }
+.club-board-name { --name-max: 13.5; --name-one: 11.5; --name-two: 12; color: var(--text-primary); font-size: 13px; font-weight: 900; font-style: italic; font-stretch: semi-condensed; font-family: var(--font-poster); line-height: 1.15; text-transform: uppercase; letter-spacing: -.01em; }
+.club-board-title { margin-top: 1px; color: #b8b3a2; font-size: 12px; line-height: 1.25; }
 .club-board-title b { color: var(--paper); }
 /* (In the computer's narrow panel, only how far you have to go.) */
 .room-sidebar .club-board-row:not(.is-me) .club-board-title span { display: none; }
-.club-board-rep { color: var(--acid); font: 800 14px/1 var(--font-geist-mono), monospace; letter-spacing: -.03em; }
+.club-board-rep { color: var(--acid); font: 800 14px/1 var(--font-geist-sans), sans-serif; letter-spacing: -.03em; }
 
 /* ---------- Hands played ---------- */
-.history-row { padding: 8px; border: 2px solid #fff5de26; border-left-width: 5px; background: var(--ink-2); }
-.history-row[data-went="up"] { border-left-color: var(--acid); }
-.history-row[data-went="down"] { border-left-color: var(--punch); }
-.history-run { display: flex; align-items: center; gap: 8px; padding: 0 3px 3px; font-size: 11px; color: #aab6ae; }
+/* One to a row, a line between: your cards and what it did to your stack;
+   how it ended; then the board. */
+.history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; padding: 9px 2px 10px; }
+.history-row + .history-row { border-top: 1px solid #fff5de24; }
+.history-row > :is(.history-said, .history-board) { grid-column: 1 / -1; }
+.history-net { font: 800 15px/1.1 var(--font-geist-sans), sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; color: #b8b3a2; }
+.history-net[data-went="up"] { color: var(--acid); }
+.history-net[data-went="down"] { color: #ff978d; }
+.history-said { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--paper); font-size: 12.5px; line-height: 1.3; }
+.history-said small { flex: none; margin-left: auto; color: #b8b3a2; font-size: 12px; }
+.history-board { display: flex; align-items: center; gap: 2px; }
+.history-board > span { width: 24px; margin-right: 4px; color: #b8b3a2; font-size: 12px; font-weight: 600; }
+.history-run { display: flex; align-items: center; gap: 8px; padding: 0 2px 3px; font-size: 12px; color: #b8b3a2; }
 .history-run-label { white-space: nowrap; }
 .history-marks { display: flex; flex: 1; align-items: center; gap: 3px; min-width: 0; height: 14px; overflow: hidden; }
 .history-marks i { flex: none; width: 5px; height: 4px; background: #6d756f; }
 .history-marks i[data-went="up"] { height: 7px; translate: 0 -3.5px; background: var(--acid); }
 .history-marks i[data-went="down"] { height: 7px; translate: 0 3.5px; background: var(--punch); }
-.history-run strong { font: 800 13px/1 var(--font-geist-mono), monospace; letter-spacing: -.03em; }
+.history-run strong { font: 800 14px/1 var(--font-geist-sans), sans-serif; letter-spacing: -.02em; }
 .history-run strong[data-went="up"] { color: var(--acid); }
 .history-run strong[data-went="down"] { color: #ff7a6e; }
 /* The small cards' red, dark enough to read at this size. */
@@ -144,9 +146,9 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
 /* ---------- Chat ---------- */
 .game-client .chat-panel .chat-system {
   text-wrap: balance;
-  color: #aab6ae;
-  font: 10.5px/1.45 var(--font-geist-mono), monospace;
-  letter-spacing: -.01em;
+  color: #b8b3a2;
+  font: 12px/1.45 var(--font-geist-sans), sans-serif;
+  letter-spacing: 0;
   text-align: center;
 }
 .game-client .chat-panel .chat-bubble { padding: 6px 10px 7px; }
@@ -155,18 +157,17 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
 /* What you said is on your side. */
 .chat-line[data-mine] { flex-direction: row-reverse; }
 .game-client .chat-panel .chat-line[data-mine]:not([data-vip]) .chat-bubble { background: #e4f9ae; box-shadow: 3px 3px 0 #000; }
-.quick-talk { display: flex; flex-wrap: wrap; gap: 6px 5px; padding: 8px 4px 0; border-top: 2px dashed #fff5de1f; }
+.quick-talk { display: flex; flex-wrap: wrap; gap: 6px 5px; padding: 10px 0 0; border-top: 1px solid #fff5de24; }
 .quick-talk button {
   min-height: 30px;
-  padding: 0 9px;
-  border: 2px solid #fff5de73;
-  background: var(--ink-2);
+  padding: 0 10px;
+  background: var(--tile);
   color: var(--paper);
-  font: italic 800 11.5px/1 var(--font-geist-sans), sans-serif;
-  transform: skewX(var(--skew));
+  font: 600 12.5px/1 var(--font-geist-sans), sans-serif;
+  transition: background .12s, color .12s;
 }
-.quick-talk button:active { border-color: var(--acid); background: var(--acid); color: var(--ink); }
-@media (hover: hover) { .quick-talk button:hover { border-color: var(--acid); color: var(--acid); } .quick-talk button:active { color: var(--ink); } }
+@media (hover: hover) { .quick-talk button:hover { background: #2f3b3f; } }
+.quick-talk button:active { background: var(--acid); color: var(--ink); }
 .game-client .chat-panel .chat-send {
   border: 2px solid var(--ink);
   background: var(--acid);
@@ -181,44 +182,73 @@ html[data-game] :is([data-slot="popover-content"], [data-slot="dialog-content"]:
 
 /* ---------- Sound, language and what's shown ---------- */
 .prefs { display: flex; flex-direction: column; gap: 12px; color: #fff5de; }
-.prefs > section { display: flex; flex-direction: column; gap: 9px; padding-top: 12px; border-top: 2px dashed #fff5de2e; }
+.prefs > section { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid #fff5de24; }
 .prefs-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 22px; color: #fff5de; font-size: 13px; font-weight: 600; line-height: 1.25; }
 .prefs-row label { color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
 .prefs-row small, .prefs-note { color: #aab6ae; font-size: 11px; font-weight: 500; line-height: 1.35; }
 .prefs-row > [data-slot="slider"] { flex: none; width: 46%; }
 .prefs-row > [data-slot="switch"] { flex: none; }
-.prefs .prefs-title { color: #c4f450; font: italic 950 13px/1.1 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
+.prefs .prefs-title { color: #c4f450; font: italic 900 semi-condensed 13px/1.1 var(--font-poster); text-transform: uppercase; }
 .prefs-note a { text-decoration: underline; }
 .prefs-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 9px; padding-inline: 3px; }
 .prefs-modes button {
-  min-height: 34px;
-  border: 2px solid #fff5de73;
-  background: #151c1f;
+  min-height: 36px;
+  background: var(--tile);
   color: #fff5de;
-  font: italic 850 12px/1.1 var(--font-geist-sans), sans-serif;
+  font: 900 semi-condensed 12px/1.1 var(--font-poster);
   text-transform: uppercase;
   transform: skewX(-9deg);
 }
-.prefs-modes button[aria-checked="true"] { border-color: #c4f450; background: #c4f450; color: #0c1113; box-shadow: -3px 3px 0 #000; }
+.prefs-modes button[aria-checked="true"] { background: #c4f450; color: #0c1113; }
 .prefs-modes button:focus-visible { outline: 2px solid #c4f450; outline-offset: 2px; }
 
 /* ---------- The room's settings ---------- */
 html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tablist"] { gap: 8px; padding: 0 4px; background: none; }
 html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"] {
   height: 100%;
-  border: 2px solid #fff5de73;
+  border: 0;
   border-radius: 1px;
-  background: #151c1f;
+  background: var(--tile);
   color: #fff5de;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal; font-stretch: semi-condensed; font-family: var(--font-poster);
   text-transform: uppercase;
   transform: skewX(-9deg);
 }
-html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][data-state="active"] { border-color: #c4f450; background: #c4f450; color: #0c1113; box-shadow: -3px 3px 0 #000; }
-.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 11px; border: 2px solid #fff5de2e; background: #151c1f; }
+html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][data-state="active"] { background: #c4f450; color: #0c1113; box-shadow: none; }
+/* One list, a line between: not a stack of boxes. */
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0 0; border-top: 1px solid #fff5de24; }
 .setting-row .seat-character, .setting-row .seat-creature { border: 2px solid #000; }
 .setting-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+/* ---------- The buy-in sheet ---------- */
+/* As tall as the longest of its three tabs, so the sheet stays put when you
+   go from one to the next. */
+.ledger-tabs { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ledger-tabs > [role=tabpanel] { grid-area: 2 / 1; }
+.ledger-tabs > [role=tabpanel][data-state=inactive] { visibility: hidden; }
+.ledger { max-height: min(24rem, 52dvh, calc(100dvh - 184px)); overflow-y: auto; margin-top: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ledger table { width: 100%; border-collapse: collapse; }
+.ledger :is(th, td) { padding: 9px 0 9px 12px; text-align: right; vertical-align: top; white-space: nowrap; }
+.ledger :is(th, td):first-child { width: 99%; padding-left: 0; text-align: left; white-space: normal; }
+.ledger th { padding-block: 4px 7px; color: #b8b3a2; font-size: 12px; font-weight: 600; }
+.ledger :is(tbody tr, tfoot tr, li) { border-top: 1px solid #fff5de24; }
+.ledger td, .ledger li > b { font-weight: 700; }
+.ledger tr[data-left] { color: #b8b3a2; }
+.ledger tfoot tr { border-top: 2px solid #fff5de73; }
+.ledger [data-up] { color: #c4f450; }
+.ledger [data-down] { color: #ff978d; }
+.ledger-who { display: block; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ledger-who svg { display: inline; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; color: #c4f450; }
+.ledger-who small { color: #b8b3a2; font-size: 12px; font-weight: 500; }
+.ledger-under { display: block; margin-top: 2px; color: #b8b3a2; font-size: 12px; font-weight: 500; line-height: 1.3; }
+.ledger-list { margin-bottom: 0; }
+.ledger-list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; }
+.ledger-list li > span { flex: 1; min-width: 0; }
+.ledger-list time { flex: none; color: #b8b3a2; font-size: 13px; }
+.ledger-now { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
+.ledger-now b { font: italic 900 semi-condensed 24px/1 var(--font-poster); color: #c4f450; }
+.ledger-empty { padding: 10px 0; color: #b8b3a2; font-size: 14px; }
 
 /* ---------- Buying chips ---------- */
 .buyin-piles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 9px; margin: 2px 3px 8px; }
@@ -230,15 +260,15 @@ html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][d
   gap: 2px;
   min-height: 92px;
   padding: 8px 4px 7px;
-  border: 2px solid #fff5de73;
-  background: #151c1f;
+  border: 2px solid transparent;
+  background: var(--tile);
   color: #fff5de;
   transform: skewX(-6deg);
 }
-.buyin-piles button[aria-pressed="true"] { border-color: #c4f450; background: #1d2918; box-shadow: -4px 4px 0 #7d9f2c; }
+.buyin-piles button[aria-pressed="true"] { border-color: #c4f450; background: #1d2918; }
 .buyin-piles button:active { translate: -2px 2px; box-shadow: none; }
 .buyin-piles button:focus-visible { outline: 2px solid #c4f450; outline-offset: 3px; }
-.buyin-piles strong { font: italic 950 17px/1.1 var(--font-geist-sans), sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.buyin-piles strong { font: italic 900 semi-condensed 17px/1.1 var(--font-poster); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .buyin-piles button[aria-pressed="true"] strong { color: #c4f450; }
 .buyin-piles small { color: #c3ccc5; font-size: 11px; font-weight: 600; }
 .buyin-pile-chips { display: flex; align-items: flex-end; margin-bottom: 4px; }
@@ -254,8 +284,14 @@ html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][d
 }
 
 /* ---------- Somebody wants chips: the host's card ---------- */
-.request-kind { color: #d9b8ff; font: italic 900 11px/1.2 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
-.request-when { padding: 2px 7px; background: #c4f450; color: #0c1113; font: italic 900 10px/1.2 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
+.request-kind { color: #fff5de; font: italic 900 semi-condensed 17px/1.1 var(--font-poster); text-transform: uppercase; }
+/* In the bell's list they're rows, not cards inside a card; the list's own
+   heading says what they are, and a row only when it's something else. */
+html[data-game] .request-list > * + * { border-top: 1px solid #fff5de24; }
+html[data-game] .request-list [data-buyin-request] { padding: 10px 6px 14px !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.request-list .request-kind { color: #b8b3a2; font: 600 13px/1.3 var(--font-geist-sans), sans-serif; text-transform: none; }
+.request-list [data-kind=initial] .request-kind { display: none; }
+.request-when { padding: 2px 7px; background: #c4f450; color: #0c1113; font: italic 900 semi-condensed 10px/1.2 var(--font-poster); text-transform: uppercase; }
 .request-keys { display: flex; gap: 10px; margin-top: 11px; padding-inline: 3px; }
 .request-keys button {
   flex: 1;
@@ -263,7 +299,7 @@ html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][d
   border: 2px solid #ff8176;
   background: transparent;
   color: #ff978d;
-  font: italic 900 13px/1 var(--font-geist-sans), sans-serif;
+  font: 900 semi-condensed 13px/1 var(--font-poster);
   text-transform: uppercase;
   transform: skewX(-9deg);
 }
@@ -272,13 +308,13 @@ html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][d
 [data-buyin-request] .seat-character, [data-buyin-request] .seat-creature { border: 2px solid #000; }
 /* The same card for "that seat's mine, let me back in". */
 .game-client .seat-claim-card { border: 2px solid var(--paper); border-radius: 2px; background: var(--ink); box-shadow: -5px 5px 0 #000; backdrop-filter: none; }
-.seat-claim-eyebrow { color: #d9b8ff; font: italic 900 11px/1.2 var(--font-geist-sans), sans-serif; letter-spacing: 0; }
-.seat-claim-who { display: flex; align-items: center; gap: 11px; margin-top: 8px; }
+.seat-claim-head { color: var(--paper); font: italic 900 semi-condensed 17px/1.1 var(--font-poster); text-transform: uppercase; }
+.seat-claim-who { display: flex; align-items: center; gap: 11px; margin-top: 10px; }
 .seat-claim-who .seat-claim-title { margin-top: 0; }
 .seat-claim-who .seat-character, .seat-claim-who .seat-creature { border: 2px solid #000; }
 .seat-claim-note { color: #aab6ae; font-size: 12px; }
 .seat-claim-actions { gap: 10px; padding-inline: 3px; }
-.game-client .seat-claim-actions button { min-height: 38px; border: 2px solid #ff8176; border-radius: 1px; color: #ff978d; font: italic 900 13px/1.1 var(--font-geist-sans), sans-serif; text-transform: uppercase; transform: skewX(var(--skew)); }
+.game-client .seat-claim-actions button { min-height: 38px; border: 2px solid #ff8176; border-radius: 1px; color: #ff978d; font: 900 semi-condensed 13px/1.1 var(--font-poster); text-transform: uppercase; transform: skewX(var(--skew)); }
 .game-client .seat-claim-actions .seat-claim-approve { border-color: #000; background: var(--acid); color: var(--ink); box-shadow: -3px 3px 0 #000; }
 .game-client .seat-claim-actions .seat-claim-back { border-color: #fff5de73; color: var(--paper); }
 .game-client .seat-claim-actions button:active { translate: -2px 2px; box-shadow: none; }
@@ -336,7 +372,7 @@ html[data-chatting] [data-sonner-toaster] .in-chat-too { visibility: hidden; }
   border: 2px solid var(--paper);
   background: var(--ink);
   color: var(--paper);
-  font: italic 900 13px/1 var(--font-geist-sans), sans-serif;
+  font: 900 semi-condensed 13px/1 var(--font-poster);
   text-transform: uppercase;
   white-space: nowrap;
   transform: skewX(var(--skew));
@@ -359,8 +395,11 @@ html[data-chatting] [data-sonner-toaster] .in-chat-too { visibility: hidden; }
 }
 /* "过牌/弃牌" in a narrow box: over the slash, never through a word. */
 .game-client .pre-actions button > span:last-child { word-break: keep-all; }
+/* Chinese at 8px is a smudge. */
+.game-client .room-code-label:lang(zh) { font-size: 10px; letter-spacing: 0; }
 /* The host's tag, like the stacks, doesn't go all the way down with the table. */
-.game-client .poker-table .self-seat .host-label { top: calc(100% - 4px); bottom: auto; font-size: calc(8px * clamp(1, 1 / var(--table-scale, 1), 1.55)); line-height: 1.35; }
+.game-client .poker-table .self-seat .host-label { top: calc(100% - 4px); bottom: auto; font-size: calc(var(--tag, 8.5px) * clamp(1, 1 / var(--table-scale, 1), 1.55)); line-height: 1.35; }
+.game-client .poker-table .self-seat .host-label:lang(zh) { --tag: 10px; }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   /* Your name keeps out from under the dealer button, and the cards over a
      plate off the number at the top of it. */

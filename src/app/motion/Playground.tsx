@@ -204,7 +204,7 @@ function Take({ scene, actor, rank, rate, character }: SceneSettings) {
     <div className="game-client motion-client">
       <DocumentFlag name="game" />
       <div ref={ref} className="table-stage">
-        <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>
+        <div className="stage-decor" aria-hidden><b /><b /><i /><i /></div>
         <PokerTable room={frames[Number(played)]} isHost={false}
           onSit={noop} onStartHand={noop} />
       </div>

@@ -13,11 +13,9 @@
   color: transparent !important;
   animation: vip-shimmer 4.2s linear infinite;
 }
-.game-client .self-seat[data-vip="cindy"] .self-name small { -webkit-text-fill-color: #ffb3d4; }
 /* The winner's panel is bright lime, so there it's deep plum. */
 .game-client .player-seat[data-vip="cindy"].seat-winner .seat-name,
 .game-client .self-seat[data-vip="cindy"].seat-winner .self-name { background-image: linear-gradient(100deg, #7d1458 0%, #4a1446 35%, #b02a7c 50%, #4a1446 65%, #7d1458 100%); }
-.game-client .self-seat[data-vip="cindy"].seat-winner .self-name small { -webkit-text-fill-color: #4a1446; }
 
 /* Over her picture: a slip of silk, with a blossom pinned to its corner. */
 .chat-pop[data-vip="cindy"] {

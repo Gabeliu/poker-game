@@ -17,8 +17,8 @@ export function ChipStack({ amount, variant = "stack", size = "sm", className }:
   return (
     <span
       data-variant={variant}
-      // Six figures: a phone's plate sets them a size smaller.
-      data-long={text.length > 6 || undefined}
+      // Five figures, then six: a phone's plate sets them closer, then smaller.
+      data-long={text.length > 6 ? "six" : text.length > 5 ? "five" : undefined}
       title={exactIfShort(amount)}
       className={cn(
         "chip-stack inline-flex items-center gap-1 rounded-full tabular-nums",

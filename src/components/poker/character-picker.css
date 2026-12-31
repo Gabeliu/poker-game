@@ -107,31 +107,33 @@
 .pick-names {
   position: absolute; left: -10%; right: -10%; top: 12%; display: grid; gap: 1vh;
   transform: rotate(-8deg); opacity: .16;
+  /* Loud behind the portrait, gone behind the words. */
+  mask-image: linear-gradient(98deg, #000 36%, #0000 50%, #0000);
 }
 .pick-names span {
-  white-space: nowrap; font: italic 900 clamp(80px, 13vw, 190px)/.9 var(--font-geist-sans), sans-serif;
+  white-space: nowrap; font: italic 900 semi-condensed clamp(80px, 13vw, 190px)/.9 var(--font-poster);
   text-transform: uppercase; color: transparent; -webkit-text-stroke: 2px var(--paper);
   animation: names 22s linear infinite;
 }
-.pick[data-char="ace"] .pick-names span { font-family: var(--font-ace), Georgia, serif; font-style: normal; }
-.pick[data-char="shark"] .pick-names span { font-family: var(--font-shark), Impact, sans-serif; font-style: normal; letter-spacing: .04em; }
-.pick[data-char="zip"] .pick-names span { font-family: var(--font-zip), Impact, sans-serif; font-style: normal; font-weight: 400; }
-.pick[data-char="riot"] .pick-names span { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; }
-.pick[data-char="jinx"] .pick-names span { font-family: var(--font-jinx), "Arial Black", sans-serif; font-style: normal; font-weight: 400; }
-.pick[data-char="monarch"] .pick-names span { font-family: var(--font-monarch), Georgia, serif; font-style: normal; letter-spacing: .04em; }
-.pick[data-char="gremlin"] .pick-names span { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; }
-.pick[data-char="ghost"] .pick-names span { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; }
-.pick[data-char="tycoon"] .pick-names span { font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; -webkit-text-stroke-color: #f6c445; }
+.pick[data-char="ace"] .pick-names span { font-family: var(--font-ace), var(--font-heiti), Georgia, serif; font-style: normal; }
+.pick[data-char="shark"] .pick-names span { font-family: var(--font-shark), var(--font-heiti), Impact, sans-serif; font-style: normal; letter-spacing: .04em; }
+.pick[data-char="zip"] .pick-names span { font-family: var(--font-zip), var(--font-heiti), Impact, sans-serif; font-style: normal; font-weight: 400; }
+.pick[data-char="riot"] .pick-names span { font-family: var(--font-riot), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; }
+.pick[data-char="jinx"] .pick-names span { font-family: var(--font-jinx), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; }
+.pick[data-char="monarch"] .pick-names span { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; letter-spacing: .04em; }
+.pick[data-char="gremlin"] .pick-names span { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; }
+.pick[data-char="ghost"] .pick-names span { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; }
+.pick[data-char="tycoon"] .pick-names span { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; -webkit-text-stroke-color: #f6c445; }
 .pick-names span:nth-child(2) { animation-direction: reverse; animation-duration: 26s; -webkit-text-stroke-color: var(--c); }
 @keyframes names { from { transform: translateX(0); } to { transform: translateX(-33.33%); } }
 
 /* ---------- header ---------- */
 .pick-top { display: flex; align-items: center; gap: 18px; padding: 16px clamp(16px, 3vw, 40px); }
 .pick-top h1 {
-  margin: 0; font: 800 12px/1 var(--font-geist-mono), monospace; letter-spacing: .22em; text-transform: uppercase;
+  margin: 0; font: 800 12px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase;
   padding: 7px 10px; background: var(--paper); color: var(--ink); transform: skewX(-9deg);
 }
-.pick-step { margin-left: auto; padding: 6px 9px; background: var(--ink); font: 700 11px/1.2 var(--font-geist-mono), monospace; letter-spacing: .12em; text-transform: uppercase; color: #d6cfba; }
+.pick-step { margin-left: auto; padding: 6px 9px; background: var(--ink); font: 650 12.5px/1.2 var(--font-geist-sans), sans-serif; color: #d6cfba; }
 .pick-close {
   display: grid; place-items: center; width: 40px; height: 40px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink);
   box-shadow: 4px 4px 0 var(--c); cursor: pointer; transform: skewX(-9deg);
@@ -173,8 +175,8 @@
   background: var(--ink); color: var(--paper); border: 3px solid var(--paper); box-shadow: 8px 8px 0 var(--d);
   transform: rotate(-3deg); text-transform: uppercase; animation: portrait-in .35s both;
 }
-.pick-unmade strong { font: italic 900 26px/1 var(--font-geist-sans), sans-serif; }
-.pick-unmade span { font: 700 11px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; color: var(--c); }
+.pick-unmade strong { font: italic 900 semi-condensed 26px/1 var(--font-poster); }
+.pick-unmade span { font: 700 11px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; color: var(--c); }
 
 .pick-info {
   display: grid; gap: 10px; padding-bottom: 18px;
@@ -183,28 +185,27 @@
 }
 @keyframes info-in { from { opacity: 0; transform: translateX(4%); } }
 .pick-info > * { grid-column: 1 / -1; }
-.pick-no { justify-self: start; margin: 0; padding: 4px 7px; background: var(--ink); font: 800 14px/1 var(--font-geist-mono), monospace; color: var(--c); letter-spacing: .1em; }
-.pick-no span { color: #8d8a7e; }
+.pick-no { justify-self: start; margin: 0; padding: 4px 7px; background: var(--ink); font: 800 14px/1 var(--font-geist-sans), sans-serif; color: var(--c); letter-spacing: .04em; }
 .pick-edition {
   white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; color: #1a0406; letter-spacing: .08em; font-size: 12px; text-transform: uppercase;
   background: linear-gradient(104deg, #d08a22, #f6c445 22%, #fff3c4 42%, #f0b232 58%, #ffdf86 78%, #c0761a);
   box-shadow: 0 0 0 2px #1a0406, 0 0 0 3px #a4600f;
 }
 .pick-info h2 {
-  margin: 6px 0 0; font: italic 900 clamp(56px, min(8.6vw, 14vh), 150px)/.8 var(--font-geist-sans), sans-serif; text-transform: uppercase;
-  letter-spacing: -.035em; color: var(--paper); -webkit-text-stroke: .045em var(--ink); paint-order: stroke fill;
+  margin: 6px 0 0; font: italic 900 semi-condensed clamp(56px, min(8.6vw, 14vh), 150px)/.8 var(--font-poster); text-transform: uppercase;
+  letter-spacing: -.02em; color: var(--paper); -webkit-text-stroke: .045em var(--ink); paint-order: stroke fill;
   text-shadow: .05em .05em 0 var(--c), .1em .1em 0 var(--ink);
 }
-.pick[data-char="ace"] .pick-info h2 { font-family: var(--font-ace), Georgia, serif; font-style: normal; letter-spacing: -.01em; }
-.pick[data-char="shark"] .pick-info h2 { font-family: var(--font-shark), Impact, sans-serif; font-style: normal; letter-spacing: .01em; font-size: clamp(64px, min(10vw, 16vh), 170px); }
-.pick[data-char="zip"] .pick-info h2 { font-family: var(--font-zip), Impact, sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; }
-.pick[data-char="jinx"] .pick-info h2 { font-family: var(--font-jinx), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: .01em; rotate: 2deg; }
-.pick[data-char="ghost"] .pick-info h2 { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; letter-spacing: 0; line-height: .9; }
-.pick[data-char="monarch"] .pick-info h2 { font-family: var(--font-monarch), Georgia, serif; font-style: normal; letter-spacing: .02em; font-size: clamp(46px, min(7vw, 11.5vh), 124px); }
-.pick[data-char="gremlin"] .pick-info h2 { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: 1.05; margin-bottom: .5em; font-size: clamp(40px, min(5.8vw, 9.4vh), 104px); }
-.pick[data-char="riot"] .pick-info h2 { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: .95; margin-bottom: .14em; }
+.pick[data-char="ace"] .pick-info h2 { font-family: var(--font-ace), var(--font-heiti), Georgia, serif; font-style: normal; letter-spacing: -.01em; }
+.pick[data-char="shark"] .pick-info h2 { font-family: var(--font-shark), var(--font-heiti), Impact, sans-serif; font-style: normal; letter-spacing: .01em; font-size: clamp(64px, min(10vw, 16vh), 170px); }
+.pick[data-char="zip"] .pick-info h2 { font-family: var(--font-zip), var(--font-heiti), Impact, sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; }
+.pick[data-char="jinx"] .pick-info h2 { font-family: var(--font-jinx), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: .01em; rotate: 2deg; }
+.pick[data-char="ghost"] .pick-info h2 { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; letter-spacing: 0; line-height: .9; }
+.pick[data-char="monarch"] .pick-info h2 { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; letter-spacing: .02em; font-size: clamp(46px, min(7vw, 11.5vh), 124px); }
+.pick[data-char="gremlin"] .pick-info h2 { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: 1.05; margin-bottom: .5em; font-size: clamp(40px, min(5.8vw, 9.4vh), 104px); }
+.pick[data-char="riot"] .pick-info h2 { font-family: var(--font-riot), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: .95; margin-bottom: .14em; }
 .pick[data-char="tycoon"] .pick-info h2 {
-  font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: -.005em; line-height: .92; margin-top: 0; padding-bottom: .02em;
+  font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: -.005em; line-height: .92; margin-top: 0; padding-bottom: .02em;
   font-size: clamp(50px, min(7.800vw, 12.500vh), 136px);
   justify-self: start; padding-right: .08em;
   background: linear-gradient(100deg, #e2a12c, #fff3c4 16%, #f6c445 32%, #ffdf86 46%, #d08a22 58%, #fff8dc 68%, #f0b232 82%, #ffe9a8) 0 0 / 220% 100%;
@@ -213,38 +214,38 @@
   animation: foil-run 7s ease-in-out infinite alternate;
 }
 @keyframes foil-run { to { background-position: 100% 0; } }
-.pick-kind { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; font: 800 13px/1 var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .14em; }
+.pick-kind { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; font: 800 13px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .pick-kind i { width: 18px; height: 3px; background: var(--c); transform: skewX(-30deg); }
 .pick-blurb { margin: 0; max-width: 56ch; font-size: 15px; line-height: 1.45; color: #e6dfcb; }
 .pick-blurb em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: var(--c); }
 .pick-blurb em svg { display: inline; vertical-align: -1px; }
-.pick-band { margin: 0; display: flex; align-items: center; gap: 10px; font: italic 900 16px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
-.pick-band small { padding: 4px 7px; background: var(--c); color: var(--ink); font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; font-style: normal; }
+.pick-band { margin: 0; display: flex; align-items: center; gap: 10px; font: italic 900 semi-condensed 16px/1 var(--font-poster); text-transform: uppercase; }
+.pick-band small { padding: 4px 7px; background: var(--c); color: var(--ink); font: 750 11.5px/1 var(--font-geist-sans), sans-serif; font-style: normal; text-transform: none; }
 
-.pick-moves { display: grid; gap: 10px; grid-column: 1; }
+.pick-moves { display: grid; grid-column: 1; }
 .pick-info > .pick-go { grid-column: 1; }
-.pick-info > .pick-monitor { grid-column: 2; grid-row: 6 / span 2; align-self: start; }
+/* The row the moves start on: under the name, kind, blurb and band (and, for a premium character, the edition above them). */
+.pick-info[data-premium] { --row: 6; }
+.pick-info > .pick-monitor { grid-column: 2; grid-row: var(--row, 5) / span 2; align-self: start; }
 .pick-moves article {
-  position: relative; padding: 12px 14px; background: var(--ink); border: 2px solid #3a3f3c;
-  box-shadow: 5px 5px 0 #000; display: grid; gap: 4px; align-content: start;
-  transition: border-color .15s, transform .15s;
+  position: relative; padding: 13px 4px; border-top: 1px solid #fff5de2e;
+  display: grid; gap: 5px; align-content: start; transition: background .15s;
 }
-.pick-moves article[aria-current] { border-color: var(--c); transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--d); }
-.pick-moves small { font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--c); }
+.pick-moves article[aria-current] { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.pick-moves small { font: 750 12px/1 var(--font-geist-sans), sans-serif; color: var(--c); }
 .pick-moves article[data-kind="ultimate"] small { color: var(--coral); }
-.pick-moves h3 { margin: 0; font: italic 900 21px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; }
-.pick[data-char="ace"] .pick-moves h3 { font-family: var(--font-ace), Georgia, serif; font-style: normal; font-size: 19px; }
-.pick[data-char="shark"] .pick-moves h3 { font-family: var(--font-shark), Impact, sans-serif; font-style: normal; font-size: 26px; letter-spacing: .02em; }
-.pick[data-char="zip"] .pick-moves h3 { font-family: var(--font-zip), Impact, sans-serif; font-style: normal; font-weight: 400; font-size: 22px; }
-.pick[data-char="riot"] .pick-moves h3 { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; font-size: 20px; }
-.pick[data-char="jinx"] .pick-moves h3 { font-family: var(--font-jinx), "Arial Black", sans-serif; font-style: normal; font-weight: 400; font-size: 21px; }
-.pick[data-char="ghost"] .pick-moves h3 { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; font-size: 22px; }
-.pick[data-char="monarch"] .pick-moves h3 { font-family: var(--font-monarch), Georgia, serif; font-style: normal; font-size: 19px; letter-spacing: .03em; }
-.pick[data-char="gremlin"] .pick-moves h3 { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; font-size: 16px; line-height: 1.3; }
-.pick[data-char="tycoon"] .pick-moves h3 { font-family: var(--font-tycoon), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; font-size: 21px; color: #ffdf86; }
-.pick[data-char="tycoon"] .pick-moves article { background: linear-gradient(120deg, #2c080a, #14060750 90%), #120607; border-color: #7d5316; }
-.pick[data-char="tycoon"] .pick-moves article[aria-current] { border-color: #ffdf86; }
-.pick-moves p { margin: 0; font-size: 12.5px; line-height: 1.35; color: #c9c2ad; text-wrap: pretty; }
+.pick-moves h3 { margin: 0; font: italic 900 semi-condensed 21px/1 var(--font-poster); text-transform: uppercase; }
+.pick[data-char="ace"] .pick-moves h3 { font-family: var(--font-ace), var(--font-heiti), Georgia, serif; font-style: normal; font-size: 19px; }
+.pick[data-char="shark"] .pick-moves h3 { font-family: var(--font-shark), var(--font-heiti), Impact, sans-serif; font-style: normal; font-size: 26px; letter-spacing: .02em; }
+.pick[data-char="zip"] .pick-moves h3 { font-family: var(--font-zip), var(--font-heiti), Impact, sans-serif; font-style: normal; font-weight: 400; font-size: 22px; }
+.pick[data-char="riot"] .pick-moves h3 { font-family: var(--font-riot), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; font-size: 20px; }
+.pick[data-char="jinx"] .pick-moves h3 { font-family: var(--font-jinx), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; font-size: 21px; }
+.pick[data-char="ghost"] .pick-moves h3 { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; font-size: 22px; }
+.pick[data-char="monarch"] .pick-moves h3 { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; font-size: 19px; letter-spacing: .03em; }
+.pick[data-char="gremlin"] .pick-moves h3 { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; font-size: 16px; line-height: 1.3; }
+.pick[data-char="tycoon"] .pick-moves h3 { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; font-size: 21px; color: #ffdf86; }
+.pick[data-char="tycoon"] .pick-moves article { border-color: #f6c44559; }
+.pick-moves p { margin: 0; font-size: 13.5px; line-height: 1.35; color: #d6cfba; text-wrap: pretty; }
 .pick-moves button {
   justify-self: start; margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
   background: var(--paper); color: var(--ink); border: 0; font: 900 12px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase;
@@ -267,18 +268,18 @@
   background: radial-gradient(ellipse at 49% 46%, #287d63, #166451 58%, #0b453b); box-shadow: 0 0 0 5px #0a2020, 0 0 0 8px var(--paper);
 }
 .pick-monitor :is(.monitor-pot, .monitor-board, .monitor-seat) { position: absolute; z-index: 2; }
-.pick-monitor .monitor-pot { left: 50%; top: 48%; translate: -50% 0; font: italic 900 clamp(12px, 4.4cqw, 20px)/1 var(--font-geist-sans), sans-serif; text-shadow: 2px 2px 0 var(--ink); }
-.pick-monitor .monitor-pot small { font: 800 9px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; text-transform: uppercase; vertical-align: middle; }
+.pick-monitor .monitor-pot { left: 50%; top: 48%; translate: -50% 0; font: italic 900 semi-condensed clamp(12px, 4.4cqw, 20px)/1 var(--font-poster); text-shadow: 2px 2px 0 var(--ink); }
+.pick-monitor .monitor-pot small { font: 800 9px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
 .pick-monitor .monitor-board { left: 50%; top: 60%; translate: -50% 0; display: flex; gap: 4px; }
 .pick-monitor .monitor-board [role="img"] { width: clamp(22px, 7cqw, 38px); height: auto; aspect-ratio: 5 / 7; }
 .pick-monitor .seat-panel {
   display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; background: var(--ink); border: 2px solid var(--paper);
-  font: italic 900 11px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; box-shadow: 3px 3px 0 #000;
+  font: italic 900 semi-condensed 11px/1 var(--font-poster); text-transform: uppercase; box-shadow: 3px 3px 0 #000;
   /* not the table's seat box (poker-room.css), just a name tag */
   width: auto; min-height: 0; border-radius: 0; white-space: nowrap;
 }
 .pick-monitor .seat-panel i { width: 18px; height: 18px; background: #9fc3ff; border: 2px solid var(--paper); }
-.pick-monitor .seat-panel b { font: 700 10px/1 var(--font-geist-mono), monospace; color: #c4f450; }
+.pick-monitor .seat-panel b { font: 700 10px/1 var(--font-geist-sans), sans-serif; color: #c4f450; }
 .pick-monitor .monitor-seat[data-at="left"] { left: 2%; top: 52%; }
 .pick-monitor .monitor-seat[data-at="right"] { right: 2%; top: 52%; }
 .pick-monitor .monitor-seat[data-at="right"] i { background: #f6a6d6; }
@@ -287,7 +288,7 @@
 .pick-monitor .monitor-seat[data-at="you"] i { background: var(--c); }
 .pick-monitor .monitor-hint {
   position: absolute; z-index: 3; left: 50%; top: 18%; translate: -50% 0; padding: 4px 7px; background: var(--paper); color: var(--ink);
-  font: 800 9px/1 var(--font-geist-mono), monospace; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap;
+  font: 800 9px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
 }
 /* Too narrow for two name tags side by side: the stacks go, the names stay. */
 @container (max-width: 300px) {
@@ -296,7 +297,7 @@
 
 .pick-go {
   justify-self: start; padding: 14px 30px; border: 3px solid var(--ink); background: var(--c); color: var(--ink);
-  font: italic 900 22px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: -.01em;
+  font: 900 semi-condensed 22px/1 var(--font-poster); text-transform: uppercase; letter-spacing: -.01em;
   box-shadow: 6px 6px 0 var(--ink), 6px 6px 0 3px var(--paper); transform: skewX(-9deg); cursor: pointer;
   transition: transform .12s, box-shadow .12s;
 }
@@ -330,13 +331,12 @@
 .pick-roster button[data-ready="true"] { background-color: color-mix(in srgb, var(--c) 70%, var(--d)); }
 .pick-roster .tile-unmade { display: grid; place-items: center; inset: 0; width: 100%; height: 100%; right: 0; bottom: 0; color: color-mix(in srgb, var(--c) 70%, var(--paper)); opacity: .7; }
 .pick-roster strong {
-  position: absolute; left: 6px; bottom: 5px; padding: 3px 6px; background: var(--ink); font: italic 900 13px/1 var(--font-geist-sans), sans-serif;
+  position: absolute; left: 6px; bottom: 5px; padding: 3px 6px; background: var(--ink); font: italic 900 semi-condensed 13px/1 var(--font-poster);
   text-transform: uppercase; transform: skewX(9deg);
 }
-.pick-roster .tile-no { position: absolute; left: 8px; top: 5px; font: 800 10px/1 var(--font-geist-mono), monospace; color: var(--paper); transform: skewX(9deg); text-shadow: 1px 1px 0 var(--ink); }
 .pick-roster em {
   position: absolute; right: 6px; top: 5px; padding: 2px 5px; background: var(--paper); color: var(--ink);
-  font: 900 9px/1 var(--font-geist-mono), monospace; font-style: normal; text-transform: uppercase; transform: skewX(9deg);
+  font: 900 9px/1 var(--font-geist-sans), sans-serif; font-style: normal; text-transform: uppercase; transform: skewX(9deg);
 }
 /* A premium tile: its own ground (a gold mane would vanish on gold), a
    foil edge, and the badge, with a lock on it for whoever can't play it. */
@@ -350,10 +350,9 @@
 }
 .pick-roster .tile-premium {
   position: absolute; left: 6px; top: 5px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px;
-  font: 900 9px/1.100 var(--font-geist-mono), monospace; text-transform: uppercase; letter-spacing: .04em; color: #1a0406; transform: skewX(9deg);
+  font: 900 9px/1.100 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #1a0406; transform: skewX(9deg);
   background: linear-gradient(104deg, #d08a22, #f6c445 25%, #fff3c4 48%, #f0b232 65%, #ffdf86);
 }
-.pick-roster button[data-premium] .tile-no { display: none; }
 .pick-roster button[data-premium] em { top: auto; bottom: 6px; }
 
 /* Locked: chained up, with the character a shadow behind it. */
@@ -382,9 +381,9 @@
 .pick-lock .premium-padlock { height: clamp(96px, 23vh, 190px); translate: 0 -22%; }
 .pick-lock strong {
   position: relative; margin-top: clamp(70px, 17vh, 140px); padding: 7px 18px; background: #1a0406; color: #ffdf86; border: 3px solid #f0b232;
-  font: italic 900 clamp(20px, 4vh, 34px)/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; transform: skewX(-9deg);
+  font: 900 semi-condensed clamp(20px, 4vh, 34px)/1 var(--font-poster); text-transform: uppercase; transform: skewX(-9deg);
 }
-.pick-lock small { position: relative; margin-top: 8px; padding: 4px 9px; background: #1a0406; color: #f3ead0; font: 700 11px/1.3 var(--font-geist-mono), monospace; letter-spacing: .06em; }
+.pick-lock small { position: relative; margin-top: 8px; padding: 4px 9px; background: #1a0406; color: #f3ead0; font: 700 11px/1.3 var(--font-geist-sans), sans-serif; letter-spacing: .04em; }
 @keyframes lock-in { from { opacity: 0; scale: 1.5; } }
 
 /* The entrance, over everything: this box stands in for the table. */
@@ -423,9 +422,9 @@
    monitor and the confirm button in the free space under it, so everything
    fits without scrolling. */
 @media (min-width: 900px) and (min-height: 561px) and (max-height: 800px) {
-  .pick-info > .pick-moves { grid-row: 6 / span 2; }
-  .pick-info > .pick-monitor { grid-row: 6; }
-  .pick-info > .pick-go { grid-column: 2; grid-row: 7; align-self: end; }
+  .pick-info > .pick-moves { grid-row: var(--row, 5) / span 2; }
+  .pick-info > .pick-monitor { grid-row: var(--row, 5); }
+  .pick-info > .pick-go { grid-column: 2; grid-row: calc(var(--row, 5) + 1); align-self: end; }
 }
 @media (min-width: 900px) and (max-height: 800px) {
   .pick-top { padding-block: 10px; }
@@ -436,8 +435,7 @@
   .pick-kind { font-size: 12px; }
   .pick-blurb { font-size: 13.5px; line-height: 1.35; }
   .pick-band { font-size: 14px; }
-  .pick-moves { gap: 7px; }
-  .pick-moves article { padding: 8px 12px; gap: 3px; }
+  .pick-moves article { padding: 9px 4px; gap: 3px; }
   .pick-moves h3 { font-size: 18px; }
   .pick[data-char="ace"] .pick-moves h3 { font-size: 16px; }
   .pick[data-char="shark"] .pick-moves h3 { font-size: 22px; }
@@ -462,7 +460,7 @@
   .pick-top { flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
   .pick-top h1 { order: 1; }
   .pick-close { order: 2; margin-left: auto; width: 36px; height: 36px; }
-  .pick-step { order: 3; margin-left: 0; font-size: 9px; }
+  .pick-step { order: 3; margin-left: 0; font-size: 11px; }
   .pick-slab { inset: -5vh -20% auto -20%; height: 62vh; clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%); }
   .pick-slab::after { display: none; }
   .pick-names { top: 4%; }
@@ -476,8 +474,8 @@
   .pick-info { grid-template-columns: 1fr; position: relative; }
   .pick-info > .pick-monitor { grid-column: 1; grid-row: auto; max-height: none; }
   .pick-info h2 { font-size: clamp(56px, 19vw, 96px); }
-  .pick-moves { grid-template-columns: 1fr 1fr; }
-  .pick-moves article { padding: 10px; }
+  .pick-moves { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .pick-moves article { padding: 11px 0; }
   /* Two to a row: the win gets a row of its own, its button beside the words. */
   .pick-moves article:is([data-kind="win"], [data-kind="entrance"]) { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 12px; }
   .pick-moves article:is([data-kind="win"], [data-kind="entrance"]) > :not(button) { grid-column: 1; }

@@ -114,7 +114,7 @@
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .3em;
-  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .6))), 58px)/1.06 var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif;
+  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .6))), 58px)/1.06 var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif;
   white-space: nowrap;
 }
 :lang(zh) .letters-tycoon { font-weight: 900; }
@@ -157,7 +157,7 @@
   animation-delay: calc(var(--dur) * (.385 + var(--w) * .015));
 }
 /* The small stamp has no room for foil: gold on black, in his own face. */
-.letters-plain.letters-tycoon { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; color: #ffdf86; --fh: 38cqh; --fmax: 18px; --k: .56; --lh: .94; }
+.letters-plain.letters-tycoon { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; color: #ffdf86; --fh: 38cqh; --fmax: 18px; --k: .56; --lh: .94; }
 .letters-plain.letters-tycoon:lang(zh) { --k: 1.03; --lh: 1.06; font-weight: 900; }
 .ability[data-char="tycoon"] .ab-stamp { clip-path: none; background: linear-gradient(120deg, #5a0d10, #1d0406); box-shadow: inset 0 0 0 2px #f6c445; }
 
@@ -623,7 +623,7 @@
   position: relative;
   display: block;
   isolation: isolate;
-  font: 400 clamp(22px, 6.4cqw, 50px)/1.1 var(--font-tycoon), "STZhongsong", "Songti SC", Georgia, serif;
+  font: 400 clamp(22px, 6.4cqw, 50px)/1.1 var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif;
   white-space: nowrap;
 }
 :lang(zh) .ty-line b { font-weight: 900; letter-spacing: .06em; }

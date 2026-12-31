@@ -193,7 +193,7 @@ for (const [where, options] of SIZES) {
     await expect(host.getByTestId("seat-gone")).toHaveCount(0, { timeout: 6_000 });
   });
 
-  test(`the host sees what everyone's bought in for, and nobody else does, on ${where}`, async ({ browser }) => {
+  test(`everyone can see who bought in for what, and when, on ${where}`, async ({ browser }) => {
     test.setTimeout(90_000);
     const { host, guest } = await table(browser, options);
     const row = (name: string) => host.locator(`[data-testid="buyins-row"][data-player-name="${name}"]`);
@@ -204,7 +204,7 @@ for (const [where, options] of SIZES) {
     await host.getByTestId("ledger-trigger").click();
     await expect(row("Hattie")).toHaveAttribute("data-total", "2000");
     await expect(row("Bob")).toHaveAttribute("data-total", "2000");
-    await expect(row("Bob")).toContainText("1,500 + 500");
+    await expect(row("Bob")).toContainText("2 buy-ins");
     await expect(host.getByTestId("buyins-total")).toHaveAttribute("data-total", "4000");
     const fits = await host.getByTestId("buyins-table").evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -215,8 +215,18 @@ for (const [where, options] of SIZES) {
     await expect(await menuFor(host, "Bob")).toContainText("2,000");
     await host.keyboard.press("Escape");
 
+    // The same for a guest: the totals, then every buy-in with its time.
     await guest.getByTestId("ledger-trigger").click();
-    await expect(guest.getByTestId("buyins-table")).toHaveCount(0);
+    await expect(guest.locator('[data-testid="buyins-row"]')).toHaveCount(2);
+    await guest.getByTestId("buyins-tab-history").click();
+    const entries = guest.getByTestId("buyins-entry");
+    await expect(entries).toHaveCount(3);
+    await expect(entries.first()).toHaveAttribute("data-player-name", "Bob");
+    await expect(entries.first()).toHaveAttribute("data-amount", "500");
+    await expect(entries.first()).toContainText("2,000 in total");
+    await expect(entries.first().locator("time")).toHaveText(/^\d\d:\d\d$/);
+    await guest.getByTestId("buyins-tab-mine").click();
+    await expect(guest.getByTestId("own-chips")).toContainText("2,000");
     await guest.keyboard.press("Escape");
 
     // Someone who's gone stays on the sheet.

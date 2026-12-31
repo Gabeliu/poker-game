@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { DICTS } from "@/lib/i18n";
 import { HTML_LANG } from "@/lib/i18n/lang";
 import { requestLang } from "@/lib/i18n/server";
@@ -19,14 +20,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Display lettering for table titles and showdown stamps.
-const fraunces = Fraunces({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+// The game's voice: names, keys, headings and the figures that matter. A real
+// black italic, semi-condensed, and the upright for words that sit on a
+// slanted plate and lean with it. Cut to that one weight and width by
+// scripts/build-fonts.py.
+const archivo = localFont({
+  src: [
+    { path: "../fonts/archivo-black-italic.woff2", weight: "900", style: "italic" },
+    { path: "../fonts/archivo-black.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-archivo",
+  declarations: [{ prop: "font-stretch", value: "87.5%" }],
 });
 
+// The same voice in Chinese. Only fetched by a page that shows some.
+const heiti = localFont({
+  src: "../fonts/noto-sans-sc-black.woff2",
+  variable: "--font-heiti",
+  weight: "900",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+3000-303F, U+4E00-9FFF, U+FF00-FFEF" }],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = DICTS[await requestLang()];
@@ -38,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={HTML_LANG[lang]}
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${heiti.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {/* First, before anything reads what's saved. */}

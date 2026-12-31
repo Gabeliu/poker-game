@@ -1,6 +1,6 @@
 /* The chart of starting hands (RangeGrid.tsx): one hue, brighter for likelier. */
 .range-grid { max-width: max(200px, 34vh); display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; padding: 1px; background: #000; border: 1px solid #f0b32a55; touch-action: manipulation; }
-.range-grid i { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; font: 800 7.5px/1 var(--font-geist-mono), monospace; color: color-mix(in srgb, #0c1113 calc(var(--w) * 160%), #fff5de99); background: color-mix(in srgb, #ffcf4a calc(var(--w) * 100%), #1a2022); }
+.range-grid i { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; font: 800 7.5px/1 var(--font-geist-sans), sans-serif; color: color-mix(in srgb, #0c1113 calc(var(--w) * 160%), #fff5de99); background: color-mix(in srgb, #ffcf4a calc(var(--w) * 100%), #1a2022); }
 .range-grid i[data-at] { outline: 2px solid #fff5de; z-index: 1; }
 .range-read { min-height: 17px; margin-top: 5px; font-size: 11.5px; color: #fff5decc; }
-.range-read b { color: #ffd97a; font-family: var(--font-geist-mono), monospace; }
+.range-read b { color: #ffd97a; font-family: var(--font-geist-sans), sans-serif; }

@@ -239,11 +239,9 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
             </div>}
             {waiting && !solo && (
               <div className="table-lobby">
-                <span className="room-eyebrow">{t.table.privateTable}</span>
                 <h1>{room.settings.roomName}</h1>
                 <p className="table-stakes">{formatChips(room.settings.smallBlind)} <span>/</span> {formatChips(room.settings.bigBlind)}</p>
-                <span className="room-eyebrow">{t.table.game}</span>
-                <div className="seated-count"><span />{t.table.seated(room.players.filter((p) => p.seat !== null).length)}</div>
+                <div className="seated-count">{t.table.seated(room.players.filter((p) => p.seat !== null).length)}</div>
                 {isHost && eligibleCount >= 2 ? (
                   <Button className="room-primary" disabled={Boolean(startError)} aria-describedby="start-hand-status" onClick={onStartHand} data-testid="start-hand-button">{t.table.startHand}</Button>
                 ) : (
@@ -345,7 +343,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 />
                 <AvatarFx room={room} playerId={me.id} />
               </div>
-              <div><SeatName name={me.displayName} suffix={t.table.you} className="self-name" />{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
+              <div><SeatName name={me.displayName} className="self-name" /><span className="sr-only">{t.table.you}</span>{odds?.[me.id] != null ? <SeatOdds share={odds[me.id]} className="self-odds" /> : <ChipStack amount={me.chips} />}</div>
               {me.isHost && !solo && <span className="host-label">{t.common.host}</span>}
               {badgeFor(mySeat) && <span className={cn("dealer-puck", badgeFor(mySeat) !== "D" && "blind-puck")}>{badgeFor(mySeat)}</span>}
             </div>

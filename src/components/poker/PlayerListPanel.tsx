@@ -70,10 +70,11 @@ export function PlayerListPanel({
                 <SeatName name={p.displayName} suffix={p.id === meId ? t.table.you : undefined} vip={p.vip}
                   className={cn("player-list-name text-[13px] text-[var(--text-primary)]", p.vip && "vip-name")} />
                 <p className="player-row-line">
-                  {p.isHost ? `${t.common.host} · ` : ""}
-                  {p.bot ? `${t.bots.tag} · ${p.bot.boss ? t.bots.boss : t.bots.levels[p.bot.difficulty]}` : ""}
-                  {/* (An AI player is always ready: only what's different is news.) */}
-                  {!p.bot ? status : status === t.players.ready ? "" : ` · ${status}`}
+                  {/* What they're doing; between hands, who they are. (An AI
+                      player is always ready: that isn't news.) */}
+                  {handInProgress && status !== t.players.ready ? status
+                    : p.bot ? (status === t.players.ready ? `${t.bots.tag} · ${p.bot.boss ? t.bots.boss : t.bots.levels[p.bot.difficulty]}` : status)
+                    : p.isHost && status === t.players.ready ? t.common.host : status}
                 </p>
               </div>
               <div className="player-row-chips">

@@ -100,7 +100,7 @@ export function StudioFrame() {
             right={<ChatPanel messages={room.chatMessages} meId={room.you.playerId} onSend={noop} players={room.players} />}
           >
             <div className="table-stage">
-              <div className="stage-decor" aria-hidden><b /><b /><b /><b /><i /><i /></div>
+              <div className="stage-decor" aria-hidden><b /><b /><i /><i /></div>
               <PokerTable room={room} isHost onSit={noop} onStartHand={noop} />
             </div>
             <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>

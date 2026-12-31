@@ -22,6 +22,7 @@ const PHONES = [
   { name: "big phone", width: 430, height: 800, stack: 12.5, label: 8.5 },
   { name: "iPhone sideways", width: 844, height: 390, stack: 11, label: 8 },
   { name: "iPhone SE sideways", width: 667, height: 331, stack: 9, label: 7 },
+  { name: "small Android sideways", width: 640, height: 312, stack: 9, label: 7 },
 ];
 const LEAST = 4.5;
 
@@ -40,7 +41,7 @@ async function fullTable(browser: Browser): Promise<Page> {
     socket.emit(event, payload, (res: { ok: boolean; error?: string }) => (res.ok ? ok(res as T) : no(new Error(`${event}: ${res.error}`))));
   });
   const { roomId, playerId, playerToken } = await ask<{ roomId: string; playerId: string; playerToken: string }>("room:create", {
-    displayName: "Gabriella", settings: { roomName: "Friday Night", turnTimeLimitSeconds: 60 }, character: "ace",
+    displayName: "Gabriella", settings: { roomName: "Friday Night", turnTimeLimitSeconds: 180 }, character: "ace",
   });
   await ask("buyin:request", { roomId, amount: 5000, type: "initial" });
   await expect.poll(() => view?.buyInRequests.length).toBeTruthy();
@@ -68,21 +69,25 @@ async function myTurn(page: Page): Promise<void> {
 }
 
 test("every name, stack, bet and pot stands out from what's behind it, on phones and a computer", async ({ browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   const page = await fullTable(browser);
   const look = async (when: string) => {
     for (const phone of [...PHONES, { name: "computer", width: 1280, height: 800, stack: 14, label: 11 }]) {
       await page.setViewportSize({ width: phone.width, height: phone.height });
       await page.waitForTimeout(450);
       let read = await readings(page, TEXTS);
-      // The others play on, and somebody folding or going all in is half way
-      // between two looks for a moment. What's faint has to stay faint.
-      if (read.some((r) => r.ratio !== null && r.ratio < LEAST)) { await page.waitForTimeout(900); read = await readings(page, TEXTS); }
+      // The others play on: somebody folding is half way between two looks,
+      // and an all-in dims the table for a couple of seconds. What's faint
+      // has to stay faint.
+      for (let again = 0; again < 4 && read.some((r) => r.ratio !== null && r.ratio < LEAST); again++) {
+        await page.waitForTimeout(900);
+        read = await readings(page, TEXTS);
+      }
       expect(read.filter((r) => r.what === ".seat-name" && r.ratio), `${phone.name}, ${when}: names found`).not.toHaveLength(0);
       const faint = read.filter((r) => r.ratio !== null && r.ratio < LEAST).map((r) => `${r.what} "${r.text}" ${r.ratio!.toFixed(1)}:1`);
       expect.soft(faint, `${phone.name}, ${when}: too faint`).toEqual([]);
-      // (Where the stack was, somebody who's all in has a tag that says so.)
-      const least = (r: { what: string; text: string }) => r.what === ".seat-info > :last-child" && /\d/.test(r.text) ? phone.stack : [".seat-name", ".seat-info > :last-child"].includes(r.what) ? phone.label : 0;
+      // (Where the stack was, somebody who's all in has a tag that says so, or their chances.)
+      const least = (r: { what: string; text: string }) => r.what === ".seat-info > :last-child" && /^[\d,.]+M?$/.test(r.text) ? phone.stack : [".seat-name", ".seat-info > :last-child"].includes(r.what) ? phone.label : 0;
       const small = read.filter((r) => r.size < least(r) - 0.1).map((r) => `${r.what} "${r.text}" ${r.size.toFixed(1)}px`);
       expect.soft(small, `${phone.name}, ${when}: too small`).toEqual([]);
     }
@@ -97,7 +102,7 @@ test("every name, stack, bet and pot stands out from what's behind it, on phones
 });
 
 test("the mission is on every phone in words, with every seat taken, and covers nothing", async ({ browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   const page = await fullTable(browser);
   await expect(page.locator('.player-seat[data-bet-edge="top-center"]')).toBeVisible();
   const titles = [...DARES.map((d) => d.title), ...Object.values(zh.club.dares).map((d) => d.title)];

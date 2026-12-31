@@ -28,6 +28,7 @@ import { SeatClaimRequests } from "@/components/poker/SeatClaimRequests";
 import { canResolveSeatClaim } from "@/lib/seatClaims";
 import { useRegularGate } from "@/components/poker/RegularPickerButton";
 import { DocumentFlag } from "@/components/poker/DocumentFlag";
+import { LostSlip } from "@/components/poker/LostSlip";
 import { DoorOpen } from "lucide-react";
 import "@/components/poker/seat-changes.css";
 import { vipOf } from "@/lib/vip";
@@ -77,6 +78,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   const {
     initListeners,
     joinRoom,
+    tableOpen,
     requestBuyIn,
     resolveBuyIn,
     updateSettings,
@@ -108,10 +110,11 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   //    client render before localStorage has been read) — a neutral loading
   //    screen, never the join form;
   //  - "resuming": a saved seat for this room was found and is being reclaimed;
-  //  - "form": there's genuinely nothing to resume, so ask for a name.
+  //  - "form": there's genuinely nothing to resume, so ask for a name;
+  //  - "gone": there's no such table, so there's nothing to ask a name for.
   // Starting on the form instead flashed "Join table" at a returning player
   // every time they opened or reloaded the page, before snapping to the table.
-  const [entry, setEntry] = useState<"checking" | "resuming" | "form">("checking");
+  const [entry, setEntry] = useState<"checking" | "resuming" | "form" | "gone">("checking");
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -139,8 +142,12 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
     // Deferred a tick so these land as their own commit rather than
     // synchronously within the effect.
     if (!getStoredToken(roomId)) {
-      setTimeout(() => setEntry("form"), 0);
-      return departing;
+      let here = true;
+      void tableOpen(roomId).then((open) => here && setEntry(open ? "form" : "gone"));
+      return () => {
+        here = false;
+        departing();
+      };
     }
     setTimeout(() => setEntry("resuming"), 0);
     // Only a failure falls back to the form (where the reason is shown). On
@@ -150,7 +157,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
       if (!res.ok) setEntry("form");
     });
     return departing;
-  }, [roomId, joinRoom, leaveSoon, cancelLeave]);
+  }, [roomId, joinRoom, tableOpen, leaveSoon, cancelLeave]);
 
   useEffect(() => {
     for (const item of toasts) {
@@ -229,6 +236,10 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
   // From one Back Room game to the next: another table, without going by the wall.
   const nextRun = useRunStart(() => router.push("/back-room"));
 
+  if (!isJoined && !leaving && !nextRun.starting && (entry === "gone" || (entry === "form" && joinError === "Room not found."))) {
+    return <LostSlip testId="table-gone" title={t.entry.goneTitle} line={t.entry.tableGone} />;
+  }
+
   if (leaving || nextRun.starting || (!isJoined && entry !== "form")) {
     return (
       <main className="ambient-page-bg min-h-screen" data-testid="table-entry-loading">
@@ -262,14 +273,12 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           <h1 className="mb-2">{t.common.joinTable}</h1>
           <p className="mb-4">
             {t.common.roomCode}{" "}
-            <span className="font-mono font-semibold text-[var(--accent-lime)]">{roomId}</span>
+            <strong className="room-code-value">{roomId}</strong>
           </p>
 
           {joinError && seatClaim.status !== "pending" && (
             <p role="alert" className="mb-3 rounded-md bg-[var(--danger)]/10 px-3 py-2 text-center text-sm text-[var(--danger)]">
-              {joinError === "Room not found."
-                ? t.entry.tableGone
-                : translateMessage(joinError, lang)}
+              {translateMessage(joinError, lang)}
             </p>
           )}
 
@@ -410,7 +419,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           <div className="table-stage" data-mission={hasMissions(room) || undefined} data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
             {/* Cut-paper blocks and giant printed suits around the table. */}
             <div className="stage-decor" aria-hidden>
-              <b /><b /><b /><b /><i /><i />
+              <b /><b /><i /><i />
             </div>
             <HostDisconnectedBanner room={room} />
             <DareTicket room={room} />
@@ -419,7 +428,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
             <PokerTable room={room} isHost={isHost} onSit={handleSit} onStartHand={startHand} />
           </div>
 
-          <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`}>
+          <div data-keep-clear className={`action-area${room.hand.activePlayerId === room.you.playerId ? " action-area-my-turn" : ""}`} data-untimed={!!room.academy || undefined}>
             {room.assist?.by === room.you.playerId && <Strategist room={room} />}
             <Dock
               room={room}

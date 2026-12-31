@@ -130,6 +130,9 @@ interface RoomStoreState {
   /** The Regulars already spoken for at a table this client hasn't joined
    * yet; null if that couldn't be found out in time. */
   peekCharacters: (roomId: string) => Promise<CharacterId[] | null>;
+  /** False only when the server says there's no such table: asked before
+   * anyone is made to type a name for one that has closed. */
+  tableOpen: (roomId: string) => Promise<boolean>;
   dismissToast: (id: number) => void;
 }
 
@@ -435,6 +438,17 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       getSocket().emit("room:characters", { roomId }, (res) => {
         clearTimeout(timer);
         resolve(res.ok ? res.taken : null);
+      });
+    }),
+  tableOpen: (roomId) =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(true), 3000);
+      getSocket().emit("room:characters", { roomId }, (res) => {
+        clearTimeout(timer);
+        const open = res.ok || res.error !== "Room not found.";
+        // Word about another table, still standing from before.
+        if (open && get().joinError === "Room not found.") set({ joinError: null });
+        resolve(open);
       });
     }),
 

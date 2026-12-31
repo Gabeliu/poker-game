@@ -143,7 +143,7 @@ export interface LedgerEntry {
   note?: string;
 }
 
-/** What one player has bought in for and where they stand, for the host. */
+/** What one player has bought in for and where they stand. */
 export interface BuyInSummary {
   playerId: string;
   name: string;
@@ -152,7 +152,7 @@ export interface BuyInSummary {
   left?: boolean;
   total: number;
   /** Each buy-in, oldest first. */
-  amounts: number[];
+  buys: { amount: number; at: number }[];
   /** Their chips now, with whatever they have in the hand being played and
    * any that are added at the next deal. */
   stack: number;
@@ -380,7 +380,7 @@ export interface RoomState {
 /** What's broadcast to a specific client: hole cards hidden for others. */
 export interface ClientRoomView extends Omit<RoomState, "players" | "departed"> {
   players: PublicPlayer[];
-  /** Everyone's buy-ins. The host's client only. */
+  /** Everyone's buy-ins, for everyone who's in the room. */
   buyIns?: BuyInSummary[];
   /** The requesting client's own player id, and their own private info. */
   you: {

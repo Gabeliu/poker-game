@@ -7,7 +7,7 @@
 }
 .motion-lab > header { justify-content: space-between; padding-block: 12px 6px; }
 .motion-lab :is(h1, .replay) { display: flex; gap: 10px; align-items: center; }
-.motion-lab h1 { font: italic 700 24px var(--font-display), serif; }
+.motion-lab h1 { font: italic 900 semi-condensed 24px var(--font-poster); }
 .motion-lab h1 svg { color: var(--accent-lime); }
 .motion-lab :is(nav button, .replay, select, .studio-tabs button, .studio-audio button) {
   font-weight: 720; padding: 7px 12px; border-radius: 9px; background: #213a3d; color: #fff8e5;
@@ -32,7 +32,7 @@
 .studio-device iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0c100e; }
 .studio-cell-label, .studio-cell-size {
   position: absolute; z-index: 2; padding: 3px 7px; border-radius: 5px; background: #000b;
-  font: 700 11px/1.2 var(--font-geist-mono), monospace; letter-spacing: .06em; text-transform: uppercase; pointer-events: none;
+  font: 700 11px/1.2 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; pointer-events: none;
 }
 .studio-cell-label { left: 6px; top: 6px; color: var(--accent-lime); }
 .studio-cell-size { right: 6px; bottom: 6px; color: #aed2c2; }

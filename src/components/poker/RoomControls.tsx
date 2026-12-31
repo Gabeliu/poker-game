@@ -105,7 +105,7 @@ export function RoomControls({
           <span className="hidden sm:inline">{t.room.invite}</span>
         </Button>}
 
-        {me && !room.academy && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} buyIns={isHost ? room.buyIns : undefined} meId={me.id} />}
+        {me && !room.academy && <LedgerPanel entries={room.ledger.filter((e) => e.playerId === me.id)} currentChips={me.chips} buyIns={room.buyIns} meId={me.id} />}
 
         {isHost && !solo && <HostRequestsPanel requests={room.buyInRequests} players={room.players} onResolve={onResolveBuyIn} hideFloating={hideFloatingRequests} />}
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Lock, Play, Sparkles, X } from "lucide-react";
-import { CHARACTERS, REGULARS, type Character, type CharacterId } from "@/lib/characters";
+import { CHARACTERS, type Character, type CharacterId } from "@/lib/characters";
 import { canPlay, isLocked, type Entitlement } from "@/lib/entitlements";
 import { planAbility, planWin, type AbilityKind } from "@/lib/abilityDirector";
 import { usePrefersReducedMotion, usePresentationPrefs } from "@/lib/presentationPrefs";
@@ -298,9 +298,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
         </div>
 
         <div className="pick-info" key={"i" + c.id} data-premium={c.premium ? "" : undefined}>
-          {c.premium
-            ? <p className="pick-no pick-edition" data-testid="character-edition"><Sparkles size={13} aria-hidden />{t.picker.edition(c.premium.copies)}</p>
-            : <p className="pick-no">{String(index + 1).padStart(2, "0")} <span>/ {String(REGULARS.length).padStart(2, "0")}</span></p>}
+          {c.premium && <p className="pick-no pick-edition" data-testid="character-edition"><Sparkles size={13} aria-hidden />{t.picker.edition(c.premium.copies)}</p>}
           <h2>{c.name}</h2>
           <p className="pick-kind">{words.species} <i /> {words.role}</p>
           <p className="pick-blurb">
@@ -339,7 +337,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
       </section>
 
       <nav className="pick-roster" aria-label={t.picker.roster} ref={roster}>
-        {CHARACTERS.map((r, i) => {
+        {CHARACTERS.map((r) => {
           const shut = isLocked(r.id, unlocks);
           return (
           <button
@@ -362,7 +360,6 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             {r.ready
               ? <SafeImg className="tile-face" src={`/characters/${r.id}/head.svg`} />
               : <span className="tile-face tile-unmade"><Lock size={16} /></span>}
-            <span className="tile-no">{String(i + 1).padStart(2, "0")}</span>
             <strong>{r.name}</strong>
             {(pending ?? current) === r.id
               ? <em>{t.common.you}</em>

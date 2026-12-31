@@ -52,7 +52,7 @@
   color: #45413a;
 }
 .dare-kicker svg { flex: none; width: 12px; height: 12px; stroke-width: 4; }
-.dare-text strong { font: italic 900 14px/1.12 var(--font-geist-sans), sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+.dare-text strong { font: italic 900 semi-condensed 14px/1.12 var(--font-poster); letter-spacing: -.01em; text-wrap: balance; }
 .dare-line { font-size: 11.5px; line-height: 1.25; color: #45413a; }
 .dare-prize {
   flex: none;
@@ -75,7 +75,7 @@
   right: 4px;
   top: 50%;
   padding: 3px 7px;
-  font: italic 950 13px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 13px/1 var(--font-poster);
   letter-spacing: .02em;
   text-transform: uppercase;
   color: #fff5de;
@@ -163,6 +163,22 @@
   .dare-ticket[data-spot="rail"] .dare-prize { left: -4px; }
   .dare-ticket[data-spot="rail"] .dare-text strong { font-size: 10.5px; line-height: .95; letter-spacing: -.03em; }
 }
+/* With the browser's bars showing: the upper-left player's cards come up to
+   77px from the top of the screen. */
+@media (max-height: 369px) {
+  .dare-ticket[data-fit="strip"][data-spot="rail"] { top: 2px; height: 31px; }
+  .dare-ticket[data-spot="rail"] .dare-text strong { line-height: .95; }
+}
+/* The narrowest: no picture (its colour stays, down the edge), all words. */
+@media (max-width: 660px) {
+  .dare-ticket[data-spot="rail"] .dare-head { display: none; }
+  .dare-ticket[data-fit="strip"][data-spot="rail"] { padding-left: 4px; }
+  .dare-ticket[data-spot="rail"] .dare-prize { bottom: -13px; }
+}
+@media (max-width: 600px) {
+  .dare-ticket[data-fit="strip"][data-spot="rail"] { width: calc(50% - 87px); }
+  .dare-ticket[data-spot="rail"] .dare-text strong { font-size: 9.5px; }
+}
 
 /* Tapped: what counts, where you stand, and your night's Rep. Portalled out
    of the room, so its colours are spelled out. */
@@ -179,12 +195,12 @@
 .mission-top { display: flex; align-items: center; gap: 10px; }
 .mission-top > div { flex: 1; min-width: 0; }
 .mission-top .dare-kicker { color: color-mix(in srgb, var(--c) 72%, #fff5de); }
-.mission-top strong { display: block; margin-top: 2px; font: italic 900 16px/1.12 var(--font-geist-sans), sans-serif; }
-.mission-quote { margin-top: 9px; font-size: 13px; font-style: italic; line-height: 1.35; color: #e9dcc0; }
+.mission-top strong { display: block; margin-top: 2px; font: italic 900 semi-condensed 16px/1.12 var(--font-poster); }
+.mission-quote { margin-top: 9px; font-size: 13px; line-height: 1.35; color: #e9dcc0; }
 .mission-rule { margin-top: 6px; font-size: 12.5px; line-height: 1.35; color: #cfc7b2; }
-.mission-standing { margin-top: 9px; padding: 6px 9px; font-size: 13.5px; font-weight: 800; line-height: 1.25; background: #1f2a2d; border-left: 4px solid #7d8a86; }
-.mission-standing:is([data-outlook="fits"], [data-outlook="done"]) { color: #0c1113; background: #c4f450; border-color: #fff5de; }
-.mission-standing[data-outlook="open"] { border-color: #c4f450; }
+.mission-standing { margin-top: 9px; padding: 6px 9px; font-size: 13.5px; font-weight: 800; line-height: 1.25; background: #1f2a2d; }
+.mission-standing:is([data-outlook="fits"], [data-outlook="done"]) { color: #0c1113; background: #c4f450; }
+.mission-standing[data-outlook="open"] { color: #c4f450; }
 .mission-rep { margin-top: 11px; font-size: 12.5px; font-weight: 700; }
 .mission-rep p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
 .mission-rep p b { font-weight: 900; color: #c4f450; }
@@ -297,7 +313,7 @@
   z-index: 1;
   translate: -50% 0;
   padding: 1px 3px;
-  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 11px/1 var(--font-poster);
   white-space: nowrap;
   color: #fff5de;
   background: #ff493b;
@@ -341,7 +357,7 @@
   z-index: 2;
   translate: -50% -50%;
   padding: 2px 4px 1px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   white-space: nowrap;
   color: #000;
   background: #c4f450;
@@ -362,7 +378,7 @@
   bottom: -3px;
   z-index: 4;
   padding: 0 3px;
-  font: 800 8px/11px var(--font-geist-mono), monospace;
+  font: 800 8px/11px var(--font-geist-sans), sans-serif;
   color: #000;
   background: #c4f450;
   border: 1.5px solid #000;
@@ -396,7 +412,7 @@
 }
 .throw-menu-title {
   margin: 0 2px 6px;
-  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 11px/1 var(--font-poster);
   letter-spacing: .04em;
   text-transform: uppercase;
 }
@@ -410,7 +426,7 @@
   gap: 9px;
   min-height: 40px;
   padding: 0 14px 0 10px;
-  font: 900 italic 13px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 13px/1 var(--font-poster);
   text-transform: uppercase;
   color: #fff5de;
   background: #151c1f;
@@ -446,7 +462,7 @@
 .bot-levels button {
   min-height: 34px;
   padding: 0 4px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   text-transform: uppercase;
   color: #b8b3a2;
   background: #151c1f;
@@ -480,7 +496,7 @@
   cursor: pointer;
 }
 .bot-regulars button:is(:hover, :focus-visible) { outline: none; background: #1f2a2d; border-color: #c4f450; }
-.bot-regulars b { font: 900 italic 12px/1.05 var(--font-geist-sans), sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+.bot-regulars b { font: italic 900 semi-condensed 12px/1.05 var(--font-poster); text-transform: uppercase; overflow-wrap: anywhere; }
 .bot-regulars small { font: 700 10px/1.15 var(--font-geist-sans), sans-serif; color: #b8b3a2; overflow-wrap: anywhere; }
 .bot-any { display: grid; place-items: center; width: 32px; height: 32px; color: #c4f450; border: 1.5px dashed #c4f45099; border-radius: 999px; }
 .bot-any svg { width: 16px; height: 16px; }
@@ -522,12 +538,12 @@
 }
 .table-add-bot { gap: 6px; }
 .table-add-bot svg { width: 14px; height: 14px; }
-/* An AI player's seat: a small robot where a dropped connection's icon
- * would go (they never drop). Taps go through it to the throw menu. */
+/* An AI player's seat: a small robot in the corner of the picture furthest
+ * from the cards. Taps go through it to the throw menu. */
 .seat-bot-tag {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  bottom: -5px;
+  left: -6px;
   z-index: 2;
   display: grid;
   place-items: center;
@@ -608,7 +624,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 900 italic 13px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 13px/1 var(--font-poster);
   text-transform: uppercase;
   color: #fff5de;
 }
@@ -624,8 +640,8 @@
 .rail-group { display: flex; align-items: center; gap: 5px; }
 .rail-q {
   margin-right: 1px;
-  font: 700 10px/1 var(--font-geist-mono), monospace;
-  letter-spacing: .08em;
+  font: 700 10px/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: #b8b3a2;
 }
@@ -642,7 +658,7 @@
 }
 .rail-chip {
   padding: 0 10px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   text-transform: uppercase;
   transform: skewX(-9deg);
   box-shadow: -3px 3px 0 #000;
@@ -664,7 +680,7 @@
 .rail-pick small {
   min-width: 15px;
   padding: 0 3px;
-  font: 800 9px/14px var(--font-geist-mono), monospace;
+  font: 800 9px/14px var(--font-geist-sans), sans-serif;
   font-style: normal;
   text-align: center;
   color: inherit;
@@ -676,13 +692,13 @@
 .rail-chip[aria-pressed="true"],
 .rail-pick[aria-pressed="true"] { opacity: 1; outline: 2px solid #c4f450; outline-offset: 2px; }
 .rail-pick[aria-pressed="true"] { color: #000; background: #c4f450; }
-.rail-prize { font: 800 10px/1 var(--font-geist-mono), monospace; color: #c4f450; }
-.rail-score { min-width: 40px; font: 900 12px/1 var(--font-geist-mono), monospace; color: #c4f450; text-align: center; }
+.rail-prize { font: 800 10px/1 var(--font-geist-sans), sans-serif; color: #c4f450; }
+.rail-score { min-width: 40px; font: 900 12px/1 var(--font-geist-sans), sans-serif; color: #c4f450; text-align: center; }
 .rail-score small { font-weight: 700; color: #b8b3a2; }
 .rail-won {
   display: inline-block;
   padding: 4px 7px 3px;
-  font: 900 italic 11px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 11px/1 var(--font-poster);
   text-transform: uppercase;
   color: #000;
   background: #c4f450;
@@ -733,7 +749,7 @@
 .show-cards-button {
   height: 34px;
   padding: 0 14px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   text-transform: uppercase;
   color: #0c1113;
   background: #fff5de;
@@ -757,7 +773,7 @@
   gap: 7px;
   height: 34px;
   padding: 0 12px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   text-transform: uppercase;
   color: #c4f450;
   border: 2px dashed #c4f45099;
@@ -830,7 +846,10 @@
 /* The board that would have come: ghosts, so nobody mistakes it for the hand. */
 .community-board .rabbit-card { opacity: .78; filter: saturate(.55) brightness(.92); outline: 2px dashed #ff7fb8; outline-offset: 2px; }
 
-.club-board-help { padding: 0 4px; font-size: 10.5px; line-height: 1.45; color: var(--text-secondary); }
+.club-board-help { color: #b8b3a2; font-size: 12.5px; line-height: 1.45; }
+.club-board-help summary { width: fit-content; min-height: 28px; display: flex; align-items: center; color: var(--paper); font-weight: 600; text-decoration: underline; text-decoration-color: #fff5de66; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.club-board-help summary::-webkit-details-marker { display: none; }
+.club-board-help p { padding-bottom: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .dare-ticket, .dare-ticket[data-outlook], .dare-stamp, .seat-fire, .seat-fire svg, .rail-won, .show-cards-button.is-dare, .self-cards[data-shown] { animation: none; }
@@ -931,7 +950,7 @@
 .chat-pop[data-below]::after { top: auto; bottom: calc(100% - 2px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .chat-pop.is-out { animation: chat-out .26s ease-in forwards; }
 /* A Regular the server plays, saying something: paper edged in its colour. */
-.chat-pop.is-banter { border-color: #0b1012; box-shadow: -3px 3px 0 var(--c); font-style: italic; font-weight: 800; }
+.chat-pop.is-banter { border-color: #0b1012; box-shadow: -3px 3px 0 var(--c); font-style: italic; font-stretch: semi-condensed; font-family: var(--font-poster); font-weight: 900; }
 @keyframes chat-in { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
 @keyframes chat-out { to { opacity: 0; scale: .7; } }
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
@@ -953,11 +972,9 @@
   animation: vip-shimmer 2.6s linear infinite;
 }
 @keyframes vip-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
-.game-client .self-seat[data-vip="gmoney"] .self-name small { -webkit-text-fill-color: #ffd23f; }
 /* The winner's panel is bright lime, where gold can't be read: dark bronze. */
 .game-client .player-seat[data-vip="gmoney"].seat-winner .seat-name,
 .game-client .self-seat[data-vip="gmoney"].seat-winner .self-name { background-image: linear-gradient(100deg, #5c3d00 0%, #2a1d05 35%, #8a5c00 50%, #2a1d05 65%, #5c3d00 100%); }
-.game-client .self-seat[data-vip="gmoney"].seat-winner .self-name small { -webkit-text-fill-color: #2a1d05; }
 
 .chat-pop[data-vip="gmoney"] {
   background: linear-gradient(160deg, #3a2a08, #150f03);
@@ -990,7 +1007,7 @@
   display: inline-block;
   margin-left: 6px;
   padding: 0 4px;
-  font: 900 9px/14px var(--font-geist-mono), monospace;
+  font: 900 9px/14px var(--font-geist-sans), sans-serif;
   vertical-align: 1px;
   color: #ffd23f;
   background: #1b1404;
@@ -1048,16 +1065,16 @@
   animation: vip-ribbon 3.2s cubic-bezier(.2, 1.3, .4, 1) both;
 }
 .vip-ribbon b {
-  font: 900 italic clamp(22px, 6.4cqw, 54px)/1 var(--font-heading, var(--font-geist-sans)), sans-serif;
-  letter-spacing: -.02em;
+  font: italic 900 clamp(22px, 6.4cqw, 54px)/1 var(--font-poster);
+  letter-spacing: -.01em;
   text-transform: uppercase;
   color: #1b1404;
   text-shadow: 3px 3px 0 #fff3b0;
 }
 .vip-ribbon span {
   margin-top: 4px;
-  font: 800 clamp(9px, 1.6cqw, 13px)/1.2 var(--font-geist-mono), monospace;
-  letter-spacing: .2em;
+  font: 800 clamp(9px, 1.6cqw, 13px)/1.2 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: #3a2a08;
 }
@@ -1086,7 +1103,7 @@
   100% { opacity: 0; transform: translateY(calc(100cqh + 60px)) rotate(var(--rot)); }
 }
 /* The title screen knows them too, and their name turns gold as it's typed. */
-.vip-welcome b { font-style: italic; font-weight: 950; }
+.vip-welcome b { font-style: italic; font-stretch: semi-condensed; font-family: var(--font-poster); font-weight: 900; }
 input[data-vip="gmoney"] {
   color: #ffd23f !important;
   font-weight: 800;
@@ -1112,7 +1129,7 @@ input[data-vip]::placeholder { color: currentColor !important; opacity: .55; }
    was. Only in the Back Room. */
 .chat-pop.is-tell {
   padding: 4px 9px 5px; border-radius: 2px; color: #fff5de; background: #0b1012; border-color: var(--c);
-  font: italic 800 11.5px/1.2 var(--font-geist-mono), monospace; letter-spacing: -.01em; box-shadow: none;
+  font: italic 900 semi-condensed 11.5px/1.2 var(--font-poster); letter-spacing: -.01em; box-shadow: none;
 }
 .chat-pop.is-tell::before { background: var(--c); }
 .chat-pop.is-tell > span::before, .chat-pop.is-tell > span::after { content: "*"; color: var(--c); }

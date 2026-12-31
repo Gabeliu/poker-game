@@ -7,8 +7,8 @@
 [data-grade="mistake"] { --g: #ffab4a; }
 [data-grade="major"] { --g: #e0301f; }
 
-.grade-stamp { display: inline-flex; align-items: center; flex: none; gap: 0; background: var(--g); color: #0c1113; transform: skewX(-9deg); white-space: nowrap; font: italic 950 16px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; letter-spacing: -.02em; }
-.grade-stamp i { display: grid; place-items: center; align-self: stretch; min-width: 30px; padding: 0 6px; background: #0c1113; color: var(--g); box-shadow: inset 0 0 0 2px var(--g); font: 950 17px/1 var(--font-geist-mono), monospace; letter-spacing: -.12em; }
+.grade-stamp { display: inline-flex; align-items: center; flex: none; gap: 0; background: var(--g); color: #0c1113; transform: skewX(-9deg); white-space: nowrap; font: 900 semi-condensed 16px/1 var(--font-poster); text-transform: uppercase; letter-spacing: -.01em; }
+.grade-stamp i { display: grid; place-items: center; align-self: stretch; min-width: 30px; padding: 0 6px; background: #0c1113; color: var(--g); box-shadow: inset 0 0 0 2px var(--g); font: 950 17px/1 var(--font-geist-sans), sans-serif; letter-spacing: -.12em; }
 .grade-stamp b { padding: 7px 10px 6px; font-weight: 950; }
 .grade-stamp:is([data-grade="good"], [data-grade="major"]) { color: #fff5de; }
 /* The mark sits on ink: dark grades need a lighter figure there. */
@@ -17,4 +17,4 @@
 .grade-stamp[data-small] { font-size: 12.5px; }
 .grade-stamp[data-small] i { min-width: 24px; font-size: 13px; }
 .grade-stamp[data-small] b { padding: 5px 7px 4px; }
-.grade-mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; background: #0c1113; color: var(--g, #fff5de80); border: 2px solid var(--g, #fff5de40); font: 950 13px/1 var(--font-geist-mono), monospace; font-style: normal; letter-spacing: -.12em; }
+.grade-mark { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; background: #0c1113; color: var(--g, #fff5de80); border: 2px solid var(--g, #fff5de40); font: 950 13px/1 var(--font-geist-sans), sans-serif; font-style: normal; letter-spacing: -.12em; }

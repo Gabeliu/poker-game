@@ -148,14 +148,11 @@ test.describe("on a phone", () => {
     await expect(host.getByTestId("room-code")).toHaveAttribute("data-room-code", roomId, { timeout: 10_000 });
     expect(await sawJoinForm(host), "join form shown for a lower-case link").toBe(false);
 
-    // A table that doesn't exist still lands on the form, with the reason.
+    // A table that doesn't exist says so, before asking for a name.
     const stranger = await phonePage(browser);
     await stranger.goto("/table/NOPE99");
-    await stranger.getByLabel("Your display name").fill("Stranger");
-    await stranger.getByTestId("table-join-submit").click();
-
-    await confirmRegularIfAsked(stranger);
-    await expect(stranger.getByText(/This table isn't open any more/)).toBeVisible();
+    await expect(stranger.getByTestId("table-gone")).toBeVisible();
+    await expect(stranger.getByLabel("Your display name")).toHaveCount(0);
   });
 
   test("leaving a table really leaves it, and a later table isn't overwritten by the old one", async ({ browser }) => {

@@ -19,8 +19,9 @@
   padding: 0 .83em;
   min-height: 2.19em;
   font-size: clamp(21px, min(2.22cqw, 3.46cqh), 36px);
-  letter-spacing: -.04em;
-  font-weight: 950;
+  font-family: var(--font-poster);
+  font-stretch: semi-condensed;
+  font-weight: 900;
   transform: skewX(-10deg);
   text-transform: uppercase;
   transition: transform .24s cubic-bezier(.16,1.66,.37,1), box-shadow .12s;
@@ -64,10 +65,8 @@ html[data-opening] [data-slot="dialog-overlay"] { background: #050909ce; backdro
   gap: 14px;
 }
 .opening-dialog [data-slot="dialog-title"], .entry-slip h1 {
-  font: 950 clamp(24px, 6vw, 32px)/1 var(--font-geist-sans);
+  font: italic 900 semi-condensed clamp(24px, 6vw, 32px)/1.05 var(--font-poster);
   text-transform: uppercase;
-  letter-spacing: -.055em;
-  transform: skew(-9deg);
 }
 .opening-dialog [data-slot="dialog-close"] { top: 12px; right: 12px; color: var(--ink); }
 .opening-dialog [data-slot="dialog-close"]:hover { color: var(--paper); background: var(--ink); }
@@ -121,6 +120,10 @@ html[data-opening] [data-slot="dialog-overlay"] { background: #050909ce; backdro
   overflow-wrap: anywhere;
 }
 .entry-slip .opening-action { width: calc(100% - 12px); justify-content: center; }
+.entry-slip .room-code-value { font-size: 15px; color: var(--ink); }
+/* A table that has closed, a page that isn't there. */
+.entry-slip[data-lost] p { margin: 10px 0 20px; }
+.entry-slip .opening-action[data-second] { --depth: var(--ink); background: var(--paper); }
 .entry-slip button { min-height: 44px; }
 .entry-slip button[data-testid="seat-claim-request"] {
   height: auto;

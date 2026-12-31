@@ -344,8 +344,8 @@ describe("the host's automatic rebuy", () => {
     expect(room.ledger.at(-1)).toMatchObject({ playerId: bot.id, type: "additional-buy-in", amount: 5000, balanceAfter: 5000, note: "AI player rebuy" });
     const line = `${bot.displayName} is out of chips and bought back in for 5,000 chips`;
     expect(room.chatMessages.at(-1)?.text).toBe(line);
-    expect(translateMessage(line, "zh")).toBe(`${bot.displayName} 输光了筹码，重新买入了 5,000 筹码`);
-    expect(translateMessage("AI player rebuy", "zh")).toBe("AI 玩家重新买入");
+    expect(translateMessage(line, "zh")).toBe(`${bot.displayName} 输光了，补码 5,000`);
+    expect(translateMessage("AI player rebuy", "zh")).toBe("AI 玩家补码");
     // Once, not every broadcast.
     tidyBots(room, 1000 + BOT_REBUY_MS + 10);
     expect(bot.chips).toBe(5000);

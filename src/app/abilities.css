@@ -246,7 +246,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-  font: 700 var(--cap, clamp(8px, 9cqh, 13px))/1.15 var(--font-geist-mono), monospace;
+  font: 700 var(--cap, clamp(8px, 9cqh, 13px))/1.15 var(--font-geist-sans), sans-serif;
   letter-spacing: .05em;
   text-transform: uppercase;
   color: var(--paper);
@@ -342,7 +342,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .letters-ace i {
   position: relative;
   display: block;
-  font: 400 clamp(11px, 14.5cqh, 34px)/1 var(--font-ace), Georgia, serif;
+  font: 400 clamp(11px, 14.5cqh, 34px)/1 var(--font-ace), var(--font-heiti), Georgia, serif;
   font-style: normal;
   color: var(--ink);
   background: var(--paper);
@@ -385,7 +385,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   /* Sized by height, and by width so the longest name still fits: Big
      Shoulders at 900 runs about .62em a character in capitals, less room
      for the slice offset and the panel's slanted edge. */
-  font: 900 clamp(13px, min(27cqh, calc((var(--title-w, 56cqw) - 7cqw) / (var(--chars, 8) * .62))), 64px)/.84 var(--font-shark), Impact, sans-serif;
+  font: 900 clamp(13px, min(27cqh, calc((var(--title-w, 56cqw) - 7cqw) / (var(--chars, 8) * .62))), 64px)/.84 var(--font-shark), var(--font-heiti), Impact, sans-serif;
   letter-spacing: .015em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -426,7 +426,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .3em;
-  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .72))), 58px)/1.04 var(--font-riot), "Arial Black", sans-serif;
+  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .72))), 58px)/1.04 var(--font-riot), var(--font-heiti), "Arial Black", sans-serif;
   text-transform: uppercase;
   rotate: -4deg;
 }
@@ -486,7 +486,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .26em;
-  font: 400 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .6))), 60px)/1 var(--font-zip), Impact, sans-serif;
+  font: 400 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .6))), 60px)/1 var(--font-zip), var(--font-heiti), Impact, sans-serif;
   text-transform: uppercase;
 }
 .ability[data-art="left"] .letters-zip { justify-content: flex-end; }
@@ -545,7 +545,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .32em;
-  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .62))), 58px)/1.08 var(--font-jinx), "Arial Black", sans-serif;
+  font: 400 clamp(13px, min(25cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .62))), 58px)/1.08 var(--font-jinx), var(--font-heiti), "Arial Black", sans-serif;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -577,11 +577,11 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   100% { transform: none; opacity: 1; }
 }
 @keyframes jinx-face {
-  0% { font-family: var(--font-shark), Impact, sans-serif; }
-  25% { font-family: var(--font-riot), sans-serif; }
-  50% { font-family: var(--font-zip), sans-serif; }
-  75% { font-family: var(--font-ace), serif; }
-  100% { font-family: var(--font-jinx), sans-serif; }
+  0% { font-family: var(--font-shark), var(--font-heiti), Impact, sans-serif; }
+  25% { font-family: var(--font-riot), var(--font-heiti), sans-serif; }
+  50% { font-family: var(--font-zip), var(--font-heiti), sans-serif; }
+  75% { font-family: var(--font-ace), var(--font-heiti), serif; }
+  100% { font-family: var(--font-jinx), var(--font-heiti), sans-serif; }
 }
 
 /* Ghost: a soft italic that gathers out of a cloud of halftone dust —
@@ -592,7 +592,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .3em;
-  font: italic 800 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .56))), 60px)/1.04 var(--font-ghost), Georgia, serif;
+  font: italic 800 clamp(13px, min(26cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .56))), 60px)/1.04 var(--font-ghost), var(--font-heiti), Georgia, serif;
   white-space: nowrap;
 }
 .ability[data-art="left"] .letters-ghost { justify-content: flex-end; }
@@ -640,7 +640,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   justify-content: inherit;
   gap: 0 .32em;
   padding: .2em .1em;
-  font: 900 clamp(13px, min(23cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .84))), 54px)/1.02 var(--font-monarch), Georgia, serif;
+  font: 900 clamp(13px, min(23cqh, calc((var(--title-w, 56cqw) - 6cqw) / (var(--chars, 8) * .84))), 54px)/1.02 var(--font-monarch), var(--font-heiti), Georgia, serif;
   text-transform: uppercase;
   letter-spacing: .04em;
   white-space: nowrap;
@@ -691,7 +691,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   flex-wrap: wrap;
   justify-content: inherit;
   gap: 0 .45em;
-  font: 400 clamp(12px, min(19cqh, calc((var(--title-w, 56cqw) - 6cqw) / (max(var(--long, 8), var(--chars, 8) / 2 + 1) * .92 + 1))), 46px)/1.25 var(--font-gremlin), "Comic Sans MS", cursive;
+  font: 400 clamp(12px, min(19cqh, calc((var(--title-w, 56cqw) - 6cqw) / (max(var(--long, 8), var(--chars, 8) / 2 + 1) * .92 + 1))), 46px)/1.25 var(--font-gremlin), var(--font-heiti), "Comic Sans MS", cursive;
   text-transform: uppercase;
 }
 .ability[data-art="left"] .letters-gremlin { justify-content: flex-end; }
@@ -725,23 +725,22 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .letters-plain {
   --k: .8;
   --lh: 1;
-  font: 900 clamp(var(--fmin, 9px),
+  font: italic 900 semi-condensed clamp(var(--fmin, 9px),
     max(min(var(--fh, 34cqh), 100cqi / (var(--chars, 8) * var(--k))),
         min((92cqh - 12px) / (2 * var(--lh)), 100cqi / (var(--half, 8) * var(--k)))),
-    var(--fmax, 18px))/var(--lh) var(--font-geist-sans), sans-serif;
+    var(--fmax, 18px))/var(--lh) var(--font-poster);
   text-wrap: balance;
-  font-style: italic;
   text-transform: uppercase;
   color: var(--paper);
 }
-.letters-plain.letters-ace { font-family: var(--font-ace), Georgia, serif; font-style: normal; font-weight: 400; --k: .8; }
-.letters-plain.letters-shark { font-family: var(--font-shark), Impact, sans-serif; font-style: normal; --fh: 42cqh; --fmax: 22px; --k: .52; letter-spacing: .02em; }
-.letters-plain.letters-zip { font-family: var(--font-zip), Impact, sans-serif; font-style: normal; font-weight: 400; --fh: 40cqh; --fmax: 21px; --k: .63; }
-.letters-plain.letters-riot { font-family: var(--font-riot), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .69; }
-.letters-plain.letters-jinx { font-family: var(--font-jinx), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .54; }
-.letters-plain.letters-monarch { font-family: var(--font-monarch), Georgia, serif; font-style: normal; font-weight: 900; letter-spacing: .03em; --fh: 36cqh; --fmax: 19px; --k: .8; }
-.letters-plain.letters-gremlin { font-family: var(--font-gremlin), cursive; font-style: normal; font-weight: 400; --lh: 1.3; --fh: 30cqh; --fmax: 16px; --k: .87; }
-.letters-plain.letters-ghost { font-family: var(--font-ghost), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; --fh: 40cqh; --fmax: 21px; --k: .53; }
+.letters-plain.letters-ace { font-family: var(--font-ace), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; --k: .8; }
+.letters-plain.letters-shark { font-family: var(--font-shark), var(--font-heiti), Impact, sans-serif; font-style: normal; --fh: 42cqh; --fmax: 22px; --k: .52; letter-spacing: .02em; }
+.letters-plain.letters-zip { font-family: var(--font-zip), var(--font-heiti), Impact, sans-serif; font-style: normal; font-weight: 400; --fh: 40cqh; --fmax: 21px; --k: .63; }
+.letters-plain.letters-riot { font-family: var(--font-riot), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .69; }
+.letters-plain.letters-jinx { font-family: var(--font-jinx), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; --fh: 38cqh; --fmax: 20px; --k: .54; }
+.letters-plain.letters-monarch { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 900; letter-spacing: .03em; --fh: 36cqh; --fmax: 19px; --k: .8; }
+.letters-plain.letters-gremlin { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; --lh: 1.3; --fh: 30cqh; --fmax: 16px; --k: .87; }
+.letters-plain.letters-ghost { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; --fh: 40cqh; --fmax: 21px; --k: .53; -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; }
 /* Chinese characters fill their whole square, whatever the face. */
 .letters-plain:lang(zh) { --k: 1.03; }
 
@@ -771,7 +770,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   position: absolute;
   top: 6%;
   left: 9%;
-  font: 400 7cqh/1 var(--font-ace), Georgia, serif;
+  font: 400 7cqh/1 var(--font-ace), var(--font-heiti), Georgia, serif;
   color: var(--ink);
 }
 .fly-card .face svg { position: absolute; inset: 34% 16% 10%; fill: var(--ink); }
@@ -1227,7 +1226,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   white-space: nowrap;
   background: var(--paper);
   border-block: 2px solid var(--ink);
-  font: 400 6cqh/calc(8cqh - 4px) var(--font-zip), Impact, sans-serif;
+  font: 400 6cqh/calc(8cqh - 4px) var(--font-zip), var(--font-heiti), Impact, sans-serif;
   font-style: normal;
   color: var(--ink);
   animation: zip-tape-l calc(var(--dur) * .62) cubic-bezier(.3, .9, .3, 1) both;
@@ -2177,7 +2176,7 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
 .ab-stamp-face { height: 86cqh; width: auto; flex: none; }
 .ab-stamp > span { flex: 1 1 0; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .ab-stamp small {
-  font: 700 10px/1 var(--font-geist-mono), monospace;
+  font: 700 10px/1 var(--font-geist-sans), sans-serif;
   text-transform: uppercase;
   color: var(--c);
   white-space: nowrap;
@@ -2233,8 +2232,8 @@ html[data-banner] [data-sonner-toaster] { translate: 0 var(--banner-push, 0px); 
   z-index: 2;
   top: 16cqh;
   left: 46cqw;
-  font: 800 clamp(8px, 8cqh, 13px)/1 var(--font-geist-mono), monospace;
-  letter-spacing: .12em;
+  font: 800 clamp(8px, 8cqh, 13px)/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: var(--ink);
   background: var(--paper);

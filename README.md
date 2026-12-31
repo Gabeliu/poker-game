@@ -19,6 +19,8 @@ Repo: [github.com/Gabeliu/poker-game](https://github.com/Gabeliu/poker-game)
 
 - Private tables (up to 8 seats) with a shareable link; the host approves buy-ins and can top up
   or rebuy mid-hand (extra chips are queued and applied automatically at the start of the next hand)
+- A buy-in sheet everyone at the table can open: totals and who's up or down, every buy-in with its
+  time, and your own chips hand by hand
 - No-limit hold'em with correct side pots, split pots, and odd-chip handling
 - **Run it once / twice** when exactly two players are all-in: a 10-second decision (any "once",
   or no answer, means once), hole cards stay hidden until it's decided, then Run 1 is dealt and

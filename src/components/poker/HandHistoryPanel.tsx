@@ -3,7 +3,6 @@
 import { PlayingCard } from "./PlayingCard";
 import { exactIfShort, shortSignedChips } from "@/lib/format";
 import { describeMadeHand } from "@/lib/madeHand";
-import { cn } from "@/lib/utils";
 import type { HandHistoryEntry } from "@/lib/types";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { Dict } from "@/lib/i18n";
@@ -56,53 +55,34 @@ export function HandHistoryPanel({ entries }: { entries: HandHistoryEntry[] }) {
               <div
                 key={`${entry.handNumber}-${i}`}
                 data-testid="hand-history-entry"
-                data-went={entry.netChange > 0 ? "up" : entry.netChange < 0 ? "down" : "level"}
-                className="history-row flex flex-col gap-1.5"
+                className="history-row"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex shrink-0 items-center gap-1">
-                    {entry.holeCards.length > 0 ? (
-                      entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" instant />)
-                    ) : (
-                      <span className="text-[11px] text-[var(--text-secondary)]">{t.history.satOut}</span>
-                    )}
-                  </div>
-                  {said && (
-                    <span
-                      className="min-w-0 flex-1 wrap-anywhere text-[11px] leading-tight text-[var(--text-primary)]"
-                      data-testid="hand-history-outcome"
-                      title={said}
-                    >
-                      {said}
-                    </span>
+                <div className="flex items-center gap-1">
+                  {entry.holeCards.length > 0 ? (
+                    entry.holeCards.map((card, ci) => <PlayingCard key={ci} card={card} size="xs" instant />)
+                  ) : (
+                    <span className="text-xs text-[var(--text-secondary)]">{t.history.satOut}</span>
                   )}
-                  <div className="flex shrink-0 flex-col items-end">
-                    <span
-                      title={exactIfShort(entry.netChange)}
-                      className={cn(
-                        "text-sm font-bold tabular-nums",
-                        entry.netChange > 0
-                          ? "text-[var(--positive)]"
-                          : entry.netChange < 0
-                            ? "text-[var(--danger)]"
-                            : "text-[var(--text-secondary)]"
-                      )}
-                    >
-                      {shortSignedChips(entry.netChange)}
-                    </span>
-                    <span className="text-[10px] text-[var(--text-secondary)]">#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</span>
-                  </div>
                 </div>
+                <span
+                  className="history-net"
+                  data-went={entry.netChange > 0 ? "up" : entry.netChange < 0 ? "down" : "level"}
+                  title={exactIfShort(entry.netChange)}
+                >
+                  {shortSignedChips(entry.netChange)}
+                </span>
+                <p className="history-said">
+                  {said && <span data-testid="hand-history-outcome">{said}</span>}
+                  <small>#{entry.handNumber} · {timeAgo(entry.createdAt, t)}</small>
+                </p>
                 {boards.map((board, bi) => (
                   <div
                     key={bi}
-                    className="flex items-center gap-0.5"
+                    className="history-board"
                     data-testid="hand-history-board"
                     aria-label={boards.length > 1 ? t.history.boardRun(bi + 1) : t.history.board}
                   >
-                    {boards.length > 1 && (
-                      <span className="mr-1 w-6 text-[10px] font-semibold text-[var(--text-secondary)]">{t.dock.runTag(bi + 1)}</span>
-                    )}
+                    {boards.length > 1 && <span>{t.dock.runTag(bi + 1)}</span>}
                     {board.map((card, ci) => (
                       <PlayingCard key={ci} card={card} size="xs" instant />
                     ))}

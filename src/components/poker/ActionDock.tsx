@@ -465,7 +465,7 @@ function ResultSummary({ room }: { room: ClientRoomView }) {
               ? "text-[var(--danger)]"
               : "text-[var(--text-secondary)]";
         return (
-          <div key={player.id} data-testid="result-row" data-player-name={player.displayName} className="flex items-center gap-3 text-left text-sm">
+          <div key={player.id} data-testid="result-row" data-player-name={player.displayName} data-won={summary.netChange > 0 || undefined} className="flex items-center gap-3 text-left text-sm">
             <div className="flex gap-1" aria-label={t.dock.revealedCards}>
               {result.revealedHands[player.id]?.cards.map((card, i) => <PlayingCard key={i} card={card} size="sm" instant />)}
             </div>

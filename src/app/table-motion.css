@@ -42,11 +42,11 @@
   80% { transform: rotate(90deg) scale(1.08); opacity: .56; }
 }
 .table-lobby h1 {
-  font-family: var(--font-display), Georgia, serif; font-weight: 700; font-style: italic;
+  font-family: var(--font-poster); font-weight: 900; font-style: italic; font-stretch: semi-condensed;
   color: var(--paper); text-shadow: 0 3px var(--ink);
 }
 .table-lobby h1 { line-height: 1.2; padding: 0 .18em .1em; }
-.table-lobby :is(.room-eyebrow, .lobby-hint, .table-stakes, .seated-count) { color: #dcf4d8; }
+.table-lobby :is(.lobby-hint, .table-stakes, .seated-count) { color: #dcf4d8; }
 .poker-table .empty-seat-recessive {
   background: transparent; border-color: transparent; box-shadow: none; opacity: .52 !important;
 }
@@ -96,7 +96,6 @@
   50% { transform: translateY(-5px) scale(.92,1.1) rotate(-14deg); }
   78% { transform: scale(1.06,.94) rotate(-5deg); }
 }
-.game-client .winner-summary { background: #132529; box-shadow: 0 4px #061516; border-color: #396259; backdrop-filter: none; }
 .game-client .poker-action {
   background: var(--key-color); color: #10252a; border: 0; font-weight: 850;
   box-shadow: inset 0 2px #ffffff42, 0 4px var(--key-base), 0 6px #040d10;
@@ -149,7 +148,7 @@
 .card-back-brand { width: 90%; background: #122f3a; border-radius: 50%; color: #cdf778; padding: 10%; }
 .table-deck .card-back { border-width: 1px; padding: 0; }
 .held-cards .card-3d { transition: translate .25s cubic-bezier(.17,1.65,.35,1), rotate .24s, opacity .24s; }
-.held-cards[data-folded=true] .card-3d { opacity: .32; translate: 0 8%; rotate: 5deg; }
+.held-cards[data-folded=true] .card-3d { filter: grayscale(.55) brightness(.5); }
 @media (hover:hover) {
   .held-cards[data-folded=false] .card-3d:hover { translate: 0 -10%; rotate: calc(var(--card-rot) * -.7); z-index: 2; }
 }

@@ -107,7 +107,6 @@ export function OwnerBoard() {
   return (
     <main className="owner-page">
       <header className="owner-head">
-        <p className="owner-eyebrow">{t.owner.eyebrow}</p>
         <h1>{t.owner.title}</h1>
         {ready && (
           <p className="owner-sub">

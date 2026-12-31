@@ -82,7 +82,7 @@ export const en = {
     guideIntro: "Private, no-limit Texas Hold’em for 2–8 friends. Play chips only. No account needed.",
     guideSteps: [
       ["Get everyone in.", "Create a table, set the blinds and send the invite link. Got a code? Pick Join Table and paste it in."],
-      ["Grab a seat.", "Request your chips. The host sets buy-in limits, approves or declines requests and can check the ledger."],
+      ["Grab a seat.", "Request your chips. The host approves them, and everyone can see who bought in for what."],
       ["Deal the first hand.", "Once two players are seated with chips, the host can start. You get two private cards. Five shared cards come out in three rounds."],
       ["Take the pot.", "Check or bet when play reaches you. Facing a bet, call, raise or fold. The best five-card hand wins, or the last player left if everyone else folds."],
     ] as [string, string][],
@@ -316,7 +316,6 @@ export const en = {
   },
 
   table: {
-    privateTable: "Your private table",
     game: "No Limit Hold’em",
     seated: (n: number) => `${n} / 8 players seated`,
     startHand: "Start Hand",
@@ -650,11 +649,17 @@ export const en = {
     unread: "New messages",
   },
 
-  /** The host's sheet of what everyone has bought in for. */
+  /** The sheet of what everyone has bought in for, and when. */
   buyIns: {
-    open: "Everyone's buy-ins, and your chip history",
-    title: "Everyone's buy-ins",
-    onlyYou: "Only you, as host, can see this.",
+    title: "Buy-ins",
+    everyoneSees: "Everyone at the table can see this.",
+    tabTotals: "Totals",
+    tabHistory: "History",
+    tabMine: "Your chips",
+    none: "Nobody has bought in yet.",
+    first: "First buy-in",
+    added: (sum: string) => `Added chips · ${sum} in total`,
+    times: (n: number) => `${n} buy-ins`,
     boughtIn: "Bought in",
     now: "Now",
     net: "Up / down",
@@ -731,7 +736,7 @@ export const en = {
       "Please join under a different name.",
     ] as [string, string, string],
     cardLabel: (name: string) => `Seat request for ${name}`,
-    eyebrow: "Seat request",
+    heading: "Seat request",
     says: (name: string, own: boolean): ReactNode => <>Someone on another browser or device says they&rsquo;re <strong>{name}</strong> and wants {own ? "your" : "that"} seat back.</>,
     ownNote: "If that's you switching devices, approve — this screen will be signed out of the seat.",
     holderOnline: (name: string) => `${name} is still connected on their current device. Approving signs that device out.`,
@@ -751,7 +756,13 @@ export const en = {
     reconnecting: "Reconnecting…",
     finding: "Finding your table…",
     takingSeat: "Taking your seat…",
-    tableGone: "This table isn't open any more — check the code, or ask the host for a new link.",
+    goneTitle: "This table has closed",
+    tableGone: "Check the code, or ask the host for a new link.",
+    lostTitle: "Nothing on this one",
+    lostLine: "There’s no page at this address.",
+    brokeTitle: "Misdeal",
+    brokeLine: "Something went wrong on this page. Your seat and chips are safe on the table.",
+    tryAgain: "Deal it again",
     rejected: (name: string) => `The host didn’t give you ${name}’s seat.`,
     isThatYou: "Is that you?",
     joinedAs: (name: string) => `If you joined as ${name} from another browser or device, the host can give you that seat back, chips and all.`,
@@ -1013,6 +1024,7 @@ export const en = {
     rabbitHint: "See the cards that would have come. Just for fun: the hand is over.",
     rabbit: "Rabbit hunt",
     repTitle: "Tonight’s Rep",
+    repHow: "How to earn Rep",
     repHelp: "Rep is for bragging, never chips. Earn it by clearing the Regular’s mission, by winning the pot that ends someone’s winning run, or by calling cards and pots from the rail once you’ve folded. Tap someone’s picture to throw them a rose, or a tomato.",
     repTonight: (rep: number, title: string) => `${rep} Rep tonight · ${title}`,
     titles: { royalty: "Club royalty", legend: "Rail legend", sharp: "Card sharp", regular: "Regular", new: "New face" } as Record<RepTier, string>,
@@ -1030,7 +1042,6 @@ export const en = {
     dAgo: (n: number) => `${n} d ago`,
     error: (status: number) => `Error ${status}`,
     unreachable: "Couldn't reach the server.",
-    eyebrow: `${GAME_NAME} · owner only`,
     title: "Who’s played",
     summary: (players: number, week: number, now: number) =>
       `${players} ${players === 1 ? "player" : "players"} · ${week} played this week · ${now} at a table now`,

@@ -3,70 +3,88 @@
 import { Bot } from "lucide-react";
 import type { BuyInSummary } from "@/lib/types";
 import { exactIfShort, formatChips, formatSignedChips, shortChips } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { useT } from "@/lib/i18n/LanguageProvider";
+import { HTML_LANG } from "@/lib/i18n/lang";
+import { useLang, useT } from "@/lib/i18n/LanguageProvider";
 
-/** The host's sheet: what everyone has bought in for, what they have now, and
- * so how far up or down they are. People who've left stay on it. Only the
- * host's client is ever sent this (buyInSummary on the server). */
+function Who({ row, meId }: { row: BuyInSummary; meId: string | null }) {
+  const t = useT();
+  return (
+    <span className="ledger-who">
+      {row.bot && <Bot aria-label={t.bots.tag} />}
+      {row.name}{row.playerId === meId && <small> {t.table.you}</small>}
+    </span>
+  );
+}
+
+/** What everyone has bought in for, what they have now, and so how far up or
+ * down they are. People who've left stay on it. */
 export function BuyInsTable({ rows, meId }: { rows: BuyInSummary[]; meId: string | null }) {
   const t = useT();
   const total = rows.reduce((s, r) => s + r.total, 0);
   const now = rows.reduce((s, r) => s + r.stack, 0);
-  const Net = ({ n }: { n: number }) => (
-    <td className={cn("py-1.5 pl-2 text-right font-semibold", n > 0 ? "text-[var(--positive)]" : n < 0 ? "text-destructive" : "text-muted-foreground")} title={exactIfShort(Math.abs(n))}>
-      {n === 0 ? "0" : `${n > 0 ? "+" : "−"}${shortChips(Math.abs(n))}`}
-    </td>
-  );
   return (
-    <div data-testid="buyins-table">
-      <p className="panel-title">{t.buyIns.title}</p>
-      <p className="mt-2 mb-1.5 text-[11px] text-[var(--text-secondary)]">{t.buyIns.onlyYou}</p>
-      <div className="max-h-[min(18rem,46dvh)] overflow-y-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="text-left text-[11px] text-[var(--text-secondary)] [&>th]:pb-1 [&>th]:font-medium">
-              <th>{t.common.player}</th>
-              <th className="pl-2 text-right">{t.buyIns.boughtIn}</th>
-              <th className="pl-2 text-right">{t.buyIns.now}</th>
-              <th className="pl-2 text-right">{t.buyIns.net}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.playerId} className="border-t border-white/8 align-top" data-testid="buyins-row" data-player-name={r.name} data-total={r.total} data-net={r.stack - r.total}>
-                <td className="py-1.5">
-                  <span className="font-medium wrap-anywhere">
-                    {r.bot && <Bot className="mr-1 inline h-3 w-3 align-[-1px] text-[var(--accent-lime)]" aria-label={t.bots.tag} />}
-                    {r.name}{r.playerId === meId && <span className="text-muted-foreground"> {t.table.you}</span>}
-                  </span>
-                  <span className="block text-[11px] leading-snug text-muted-foreground">
-                    {r.left && <>{t.buyIns.left}{r.amounts.length > 1 ? " · " : ""}</>}
-                    {r.amounts.length > 1 ? r.amounts.map((a) => formatChips(a)).join(" + ") : r.amounts.length === 0 && !r.left ? t.players.awaitingBuyIn : ""}
-                  </span>
+    <div className="ledger" data-testid="buyins-table">
+      <table>
+        <thead>
+          <tr><th>{t.common.player}</th><th>{t.buyIns.boughtIn}</th><th>{t.buyIns.now}</th><th>{t.buyIns.net}</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const net = r.stack - r.total;
+            const under = r.left ? t.buyIns.left : r.buys.length === 0 ? t.players.awaitingBuyIn : r.buys.length > 1 ? t.buyIns.times(r.buys.length) : "";
+            return (
+              <tr key={r.playerId} data-testid="buyins-row" data-player-name={r.name} data-total={r.total} data-net={net} data-left={r.left}>
+                <td><Who row={r} meId={meId} />{under && <small className="ledger-under">{under}</small>}</td>
+                <td title={exactIfShort(r.total)}>{shortChips(r.total)}</td>
+                <td title={exactIfShort(r.stack)}>{shortChips(r.stack)}</td>
+                <td title={exactIfShort(Math.abs(net))} data-up={net > 0 || undefined} data-down={net < 0 || undefined}>
+                  {net === 0 ? "0" : `${net > 0 ? "+" : "−"}${shortChips(Math.abs(net))}`}
                 </td>
-                <td className="py-1.5 pl-2 text-right" title={exactIfShort(r.total)}>{shortChips(r.total)}</td>
-                <td className="py-1.5 pl-2 text-right" title={exactIfShort(r.stack)}>{shortChips(r.stack)}</td>
-                <Net n={r.stack - r.total} />
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-white/20 font-semibold" data-testid="buyins-total" data-total={total}>
-              <td className="pt-1.5">{t.buyIns.total}</td>
-              <td className="pt-1.5 pl-2 text-right" title={exactIfShort(total)}>{shortChips(total)}</td>
-              <td className="pt-1.5 pl-2 text-right" title={exactIfShort(now)}>{shortChips(now)}</td>
-              <td />
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr data-testid="buyins-total" data-total={total}>
+            <td>{t.buyIns.total}</td>
+            <td title={exactIfShort(total)}>{shortChips(total)}</td>
+            <td title={exactIfShort(now)}>{shortChips(now)}</td>
+            <td />
+          </tr>
+        </tfoot>
+      </table>
     </div>
+  );
+}
+
+/** Every buy-in at the table, the latest first: when, who, and what it took
+ * their total to. */
+export function BuyInHistory({ rows, meId }: { rows: BuyInSummary[]; meId: string | null }) {
+  const t = useT();
+  const { lang } = useLang();
+  const clock = new Intl.DateTimeFormat(HTML_LANG[lang], { hour: "2-digit", minute: "2-digit", hour12: false });
+  const all = rows
+    .flatMap((row) => row.buys.map((buy, i) => ({ row, ...buy, nth: i, sum: row.buys.slice(0, i + 1).reduce((s, b) => s + b.amount, 0) })))
+    .sort((a, b) => b.at - a.at);
+  if (all.length === 0) return <p className="ledger ledger-empty">{t.buyIns.none}</p>;
+  return (
+    <ol className="ledger ledger-list ledger-history" data-testid="buyins-history">
+      {all.map((b) => (
+        <li key={`${b.row.playerId}-${b.nth}`} data-testid="buyins-entry" data-player-name={b.row.name} data-amount={b.amount}>
+          <time dateTime={new Date(b.at).toISOString()} title={new Date(b.at).toLocaleString(HTML_LANG[lang])}>{clock.format(b.at)}</time>
+          <span>
+            <Who row={b.row} meId={meId} />
+            <small className="ledger-under">{b.nth === 0 ? t.buyIns.first : t.buyIns.added(formatChips(b.sum))}</small>
+          </span>
+          <b>{b.nth === 0 ? formatChips(b.amount) : formatSignedChips(b.amount)}</b>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 /** One player's, in a line, for the host's menu and the settings' player list. */
 export function buyInLine(row: BuyInSummary | undefined, t: ReturnType<typeof useT>): string | null {
-  if (!row || row.amounts.length === 0) return null;
-  return t.buyIns.line(formatChips(row.total), row.amounts.length, formatSignedChips(row.stack - row.total));
+  if (!row || row.buys.length === 0) return null;
+  return t.buyIns.line(formatChips(row.total), row.buys.length, formatSignedChips(row.stack - row.total));
 }

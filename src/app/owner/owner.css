@@ -13,13 +13,12 @@
   font-family: var(--font-geist-sans), sans-serif;
 }
 .owner-head { margin-bottom: 22px; }
-.owner-eyebrow { font: 800 11px/1 var(--font-geist-mono), monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--acid); }
-.owner-head h1 { margin-top: 8px; font: 950 italic clamp(34px, 6vw, 60px)/1 var(--font-geist-sans), sans-serif; letter-spacing: -.03em; text-transform: uppercase; }
+.owner-head h1 { font: italic 900 semi-condensed clamp(34px, 6vw, 60px)/1 var(--font-poster); text-transform: uppercase; }
 .owner-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; font-size: 14px; color: #d9d2bd; }
 .owner-refresh, .owner-key button {
   height: 32px;
   padding: 0 14px;
-  font: 900 italic 12px/1 var(--font-geist-sans), sans-serif;
+  font: italic 900 semi-condensed 12px/1 var(--font-poster);
   text-transform: uppercase;
   color: var(--ink);
   background: var(--acid);
@@ -29,7 +28,7 @@
   cursor: pointer;
 }
 .owner-key { display: grid; gap: 8px; max-width: 360px; padding: 18px; background: #151c1f; border: 2px solid var(--paper); box-shadow: -6px 6px 0 #000; }
-.owner-key label { font: 800 11px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; text-transform: uppercase; }
+.owner-key label { font: 800 11px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 .owner-key div { display: flex; gap: 10px; }
 .owner-key input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; font-size: 16px; color: var(--paper); background: var(--ink); border: 2px solid var(--paper); outline: none; }
 .owner-key input:focus { border-color: var(--acid); }
@@ -39,20 +38,20 @@
 .owner-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
 @media (max-width: 1640px) { .owner-grid { grid-template-columns: minmax(0, 1fr); } }
 .owner-card { min-width: 0; padding: 16px; background: #151c1f; border: 2px solid #fff5de33; box-shadow: -6px 6px 0 #000; }
-.owner-card h2 { display: inline-block; margin-bottom: 12px; padding: 3px 12px 4px; font: 950 italic 15px/1 var(--font-geist-sans), sans-serif; text-transform: uppercase; color: var(--ink); background: var(--paper); transform: skewX(-9deg); }
+.owner-card h2 { display: inline-block; margin-bottom: 12px; padding: 3px 12px 4px; font: 900 semi-condensed 15px/1 var(--font-poster); text-transform: uppercase; color: var(--ink); background: var(--paper); transform: skewX(-9deg); }
 .owner-scroll { overflow-x: auto; }
 .owner-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
-.owner-table th { padding: 6px 10px; font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .12em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
+.owner-table th { padding: 6px 10px; font: 800 10px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
 .owner-table td { padding: 8px 10px; vertical-align: top; border-bottom: 1px solid #fff5de14; }
 .owner-table small { display: block; margin-top: 3px; font-size: 11.5px; color: #a8a393; }
-.owner-table a { color: #9fd8ff; font-family: var(--font-geist-mono), monospace; overflow-wrap: anywhere; text-underline-offset: 2px; }
+.owner-table a { color: #9fd8ff; font-family: var(--font-geist-sans), sans-serif; overflow-wrap: anywhere; text-underline-offset: 2px; }
 .owner-table .owner-live { color: var(--acid); font-weight: 800; }
 .owner-live::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--acid); }
 .owner-table .owner-shared { max-width: 190px; white-space: normal; color: #ffd23f; }
 .owner-places summary { margin-top: 4px; font-size: 11.5px; color: #d9d2bd; cursor: pointer; }
-.owner-places div { margin-top: 6px; padding-left: 8px; border-left: 2px solid #fff5de33; }
+.owner-places div { margin-top: 6px; padding-left: 10px; }
 .owner-table tbody tr:hover { background: #fff5de0a; }
-.owner-table .num { text-align: right; font-family: var(--font-geist-mono), monospace; }
+.owner-table .num { text-align: right; font-family: var(--font-geist-sans), sans-serif; }
 .owner-table .up { color: var(--acid); }
 .owner-table .down { color: #ff8a7f; }
 .owner-table-name { max-width: 180px; white-space: normal; color: #d9d2bd; }
@@ -64,15 +63,15 @@
 .owner-feed { display: grid; gap: 2px; max-height: 70vh; overflow-y: auto; font-size: 13px; }
 .owner-feed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 7px 4px; border-bottom: 1px solid #fff5de14; }
 .owner-feed span { color: #d9d2bd; }
-.owner-feed time { margin-left: auto; font: 11px/1 var(--font-geist-mono), monospace; color: #8f8b80; }
+.owner-feed time { margin-left: auto; font: 11px/1 var(--font-geist-sans), sans-serif; color: #8f8b80; }
 /* AI players: their own card under the others, a small table that stays a table on a phone. */
 .owner-ai { grid-column: 1 / -1; max-width: 760px; }
 .owner-ai-now { margin-bottom: 10px; font-size: 13px; color: #d9d2bd; }
 .owner-ai-now .owner-live { color: var(--acid); font-weight: 800; }
 .owner-ai-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
-.owner-ai-table th { padding: 6px 8px; font: 800 10px/1 var(--font-geist-mono), monospace; letter-spacing: .1em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
+.owner-ai-table th { padding: 6px 8px; font: 800 10px/1 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; text-align: left; color: #b8b3a2; border-bottom: 2px solid #fff5de33; }
 .owner-ai-table td { padding: 7px 8px; border-bottom: 1px solid #fff5de14; }
-.owner-ai-table .num { text-align: right; font-family: var(--font-geist-mono), monospace; }
+.owner-ai-table .num { text-align: right; font-family: var(--font-geist-sans), sans-serif; }
 .owner-ai-table tr[data-level="all"] td { font-weight: 850; border-top: 2px solid #fff5de33; }
 .owner-ai-table .up { color: var(--acid); }
 .owner-ai-table .down { color: #ff8a7f; }
@@ -87,7 +86,7 @@
   .owner-table tr { display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 0; border-bottom: 2px solid #fff5de26; }
   .owner-table td { grid-column: 1 / -1; padding: 4px 0; border: 0; }
   .owner-table td[data-label] { position: relative; min-height: 26px; padding-left: 108px; text-align: left; overflow-wrap: anywhere; }
-  .owner-table td[data-label]::before { content: attr(data-label); position: absolute; left: 0; top: 7px; width: 100px; font: 800 10px/1.2 var(--font-geist-mono), monospace; letter-spacing: .06em; text-transform: uppercase; color: #b8b3a2; }
+  .owner-table td[data-label]::before { content: attr(data-label); position: absolute; left: 0; top: 7px; width: 100px; font: 800 10px/1.2 var(--font-geist-sans), sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #b8b3a2; }
   .owner-table td.num { grid-column: auto; padding: 22px 0 4px; }
   .owner-name { font-size: 17px; }
   .owner-table .owner-shared, .owner-table-name { max-width: none; }

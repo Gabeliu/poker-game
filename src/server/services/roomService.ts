@@ -328,14 +328,14 @@ function inTheDark(room: RoomState, player: Player): boolean {
   );
 }
 
-/** Everyone's buy-ins, from the ledger, for the host: those at the table by
- * seat, then those who've left. */
+/** Everyone's buy-ins, from the ledger: those at the table by seat, then
+ * those who've left. */
 export function buyInSummary(room: RoomState): BuyInSummary[] {
   const row = (playerId: string, name: string, stack: number): BuyInSummary => {
-    const amounts = room.ledger
+    const buys = room.ledger
       .filter((e) => e.playerId === playerId && (e.type === "initial-buy-in" || e.type === "additional-buy-in"))
-      .map((e) => e.amount);
-    return { playerId, name, amounts, total: amounts.reduce((s, a) => s + a, 0), stack };
+      .map((e) => ({ amount: e.amount, at: e.createdAt }));
+    return { playerId, name, buys, total: buys.reduce((s, b) => s + b.amount, 0), stack };
   };
   return [
     ...[...room.players].sort((a, b) => (a.seat ?? MAX_SEATS) - (b.seat ?? MAX_SEATS)).map((p) => ({
@@ -366,7 +366,7 @@ export function buildClientView(room: RoomState, viewerPlayerId: string | null):
     ledger: viewer ? rest.ledger.filter((e) => e.playerId === viewer.id) : [],
     // G-Money's own business, unless it's on with other people here.
     ...(assist && (assist.open || assist.by === viewer?.id) && { assist }),
-    ...(viewer?.id === room.hostPlayerId && !room.run && !room.academy && { buyIns: buyInSummary(room) }),
+    ...(viewer && !room.run && !room.academy && { buyIns: buyInSummary(room) }),
     players: players.map((p) =>
       p.id === viewerPlayerId
         ? { ...toPublicPlayer(p, "self"), holeCards: seen }

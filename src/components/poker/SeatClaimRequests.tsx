@@ -56,7 +56,7 @@ function SeatClaimCard({ room, claim, onResolve }: SeatClaimRequestsProps & { cl
 
   return (
     <div className="seat-claim-card" data-testid="seat-claim-card" data-claim-name={claim.playerDisplayName} role="group" aria-label={t.seatClaim.cardLabel(claim.playerDisplayName)}>
-      <p className="seat-claim-eyebrow">{t.seatClaim.eyebrow}</p>
+      <h3 className="seat-claim-head">{t.seatClaim.heading}</h3>
       {!rejecting ? (
         <>
           <div className="seat-claim-who">

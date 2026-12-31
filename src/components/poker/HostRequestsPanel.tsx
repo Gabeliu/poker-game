@@ -75,7 +75,7 @@ export function HostRequestsPanel({ requests, players, onResolve, hideFloating }
           {pending.length === 0 ? (
             <p className="px-2 py-2 text-sm text-[var(--text-primary)]">{t.host.noRequests}</p>
           ) : (
-            <div className="flex flex-col gap-2 p-1">
+            <div className="request-list">
               {pending.map((req) => (
                 <div key={req.id} data-testid="buyin-request-row">
                   <BuyInRequest

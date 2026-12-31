@@ -48,7 +48,7 @@ describe("room + buy-in lifecycle", () => {
     expect(room.players.find((p) => p.id === carolId)!.chips).toBe(1000);
   });
 
-  it("shows the host, and nobody else, what everyone has bought in for", () => {
+  it("shows everyone at the table what each player has bought in for, and when", () => {
     const { room, playerId: hostId } = createRoom("Gabriel", { smallBlind: 5, bigBlind: 10 });
     const { playerId: bobId } = joinRoom(room.id, "Bob");
     takeSeat(room, bobId, 3);
@@ -61,18 +61,19 @@ describe("room + buy-in lifecycle", () => {
     requestBuyIn(room, bobId, 9999, "topup"); // turned down: never counted
     resolveBuyInRequest(room, room.buyInRequests.at(-1)!.id, false);
     const sheet = () => buildClientView(room, hostId).buyIns!;
-    expect(sheet().find((b) => b.playerId === bobId)).toEqual({ playerId: bobId, name: "Bob", amounts: [1000], total: 1000, stack: 1000 });
+    const bobs1000 = { amount: 1000, at: room.ledger.find((e) => e.playerId === bobId)!.createdAt };
+    expect(sheet().find((b) => b.playerId === bobId)).toEqual({ playerId: bobId, name: "Bob", buys: [bobs1000], total: 1000, stack: 1000 });
 
     startHand(room, new Deck());
     expect(sheet().map((b) => b.stack)).toEqual([2000, 1000]); // the blinds are still theirs, for now
     buy(bobId, 500, "topup"); // added at the next deal
-    expect(sheet().find((b) => b.playerId === bobId)).toMatchObject({ amounts: [1000, 500], total: 1500, stack: 1500 });
+    expect(sheet().find((b) => b.playerId === bobId)).toMatchObject({ buys: [bobs1000, { amount: 500 }], total: 1500, stack: 1500 });
     submitAction(room, new Deck(), room.hand.activePlayerId!, { action: "fold" });
     const total = (key: "total" | "stack") => sheet().reduce((s, b) => s + b[key], 0);
     expect([total("total"), total("stack")]).toEqual([3500, 3500]);
 
-    // Bob can't see it, nor can anyone watching.
-    expect(buildClientView(room, bobId).buyIns).toBeUndefined();
+    // The same sheet for Bob; nothing for anyone who hasn't joined.
+    expect(buildClientView(room, bobId).buyIns).toEqual(sheet());
     expect(buildClientView(room, null).buyIns).toBeUndefined();
 
     // Gone, but still on the sheet.
