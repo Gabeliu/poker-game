@@ -10,6 +10,7 @@
 @import "./table-fun.css";
 @import "./cindy.css";
 @import "./tycoon.css";
+@import "./kraken.css";
 @import "./table-panels.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -287,4 +288,11 @@ html:lang(zh) body { --font-geist-sans: var(--sans-latin), var(--font-cjk); --fo
   to {
     visibility: hidden;
   }
+}
+
+/* A key that lifts under the pointer keeps the ground it left: pointed at by
+   its bottom edge, it would otherwise drop back, lift again, and shake. */
+@media (hover: hover) {
+  :is(.poker-action, .room-primary, [data-testid="start-hand-button"], .rail-chip, .show-cards-button, .pick-go, .br-tile, .br-door):not(:disabled):hover::after { content: ""; position: absolute; inset: auto 0 -7px; height: 9px; }
+  .held-cards[data-folded=false] .card-3d:hover::after { content: ""; position: absolute; inset: auto 0 -11%; height: 13%; }
 }

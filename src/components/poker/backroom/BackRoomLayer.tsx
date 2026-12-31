@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import type { ClientRoomView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BossOutcome, BossVersus, SecondCase } from "./Boss";
+import { CloserLine, KrakenReveal, useHatch } from "./Hatch";
 import { StageFigure, stageColours, stageName } from "./StageArt";
 import "./back-room.css";
 
@@ -68,13 +69,18 @@ export function BackRoomLayer(props: LayerProps) {
   }, [covering]);
 
   const boss = stage === BOSS;
+  // The game that beats the last of them: something comes up from the floor.
+  const [hatchOpen, setHatchOpen] = useState(false);
+  const hatch = useHatch(before, run.status === "won");
+  const ends = { left: hatch.left, onHatch: hatch.opened ? () => setHatchOpen(true) : undefined };
+  if (hatchOpen) return <KrakenReveal onDone={props.onLeave} />;
   return (
     <>
       {boss && <SecondCase room={room} run={run} />}
       {versus && <Versus {...props} parting={!ready} />}
       {outcome && (boss
-        ? <BossOutcome run={run} me={mineIn(room)} before={before} onLeave={props.onLeave} onPlay={() => props.onPlay(run.stage)} />
-        : <Outcome {...props} before={before} />)}
+        ? <BossOutcome run={run} me={mineIn(room)} before={before} {...ends} onLeave={props.onLeave} onPlay={() => props.onPlay(run.stage)} />
+        : <Outcome {...props} before={before} {...ends} />)}
     </>
   );
 }
@@ -159,7 +165,7 @@ function Versus({ room, run, onDeal, onLeave, parting }: LayerProps & { parting:
 
 // ---------------------------------------------------------------- after
 
-function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: ReturnType<typeof getProgress> }) {
+function Outcome({ room, run, before, left, onHatch, onLeave, onPlay }: LayerProps & { before: ReturnType<typeof getProgress>; left: number; onHatch?: () => void }) {
   const t = useT();
   const words = t.backRoom;
   const progress = useProgress();
@@ -221,8 +227,11 @@ function Outcome({ room, run, before, onLeave, onPlay }: LayerProps & { before: 
         ) : !won ? (
           <p className="oc-hint">{solo ? words.hint(name) : words.hintHouse}</p>
         ) : null}
+        <CloserLine left={left} />
         <div className="oc-keys">
-          {next ? (
+          {onHatch ? (
+            <button type="button" autoFocus className="opening-action" onClick={onHatch} data-testid="outcome-hatch">{words.kraken.knock} <ArrowRight /></button>
+          ) : next ? (
             <button type="button" autoFocus className="opening-action" onClick={() => onPlay(run.stage + 1)} data-testid="outcome-next">
               {next.id === "house" ? words.nextHouse : next === BOSS ? words.nextBoss : words.next(stageName(next.id, t))} <ArrowRight />
             </button>

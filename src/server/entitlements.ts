@@ -1,11 +1,15 @@
-import { ENTITLEMENTS, type Entitlement } from "@/lib/entitlements";
+import { cleanProgress } from "@/lib/backRoom";
+import { ENTITLEMENTS, earnedBy, type Entitlement } from "@/lib/entitlements";
 import type { VipKind } from "@/lib/vip";
 
 /**
  * Who has unlocked what. Asked once as a player opens or joins a table; the
  * answer goes on their seat (Player.unlocks), and setPlayerCharacter in
- * roomService refuses any premium character that isn't in it. Nothing a
- * client sends counts: not the name typed in, not the character asked for.
+ * roomService refuses any locked character that isn't in it. Nothing a
+ * client asks for counts: not the name typed in, not the character picked.
+ * The one thing taken on trust is `wins`, since Back Room wins are only
+ * kept on the player's own device (there are no accounts); all it can open
+ * is a look.
  *
  * Each way of owning something is a source below. Selling a character later
  * means one more of them, looking up what this player has bought, and
@@ -16,15 +20,20 @@ export interface Who {
   /** Whose name this is, once its passcode has been checked (provenVip):
    * on a live server, never on the strength of the name alone. */
   vip: VipKind | null;
+  /** What their device says it has won in the Back Room. */
+  wins?: unknown;
 }
 
 type Source = (who: Who) => readonly Entitlement[] | Promise<readonly Entitlement[]>;
 
 /** The house's gifts: Tycoon, the assistant and the Academy were made for
- * G-Money, and the Back Room is their own. */
-const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"] : []);
+ * G-Money, and the Back Room is their own, with whoever lives under it. */
+const gifts: Source = ({ vip }) => (vip === "gmoney" ? ["character:tycoon", "character:kraken", "feature:assistant", "feature:back-room", "feature:academy"] : []);
 
-const SOURCES: readonly Source[] = [gifts];
+/** Won: the Kraken, for beating everyone in the Back Room. */
+const won: Source = ({ wins }) => earnedBy(cleanProgress(wins));
+
+const SOURCES: readonly Source[] = [gifts, won];
 
 /** Everything this player has unlocked. A source that fails unlocks nothing
  * and never keeps anyone from their table; one that asks a database should

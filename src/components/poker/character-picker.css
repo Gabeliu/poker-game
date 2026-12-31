@@ -104,6 +104,17 @@
   animation: leaf-fall 26s linear infinite;
 }
 @keyframes leaf-fall { to { background-position: 34px 460px, -76px 680px, 0 0; } }
+/* The Kraken's is the water it lives in, with the light a long way up. */
+.pick[data-char="kraken"] .pick-slab {
+  background:
+    linear-gradient(112deg, transparent 0 30%, #8cc4ff2e 30% 38%, transparent 38% 52%, #8cc4ff1c 52% 57%, transparent 57% 70%, #8cc4ff24 70% 79%, transparent 79%),
+    linear-gradient(180deg, #2a6cb4, #17407e 40%, #0a1b3f);
+}
+.pick[data-char="kraken"] .pick-motif {
+  background: radial-gradient(circle, transparent 5px, #6fa4ff2e 5.500px 7px, transparent 7.500px) 0 0 / 130px 190px, radial-gradient(circle, transparent 2.500px, #6fa4ff30 3px 4px, transparent 4.500px) 48px 70px / 90px 150px;
+  animation: bubbles 16s linear infinite;
+}
+@keyframes bubbles { to { background-position: 0 -190px, 48px -80px; } }
 .pick-names {
   position: absolute; left: -10%; right: -10%; top: 12%; display: grid; gap: 1vh;
   transform: rotate(-8deg); opacity: .16;
@@ -123,6 +134,7 @@
 .pick[data-char="monarch"] .pick-names span { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; letter-spacing: .04em; }
 .pick[data-char="gremlin"] .pick-names span { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; }
 .pick[data-char="ghost"] .pick-names span { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; }
+.pick[data-char="kraken"] .pick-names span { font-family: var(--font-kraken), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; }
 .pick[data-char="tycoon"] .pick-names span { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; -webkit-text-stroke-color: #f6c445; }
 .pick-names span:nth-child(2) { animation-direction: reverse; animation-duration: 26s; -webkit-text-stroke-color: var(--c); }
 @keyframes names { from { transform: translateX(0); } to { transform: translateX(-33.33%); } }
@@ -204,6 +216,7 @@
 .pick[data-char="monarch"] .pick-info h2 { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; letter-spacing: .02em; font-size: clamp(46px, min(7vw, 11.5vh), 124px); }
 .pick[data-char="gremlin"] .pick-info h2 { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: 1.05; margin-bottom: .5em; font-size: clamp(40px, min(5.8vw, 9.4vh), 104px); }
 .pick[data-char="riot"] .pick-info h2 { font-family: var(--font-riot), var(--font-heiti), "Arial Black", sans-serif; font-style: normal; font-weight: 400; letter-spacing: 0; rotate: -3deg; line-height: .95; margin-bottom: .14em; }
+.pick[data-char="kraken"] .pick-info h2 { font-family: var(--font-kraken), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; line-height: .9; margin-top: 0; font-size: clamp(62px, min(9.8vw, 16vh), 172px); }
 .pick[data-char="tycoon"] .pick-info h2 {
   font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: -.005em; line-height: .92; margin-top: 0; padding-bottom: .02em;
   font-size: clamp(50px, min(7.800vw, 12.500vh), 136px);
@@ -225,7 +238,7 @@
 .pick-moves { display: grid; grid-column: 1; }
 .pick-info > .pick-go { grid-column: 1; }
 /* The row the moves start on: under the name, kind, blurb and band (and, for a premium character, the edition above them). */
-.pick-info[data-premium] { --row: 6; }
+.pick-info:is([data-premium], [data-earned]) { --row: 6; }
 .pick-info > .pick-monitor { grid-column: 2; grid-row: var(--row, 5) / span 2; align-self: start; }
 .pick-moves article {
   position: relative; padding: 13px 4px; border-top: 1px solid #fff5de2e;
@@ -243,6 +256,7 @@
 .pick[data-char="ghost"] .pick-moves h3 { font-family: var(--font-ghost), var(--font-heiti), Georgia, serif; font-style: italic; font-weight: 800; text-transform: none; font-size: 22px; }
 .pick[data-char="monarch"] .pick-moves h3 { font-family: var(--font-monarch), var(--font-heiti), Georgia, serif; font-style: normal; font-size: 19px; letter-spacing: .03em; }
 .pick[data-char="gremlin"] .pick-moves h3 { font-family: var(--font-gremlin), var(--font-heiti), cursive; font-style: normal; font-weight: 400; font-size: 16px; line-height: 1.3; }
+.pick[data-char="kraken"] .pick-moves h3 { font-family: var(--font-kraken), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; font-size: 25px; }
 .pick[data-char="tycoon"] .pick-moves h3 { font-family: var(--font-tycoon), "STZhongsong", "Songti SC", var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; font-size: 21px; color: #ffdf86; }
 .pick[data-char="tycoon"] .pick-moves article { border-color: #f6c44559; }
 .pick-moves p { margin: 0; font-size: 13.5px; line-height: 1.35; color: #d6cfba; text-wrap: pretty; }
@@ -301,7 +315,7 @@
   box-shadow: 6px 6px 0 var(--ink), 6px 6px 0 3px var(--paper); transform: skewX(-9deg); cursor: pointer;
   transition: transform .12s, box-shadow .12s;
 }
-.pick-go:hover:not(:disabled) { transform: skewX(-9deg) translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink), 8px 8px 0 3px var(--paper); }
+@media (hover: hover) { .pick-go:hover:not(:disabled) { transform: skewX(-9deg) translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink), 8px 8px 0 3px var(--paper); } }
 .pick-go:active:not(:disabled) { transform: skewX(-9deg) translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
 .pick-go[aria-pressed="true"] { background: var(--paper); }
 .pick-go:disabled { background: #2a302d; color: #8d8a7e; cursor: not-allowed; }
@@ -310,7 +324,7 @@
 
 /* ---------- roster ---------- */
 .pick-roster {
-  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.300fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)) minmax(0, 1.300fr); gap: 8px;
   padding: 12px clamp(16px, 3vw, 40px) 18px; background: linear-gradient(transparent, #000a 40%);
 }
 .pick-roster button {
@@ -321,7 +335,8 @@
   color: var(--paper); transform: skewX(-9deg); box-shadow: 4px 4px 0 #000;
   transition: transform .14s, box-shadow .14s, border-color .14s;
 }
-.pick-roster button:hover { transform: skewX(-9deg) translateY(-3px); }
+/* (Grows rather than lifts, so the pointer's never left behind.) */
+@media (hover: hover) { .pick-roster button:hover { transform: skewX(-9deg) scale(1.05); } }
 .pick-roster button[aria-pressed="true"] {
   border-color: var(--paper); transform: skewX(-9deg) translateY(-6px); box-shadow: 4px 4px 0 #000, 0 0 0 3px var(--c);
 }
@@ -342,6 +357,13 @@
    foil edge, and the badge, with a lock on it for whoever can't play it. */
 .pick-roster button[data-premium] { border-color: #c0861f; box-shadow: 4px 4px 0 #000, inset 0 0 0 1px #ffdf86; }
 .pick-roster button[data-char="tycoon"] { background: radial-gradient(80% 110% at 74% 20%, #b1301f, #6d1012 55%, #2c0508); }
+/* The one that has to be won: how far off it is, where a badge would be. */
+.pick-roster button[data-char="kraken"] { background: linear-gradient(180deg, #2a6cb4, #0e2550); }
+.pick-roster button[data-char="kraken"][data-locked] { background: linear-gradient(180deg, #123463, #060d20); }
+.pick-roster .tile-earned {
+  position: absolute; left: 6px; top: 5px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; background: #5b8cff; color: var(--ink);
+  font: 900 10px/1.100 var(--font-geist-sans), sans-serif; transform: skewX(9deg);
+}
 .pick-roster button[data-premium][aria-pressed="true"] { border-color: #ffdf86; }
 .pick-roster button[data-premium]::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -366,7 +388,7 @@
 /* On the card it hangs over the face, clear of the name and the badge. */
 .pick-roster .premium-lock { transform: skewX(9deg); place-items: center end; padding-right: 7%; }
 .pick-roster button[data-locked] :is(strong, .tile-premium) { z-index: 2; }
-.pick-roster button[data-locked] .tile-face { filter: brightness(.34) saturate(.5); }
+.pick-roster button[data-locked]:not([data-earned]) .tile-face { filter: brightness(.34) saturate(.5); }
 .pick-roster button[data-locked]::after { animation: none; background: none; }
 .pick-roster .premium-lock.is-rattled .premium-padlock { animation: rattle .42s linear; }
 @keyframes rattle { 0%, 100% { rotate: 0deg; } 15% { rotate: -13deg; } 35% { rotate: 11deg; } 55% { rotate: -8deg; } 75% { rotate: 5deg; } }
@@ -385,6 +407,11 @@
 }
 .pick-lock small { position: relative; margin-top: 8px; padding: 4px 9px; background: #1a0406; color: #f3ead0; font: 700 11px/1.3 var(--font-geist-sans), sans-serif; letter-spacing: .04em; }
 @keyframes lock-in { from { opacity: 0; scale: 1.5; } }
+
+/* Not chained up, just a long way down. */
+.pick-sunk { place-content: end center; padding-bottom: 7vh; }
+.pick-lock.pick-sunk strong { margin: 0; border-color: #5b8cff; background: var(--ink); color: var(--paper); }
+.pick-sunk small { background: var(--ink); font-size: 13px; letter-spacing: 0; }
 
 /* The entrance, over everything: this box stands in for the table. */
 .pick-entrance { position: fixed; inset: 0; z-index: 90; overflow: hidden; container-type: size; cursor: pointer; }
@@ -445,6 +472,7 @@
   .pick[data-char="ghost"] .pick-moves h3 { font-size: 19px; }
   .pick[data-char="monarch"] .pick-moves h3 { font-size: 16px; }
   .pick[data-char="gremlin"] .pick-moves h3 { font-size: 14px; }
+  .pick[data-char="kraken"] .pick-moves h3 { font-size: 21px; }
   .pick[data-char="tycoon"] .pick-moves h3 { font-size: 17px; }
   .pick-moves button { padding: 6px 11px; }
   .pick-info > .pick-monitor { max-height: 36vh; }
@@ -470,6 +498,8 @@
   .pick-lock .premium-padlock { height: 15vh; translate: 0 -24%; }
   .pick-lock strong { margin-top: 11vh; font-size: 21px; padding: 5px 14px; }
   .pick-lock small { margin-top: 5px; font-size: 10px; }
+  .pick-lock.pick-sunk { padding-bottom: 2vh; }
+  .pick-sunk small { font-size: 12px; }
   .pick-roster .premium-lock { padding-right: 4%; }
   .pick-info { grid-template-columns: 1fr; position: relative; }
   .pick-info > .pick-monitor { grid-column: 1; grid-row: auto; max-height: none; }

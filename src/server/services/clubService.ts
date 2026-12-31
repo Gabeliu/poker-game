@@ -5,6 +5,7 @@ import {
   dareById, emptyClub, holeCardDareMet, isThrowItem, nextStreetName, repTitle, vipThrower,
   type ClubState, type DareDef, type RailCall, type TableThrow,
 } from "@/lib/club";
+import { newTally, type NightTally } from "@/lib/night";
 import type { VipKind } from "@/lib/vip";
 import { HAND_CATEGORY } from "@/server/engine/evaluator";
 import { generateRequestId } from "@/server/utils/ids";
@@ -210,6 +211,31 @@ function settleFire(room: RoomState, winners: ReadonlySet<string>): void {
   postSystemMessage(room, `${winner.displayName} put out ${burning}'s fire`);
 }
 
+// ---------- Tonight's paper ----------
+
+function tallyOf(room: RoomState, playerId: string): NightTally {
+  const night = (clubOf(room).night ??= {});
+  return (night[playerId] ??= newTally());
+}
+
+/** The hand that's just ended, added to what everyone in it has done. */
+function countHand(room: RoomState): void {
+  for (const player of room.players) {
+    // Folding before putting anything in leaves nothing in their history.
+    const folded = Boolean(room.hand.foldedOn?.[player.id]);
+    const last = player.handHistory.at(-1);
+    const played = last?.handNumber === room.hand.handNumber ? last : null;
+    if (!folded && !played) continue;
+    const tally = tallyOf(room, player.id);
+    tally.hands++;
+    if (folded) tally.folds++;
+    if (!played) continue;
+    if (played.netChange > 0) tally.won++;
+    tally.best = Math.max(tally.best, played.netChange);
+    if (played.allIn) tally.allIns++;
+  }
+}
+
 // ---------- Settling ----------
 
 /**
@@ -254,7 +280,10 @@ export function settleClub(room: RoomState): void {
     for (const player of room.players) {
       if (winners.has(player.id)) checkDare(room, player);
     }
-    if (!room.run && !room.academy) settleFire(room, winners);
+    if (!room.run && !room.academy) {
+      settleFire(room, winners);
+      countHand(room);
+    }
   }
 }
 
@@ -341,6 +370,7 @@ export function throwAt(room: RoomState, playerId: string, targetId: unknown, it
   const before = throwRuns.get(at);
   const run = before && now - before.at < THROW_RUN_MS ? { n: before.n + 1, since: before.since } : { n: 1, since: now };
   throwRuns.set(at, { ...run, at: now });
+  if (!room.run && !room.academy) tallyOf(room, playerId).throws++;
   // Rooms come and go: now and then, forget everyone who's been left alone.
   for (const log of [throwAllowance, throwRuns]) {
     if (log.size > 500) for (const [k, { at: last }] of log) if (now - last > 30_000) log.delete(k);

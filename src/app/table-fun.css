@@ -665,7 +665,7 @@
 }
 .rail-chip.is-red { color: #fff5de; background: #ff493b; }
 .rail-chip.is-black { color: #0c1113; background: #fff5de; }
-.rail-chip:not(:disabled):hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; }
+@media (hover: hover) { .rail-chip:not(:disabled):hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; } }
 .rail-pick {
   max-width: 120px;
   padding: 0 8px 0 2px;
@@ -758,7 +758,7 @@
   transform: skewX(-9deg);
   cursor: pointer;
 }
-.show-cards-button:hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; }
+@media (hover: hover) { .show-cards-button:hover { transform: skewX(-9deg) translate(1px, -1px); box-shadow: -4px 4px 0 #000; } }
 .show-cards-button.is-dare { background: #c4f450; animation: show-nudge 1.6s ease-in-out infinite; }
 @keyframes show-nudge {
   0%, 70%, 100% { transform: skewX(-9deg); }

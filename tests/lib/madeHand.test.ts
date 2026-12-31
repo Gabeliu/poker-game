@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeMadeHand } from "@/lib/madeHand";
+import { describeMadeHand, handRank } from "@/lib/madeHand";
 import type { Card } from "@/lib/types";
 
 const c = (s: string): Card => {
@@ -48,5 +48,23 @@ describe("describeMadeHand", () => {
         expect(describeMadeHand(cards(hole), cards(board), short)!.length).toBeLessThanOrEqual(17);
       }
     }
+  });
+});
+
+describe("handRank", () => {
+  it("says which kind of hand it is, for the guide to mark", () => {
+    expect(handRank([], [])).toBeNull();
+    expect(handRank(cards("Ks Kd"), [])).toBe("pair");
+    expect(handRank(cards("Ks Ad"), [])).toBe("high");
+    const board = "9h 4c 2d 9c Jh";
+    expect(handRank(cards("Ks 3d"), cards(board))).toBe("pair");
+    expect(handRank(cards("Ks 4d"), cards(board))).toBe("twoPair");
+    expect(handRank(cards("9s 3d"), cards(board))).toBe("trips");
+    expect(handRank(cards("9s 4d"), cards(board))).toBe("fullHouse");
+    expect(handRank(cards("9s 9d"), cards(board))).toBe("quads");
+    expect(handRank(cards("As 2d"), cards("3h 4c 5d"))).toBe("straight");
+    expect(handRank(cards("As 2s"), cards("Ks 4s 9s"))).toBe("flush");
+    expect(handRank(cards("As 2s"), cards("3s 4s 5s"))).toBe("straightFlush");
+    expect(handRank(cards("As Ks"), cards("Qs Js 10s"))).toBe("royal");
   });
 });

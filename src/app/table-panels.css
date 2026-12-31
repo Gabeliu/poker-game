@@ -249,6 +249,67 @@ html[data-game] [data-slot="dialog-content"]:not(.opening-dialog) [role="tab"][d
 .ledger-now { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
 .ledger-now b { font: italic 900 semi-condensed 24px/1 var(--font-poster); color: #c4f450; }
 .ledger-empty { padding: 10px 0; color: #b8b3a2; font-size: 14px; }
+.ledger-settle { margin-top: 14px; }
+.ledger-settle h3 { font: italic 900 semi-condensed 16px/1.2 var(--font-poster); }
+.ledger-settle ul { margin-top: 4px; }
+.ledger-settle li { display: flex; align-items: baseline; gap: 12px; padding: 8px 0; }
+.ledger-settle li:first-child { border-top: 0; }
+.ledger-settle li > span:not(.sr-only) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ledger-settle li svg { display: inline; width: 14px; height: 14px; margin-inline: 3px; vertical-align: -2px; color: #b8b3a2; }
+.ledger-settle button, .prefs-more, .paper-save {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border-radius: 1px; background: #1f282b; color: #fff5de; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color .12s;
+}
+.ledger-settle button { margin-top: 6px; }
+:is(.ledger-settle button, .paper-save) svg { width: 17px; height: 17px; }
+:is(.ledger-settle button, .prefs-more, .paper-save):hover { background: #2b373b; }
+:is(.ledger-settle button, .prefs-more, .paper-save, .paper-key):focus-visible { outline: 2px solid #c4f450; outline-offset: 2px; }
+
+/* ---------- What beats what ---------- */
+.prefs-more { width: 100%; justify-content: space-between; min-height: 40px; padding: 0 10px; font-size: 13px; font-weight: 600; }
+.prefs-more svg { width: 16px; height: 16px; }
+.hand-ranks { margin: 0; font-size: 14px; line-height: 1.3; }
+.hand-ranks li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.hand-ranks li:first-child { border-top: 0; }
+.hand-ranks strong { display: block; font: italic 900 semi-condensed 16px/1.2 var(--font-poster); }
+.hand-ranks small { display: block; font-size: 12.5px; opacity: .8; }
+.hand-ranks em { margin-left: 8px; font: 700 12px/1.2 var(--font-geist-sans), sans-serif; }
+.hand-ranks li[aria-current] { margin-inline: -10px; padding-inline: 10px; border-color: transparent; background: #c4f450; color: #0c1113; }
+.hand-ranks li[aria-current] + li { border-color: transparent; }
+.hand-ranks-cards { display: flex; flex: none; gap: 2px; }
+.hand-ranks-cards .is-kicker { opacity: .38; }
+.hand-ranks-foot { margin-top: 6px; font-size: 12.5px; line-height: 1.45; opacity: .8; }
+/* (The same frame on the title page, which hasn't the table's own rules.) */
+.hand-guide.hand-guide { max-height: calc(100dvh - 32px); overflow-y: auto; border: 2px solid #fff5de; border-radius: 2px; background: #0c1113; color: #fff5de; box-shadow: -6px 6px 0 #000; }
+.hand-guide [data-slot="dialog-title"] { font: italic 900 semi-condensed 22px/1.15 var(--font-poster); }
+/* A phone on its side, or a big screen's title page: two columns of five. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .hand-guide.hand-guide { max-width: min(46rem, calc(100vw - 32px)); }
+  .hand-guide .hand-ranks { display: grid; grid-template: repeat(5, auto) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 28px; }
+  .hand-guide .hand-ranks li:nth-child(6) { border-top-color: transparent; }
+}
+
+/* ---------- Tonight's paper ---------- */
+.paper-key {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 6px; padding: 8px 12px;
+  border-radius: 1px; background: #fff5de; color: #0c1113; text-align: left; cursor: pointer; transition: background-color .12s;
+}
+.paper-key svg { flex: none; width: 26px; height: 26px; }
+.paper-key b { display: block; font: italic 900 semi-condensed 17px/1.15 var(--font-poster); }
+.paper-key small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; line-height: 1.3; }
+.paper-key:not(:disabled):hover { background: #fff; }
+.paper-key:disabled { background: #1f282b; color: #b8b3a2; cursor: default; }
+.paper-sheet.paper-sheet { display: flex; flex-direction: column; gap: 12px; width: min(28rem, calc(100vw - 24px), calc((100dvh - 172px) * .8 + 48px)); max-width: none; }
+.paper-page { --paper-face: var(--font-poster); --paper-body: var(--font-geist-sans), sans-serif; aspect-ratio: 1080 / 1350; background: #fff5de; }
+.paper-page img { display: block; width: 100%; height: auto; }
+.paper-save.paper-save { justify-content: center; border-radius: 1px; background: #c4f450; color: #0c1113; font: italic 900 semi-condensed 17px/1 var(--font-poster); }
+.paper-save:hover { background: #d3fb6d; }
+.paper-save:disabled { opacity: .5; }
+@media (max-height: 520px) {
+  .paper-sheet.paper-sheet { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; width: min(38rem, calc(100vw - 24px)); }
+  .paper-page { grid-row: 1 / 3; width: calc((100dvh - 76px) * .8); }
+  .paper-save { align-self: end; }
+}
 
 /* ---------- Buying chips ---------- */
 .buyin-piles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 9px; margin: 2px 3px 8px; }

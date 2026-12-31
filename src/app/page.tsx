@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ArrowRight, BookOpen, Club, Diamond, DoorOpen, GraduationCap, Heart, Lock, Plus, Spade, Users } from "lucide-react";
-import { useRoomStore } from "@/hooks/useRoomStore";
+import { useMyUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { getStoredDisplayName, storeDisplayName } from "@/lib/socketClient";
 import { getVipPass, vipOf } from "@/lib/vip";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -23,6 +23,7 @@ import { LanguageToggle } from "@/components/poker/LanguageToggle";
 import { useVipPass } from "@/components/poker/VipPassField";
 import { HeroStage } from "@/components/poker/hero/HeroStage";
 import { BlindFields } from "@/components/poker/BlindFields";
+import { HandRanks } from "@/components/poker/HandGuide";
 import { hasBlindErrors, parseBlindText, validateBlindText } from "@/lib/blinds";
 import "./landing-hero.css";
 import { LoadingExperience } from "@/components/poker/LoadingExperience";
@@ -31,6 +32,7 @@ import { DocumentFlag } from "@/components/poker/DocumentFlag";
 import { SafeImg } from "@/components/poker/SafeImg";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { useProgress } from "@/hooks/useBackRoom";
+import { isLocked } from "@/lib/entitlements";
 import { STAGES, gamesWon } from "@/lib/backRoom";
 import { GAME_NAME } from "@/lib/brand";
 
@@ -92,6 +94,7 @@ export default function Home() {
   // Only which sign's on the door: the page itself has the passcode checked.
   const studying = vip === "gmoney" && getVipPass("gmoney") !== "";
   const progress = useProgress();
+  const prizeOpen = isLocked("kraken", useMyUnlocks());
   const gamesTaken = gamesWon(progress);
   const gate = useRegularGate();
   const handleCreate = async () => {
@@ -122,7 +125,7 @@ export default function Home() {
   };
 
   return (
-    <main className="opening">
+    <main className="opening" data-prize={prizeOpen || undefined}>
       {gate.picker}
       <header className="opening-bar">
         <div className="opening-suits" aria-hidden>
@@ -145,6 +148,8 @@ export default function Home() {
                 ))}
               </ol>
               <p>{t.home.guideOutro}</p>
+              <h3>{t.ranks.title}</h3>
+              <HandRanks />
             </DialogContent>
           </Dialog>
           <LanguageToggle />
@@ -269,6 +274,7 @@ export default function Home() {
         <button
           className="opening-action opening-back-room"
           data-testid="back-room-trigger"
+          data-all={gamesTaken === STAGES.length || undefined}
           onPointerEnter={() => router.prefetch("/back-room")}
           onClick={() => { menuSound(); router.push("/back-room"); }}
         >
@@ -294,7 +300,11 @@ export default function Home() {
 
       <HeroStage />
 
-      <footer>{t.home.footerPlayers} <Diamond size={10} fill="currentColor" /> {t.home.footerChips}</footer>
+      <footer>
+        {/* What there is to win in the Back Room, until it's been won. */}
+        {prizeOpen && <p className="opening-prize" data-testid="opening-prize"><SafeImg src="/characters/kraken/head-dark.svg" /> {t.home.prize}</p>}
+        <span>{t.home.footerPlayers} <Diamond size={10} fill="currentColor" /> {t.home.footerChips}</span>
+      </footer>
       {loadingText && (
         <div className="opening-departure" role="status">
           <LoadingExperience show text={loadingText} />

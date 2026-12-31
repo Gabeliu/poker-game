@@ -204,6 +204,8 @@ export interface HandHistoryEntry {
   foldedOn?: HandPhase;
   /** They reached a showdown (their hand was turned over). */
   showdown?: boolean;
+  /** Every chip they had went in. */
+  allIn?: boolean;
 }
 
 // ---------- Room settings ----------

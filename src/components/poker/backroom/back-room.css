@@ -406,7 +406,9 @@
   .coat-check header .coat-hanger { width: 24px; height: 24px; }
   .coat-close { height: 30px; }
   .coat-ticket { padding-block: 8px 9px; }
-  .br-stand { margin-bottom: -8px; }
+  /* The wall and the hatch under it are taller than the window: they scroll,
+     and whoever it is and Play stay where they are. */
+  .br-stand { position: sticky; top: 48px; align-self: start; height: calc(100dvh - 48px); margin-bottom: 0; }
   .br-info { align-self: start; gap: 5px; padding: 0 0 8px; }
   .br-info .br-name { font-size: 38px; }
   .br-info .br-name[data-char="gremlin"] { font-size: 28px; }
@@ -417,11 +419,11 @@
   .br-plate p, .br-tell { font-size: 12px; line-height: 1.3; }
   .br-plate em { margin-top: 4px; font-size: 11px; }
   .br-tagline { display: none; }
-  /* Four rows, and Play still on screen beside them. */
   .br-wall { grid-auto-rows: minmax(60px, 1fr); gap: 11px 12px; }
   .br-tile-name { font-size: 11px; padding: 3px 7px 4px; }
   .br-stamp { font-size: 9px; padding: 2px 4px; border-width: 2px; }
-  .br-bar { gap: 8px; padding-bottom: 6px; justify-items: stretch; }
+  .br-bar { grid-row: 2 / 4; align-self: end; position: sticky; bottom: 0; z-index: 2; gap: 8px; padding-bottom: 6px; justify-items: stretch; }
+  @media (max-height: 375px) { .br-bar { padding-top: 8px; background: var(--ink); box-shadow: 0 -2px 0 var(--paper); } }
   .br-you { height: 38px; }
   .br-you input { flex: 1; width: 0; padding: 0 10px; }
   .br-you .regular-trigger { width: 46px; }

@@ -16,8 +16,10 @@ export const ENTRANCE_SPOTS = ["middle", "left", "right", "rail"] as const;
 /** Puts an element in the first spot of the stage, at the largest size,
  * where it covers nothing that matters: the sizes and spots are CSS, picked
  * by `data-fit` and `data-spot`. With nowhere left, `data-fit` is "hidden".
+ * `tilt`: how far it leans, in degrees; its corners reach past its own box.
  * Works on the element directly, so a resize never re-renders the room. */
-export function findClearSpot(el: HTMLElement, stage: HTMLElement, fits: readonly string[], spots: readonly string[], gap = GAP): void {
+export function findClearSpot(el: HTMLElement, stage: HTMLElement, fits: readonly string[], spots: readonly string[], gap = GAP, tilt = 0): void {
+  const lean = (tilt * Math.PI) / 180, sin = Math.sin(lean), cos = Math.cos(lean);
   const s = stage.getBoundingClientRect();
   const blockers = [...document.querySelectorAll(KEEP_CLEAR)]
     .filter((b) => !el.contains(b))
@@ -28,8 +30,10 @@ export function findClearSpot(el: HTMLElement, stage: HTMLElement, fits: readonl
       el.dataset.fit = fit;
       el.dataset.spot = spot;
       // Layout box, so an entrance animation's transform doesn't count.
-      const left = s.left + el.offsetLeft, top = s.top + el.offsetTop;
-      const right = left + el.offsetWidth, bottom = top + el.offsetHeight;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const outX = (w * cos + h * sin - w) / 2, outY = (w * sin + h * cos - h) / 2;
+      const left = s.left + el.offsetLeft - outX, top = s.top + el.offsetTop - outY;
+      const right = left + w + 2 * outX, bottom = top + h + 2 * outY;
       const inside = left >= s.left && top >= s.top && right <= s.right && bottom <= s.bottom;
       const clear = blockers.every((r) =>
         r.right + gap <= left || r.left - gap >= right || r.bottom + gap <= top || r.top - gap >= bottom);

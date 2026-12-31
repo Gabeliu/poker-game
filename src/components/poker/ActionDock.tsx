@@ -12,6 +12,7 @@ import { getLegalActions } from "@/server/engine/betting";
 import { makePreAction, preActionStillValid, resolvePreAction, type PreAction, type PreActionKind } from "@/lib/preAction";
 import { audioManager } from "@/audio/AudioManager";
 import { useMadeHand } from "@/hooks/useMadeHand";
+import { HandGuide } from "./HandGuide";
 import { useTurnTitle } from "@/hooks/useTurnTitle";
 import { useRoomStore } from "@/hooks/useRoomStore";
 import { usePresentationPrefs } from "@/lib/presentationPrefs";
@@ -284,9 +285,11 @@ export function ActionDock({ room, isHost, onAction, onStartHand, onSitOut, onRe
               {/* Its line is kept even while empty, so the dock (and the
                   table's size) doesn't change as it comes and goes. */}
               {showMadeHand && (
-                <span className="made-hand" data-testid={madeHand ? "made-hand" : undefined} aria-live="polite">
-                  {madeHand ?? "\u00a0"}
-                </span>
+                <HandGuide now={madeHand?.rank}>
+                  <button type="button" className="made-hand" disabled={!madeHand} data-testid={madeHand ? "made-hand" : undefined} title={t.ranks.title}>
+                    <span aria-live="polite">{madeHand?.text ?? "\u00a0"}</span>
+                  </button>
+                </HandGuide>
               )}
               {Boolean(me.pendingChipTopUp) && (
                 <span className="text-[10px] font-semibold text-[var(--accent-lime)] sm:text-[11px]">

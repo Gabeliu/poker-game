@@ -977,6 +977,10 @@
   text-align: right;
   white-space: nowrap;
 }
+/* It opens what beats what: a line of text to look at, a thumb's worth to tap. */
+.game-client .made-hand:enabled { position: relative; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.game-client .made-hand:enabled::after { content: ""; position: absolute; inset: -12px -8px; }
+.game-client .made-hand:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
 .game-client .buy-chips-button {
   border: 2px solid transparent;
   border-radius: 1px;
@@ -1005,8 +1009,8 @@
   transform: skewX(-10deg);
   box-shadow: 0 6px 0 -1px var(--acid-deep), -4px 10px 0 -1px #000;
 }
-.game-client .action-dock [data-testid="start-hand-button"]:hover:not(:disabled),
-.game-client .table-lobby .room-primary:hover:not(:disabled) { transform: skewX(-10deg) translate(-1px, -3px) rotate(-1deg); }
+@media (hover: hover) { .game-client .action-dock [data-testid="start-hand-button"]:hover:not(:disabled),
+.game-client .table-lobby .room-primary:hover:not(:disabled) { transform: skewX(-10deg) translate(-1px, -3px) rotate(-1deg); } }
 .game-client .action-dock [data-testid="start-hand-button"]:disabled { background: #6f6f65; box-shadow: 0 4px 0 -1px #3b3b35; }
 .game-client .table-lobby .room-primary { height: 42px; font-size: 16px; }
 

@@ -11,7 +11,7 @@ button:not(:disabled) { cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 4px; }
 button:active:not(:disabled) { translate: 0 1px; }
 .room-primary { background: var(--accent-lime); color: var(--accent-lime-foreground); box-shadow: 0 4px 0 #36511c, 0 8px 28px #a3df381c; }
-.room-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #36511c, 0 12px 32px #a3df3830; }
+@media (hover: hover) { .room-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #36511c, 0 12px 32px #a3df3830; } }
 
 .game-page { padding: 12px; min-height: 100dvh; }
 .game-client { display: flex; flex-direction: column; position: relative; width: 100%; height: calc(100dvh - 24px); min-height: 560px; overflow: hidden; border: 1px solid var(--room-border); border-radius: 20px; background: var(--surface-app); box-shadow: 0 32px 90px #0008; }

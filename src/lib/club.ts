@@ -16,6 +16,7 @@
 
 import type { CharacterId } from "./characters";
 import type { Card, Rank } from "./types";
+import type { NightTally } from "./night";
 import type { VipKind } from "./vip";
 
 // ---------- Dares ----------
@@ -241,6 +242,9 @@ export interface ClubState {
   /** A rabbit hunt: the board that would have come, after a hand that
    * ended early. Shown until the next deal. */
   rabbit?: { handNumber: number; cards: Card[]; by: string } | null;
+  /** What everybody's done so far, by player id: tonight's paper is made
+   * from it (lib/night.ts). */
+  night?: Record<string, NightTally>;
 }
 
 export function emptyClub(): ClubState {

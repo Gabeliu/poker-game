@@ -177,6 +177,9 @@ export function gamesWon(progress: Progress): number {
   return STAGES.filter((s) => progress.best[s.id] !== undefined).length;
 }
 
+/** Every game won, the owner's included: what the Kraken comes up for. */
+export const beatEveryone = (progress: Progress): boolean => gamesWon(progress) === STAGES.length;
+
 /** Whether the player has worked out (or been shown) a Regular's tell: by
  * beating them, or, since nobody should be stuck, by losing twice. */
 export function knowsTell(progress: Progress, id: RegularId): boolean {

@@ -1,0 +1,285 @@
+/* The Kraken, who has to be won: everything of the captain's that isn't the
+   shared panel. A Regular's banner is coloured card; this one is water, seen
+   from below, with the light coming in at the top.
+   The rules are the same as for every other show (abilities.css): fractions
+   of --dur, inside the panel, nothing over the cards, the same clock. */
+
+/* ---------------- At the table ---------------- */
+
+/* Blue on blue would lose the captain: the seat tile is deep water. */
+.seat-character[data-character="kraken"],
+.game-client .poker-table .seat-panel > .relative > .seat-character[data-character="kraken"]:not(.absolute) {
+  background:
+    linear-gradient(112deg, transparent 0 30%, rgb(140 190 255 / .2) 30% 40%, transparent 40% 52%, rgb(140 190 255 / .13) 52% 58%, transparent 58%),
+    linear-gradient(180deg, #1c4a86, #0b1c40 70%);
+}
+/* An arm's curl on the captain's bets. */
+.callout[data-char="kraken"] .callout-mark {
+  clip-path: path("M2.500 14C.8 8 2.600 1.200 8.200 .8 12.400 .6 14 4 12.400 6.200 11 8 8.200 7.400 8.200 5.400 8.200 4.200 9.400 3.800 10 4.400 9.600 3 6.600 3.200 6.200 6.400 5.900 9 6.600 11.500 7.600 14Z");
+}
+/* Heaves up over the edge in two goes. */
+.seat-character[data-arriving][data-character="kraken"] img { animation-name: arrive-kraken; animation-duration: .8s; }
+@keyframes arrive-kraken {
+  0% { transform: translateY(110%); }
+  30% { transform: translateY(48%) rotate(-7deg); }
+  46% { transform: translateY(62%) rotate(-3deg); }
+  74% { transform: translateY(-5%) rotate(4deg); }
+  88% { transform: translateY(1%) rotate(-1deg); }
+  100% { transform: none; }
+}
+
+/* ---------------- The water ---------------- */
+
+.ability[data-char="kraken"] { --alive: alive-kraken; }
+.ability[data-char="kraken"] .ab-frame::before {
+  background:
+    linear-gradient(112deg, transparent 0 26%, rgb(150 205 255 / .2) 26% 33%, transparent 33% 44%, rgb(150 205 255 / .13) 44% 48%, transparent 48% 66%, rgb(150 205 255 / .16) 66% 76%, transparent 76%),
+    radial-gradient(circle, rgb(5 12 34 / .28) 1.150px, transparent 1.500px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #2f78c4 0%, #1b4a92 34%, #0d2250 100%);
+}
+/* A swell along the foot, where a Regular has a flat band. */
+.ability[data-char="kraken"] .ab-band {
+  inset: auto 4px 3px;
+  height: 26%;
+  clip-path: polygon(0 34%, 8% 12%, 16% 6%, 24% 22%, 33% 40%, 42% 30%, 51% 10%, 59% 8%, 67% 26%, 76% 42%, 85% 30%, 93% 10%, 100% 12%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, #0a1738, #070f26);
+}
+/* The captain stands in front of the arms and the ink; the name, in front
+   of everything. */
+.ability[data-char="kraken"] .ab-alive { z-index: 1; }
+.ability[data-char="kraken"] .ab-title { z-index: 2; }
+
+/* Held up by nothing but the water. */
+@keyframes alive-kraken {
+  0%, 26% { transform: none; }
+  41% { transform: translateY(-1.8cqh) rotate(calc(var(--dir) * 1.2deg)); }
+  56% { transform: translateY(.4cqh) rotate(calc(var(--dir) * -.8deg)); }
+  71% { transform: translateY(-1.8cqh) rotate(calc(var(--dir) * -1.2deg)); }
+  84%, 100% { transform: rotate(calc(var(--dir) * .6deg)); }
+}
+
+/* ---------------- Lettering: riding the swell ---------------- */
+
+.letters-kraken:not(.letters-plain) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 0 .26em;
+  font: 400 clamp(15px, min(31cqh, calc((var(--title-w, 56cqw) - 5cqw) / (var(--chars, 8) * .46))), 72px)/.98 var(--font-kraken), var(--font-heiti), Georgia, serif;
+  letter-spacing: .01em;
+  color: var(--paper);
+  text-shadow: .035em .055em 0 #0a1022, .02em .03em 0 #0a1022, -1px -1px 0 #0a1022, 1px -1px 0 #0a1022, -1px 1px 0 #0a1022;
+  white-space: nowrap;
+}
+.letters-kraken:not(.letters-plain):lang(zh) { font-weight: 900; font-size: clamp(15px, min(27cqh, calc((var(--title-w, 56cqw) - 5cqw) / (var(--chars, 4) * 1.06))), 60px); }
+.ability[data-art="left"] .letters-kraken { justify-content: flex-end; }
+.letters-kraken .word { display: flex; }
+.letters-kraken i {
+  display: block;
+  font-style: normal;
+  /* Every letter up by 27% (54% for a full all-in), as every other name is. */
+  animation: kr-bob var(--dur) linear both;
+  animation-delay: calc(var(--dur) * var(--i) * .004);
+}
+@keyframes kr-bob {
+  0%, 9% { transform: translateY(1.1em) rotate(9deg); opacity: 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  15% { opacity: 1; }
+  18% { transform: translateY(-.16em) rotate(-4deg); animation-timing-function: ease-in-out; }
+  24% { transform: translateY(.04em); animation-timing-function: ease-in-out; }
+  38% { transform: translateY(-.055em) rotate(-1.200deg); animation-timing-function: ease-in-out; }
+  52% { transform: translateY(.045em) rotate(1.200deg); animation-timing-function: ease-in-out; }
+  66% { transform: translateY(-.05em) rotate(-1deg); animation-timing-function: ease-in-out; }
+  80%, 100% { transform: none; opacity: 1; }
+}
+.ability[data-kind="ultimate"][data-variant="full"] .letters-kraken i {
+  animation-duration: calc(var(--dur) * .62);
+  animation-delay: calc(var(--dur) * (.38 + var(--i) * .002));
+}
+/* The whole block mustn't arrive as well: the letters do that. */
+.ability[data-char="kraken"] .ab-title { animation-name: kr-title; animation-timing-function: linear; }
+@keyframes kr-title {
+  0%, 6% { opacity: 0; }
+  9%, 84% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
+  100% { transform: translateY(12cqh); opacity: 0; }
+}
+.letters-plain.letters-kraken { font-family: var(--font-kraken), var(--font-heiti), Georgia, serif; font-style: normal; font-weight: 400; text-transform: none; letter-spacing: .01em; color: #cfe0ff; --fh: 46cqh; --fmax: 22px; --k: .44; }
+.letters-plain.letters-kraken:lang(zh) { --k: 1.03; --lh: 1.06; font-weight: 900; }
+.ability[data-char="kraken"] .ab-stamp { background: linear-gradient(180deg, #17407e, #0a1738); }
+
+.ability[data-art="right"] :is(.fx-kraken-ink, .fx-kraken-hands, .fx-kraken-sweep) { scale: -1 1; }
+
+/* ---------------- Ink cloud ---------------- */
+
+/* The skill's water starts bright, so the ink has something to put out. */
+.ability[data-char="kraken"][data-kind="skill"] .ab-frame::before {
+  background:
+    linear-gradient(112deg, transparent 0 26%, rgb(255 255 255 / .28) 26% 33%, transparent 33% 44%, rgb(255 255 255 / .2) 44% 48%, transparent 48% 66%, rgb(255 255 255 / .22) 66% 76%, transparent 76%),
+    linear-gradient(180deg, #9fd6ff 0%, #6fb1ff 40%, #3f7ae0 100%);
+}
+.ability[data-char="kraken"][data-kind="skill"] .ab-band { background: linear-gradient(180deg, #2f63c8, #2452ae); }
+.fx-kraken-ink .water {
+  position: absolute;
+  inset: calc(24cqh + 3px) 4px 3px;
+  overflow: hidden;
+  clip-path: polygon(3.5% 0, 100% 0, 96.5% 100%, 0 100%);
+}
+.fx-kraken-ink .blot {
+  position: absolute;
+  left: 34cqw;
+  top: 26cqh;
+  width: 190cqw;
+  height: 190cqw;
+  margin: -95cqw 0 0 -95cqw;
+  max-width: none;
+  animation: kr-ink var(--dur) linear both;
+}
+.fx-kraken-ink .blot.late { left: 74cqw; top: 40cqh; width: 130cqw; height: 130cqw; margin: -65cqw 0 0 -65cqw; rotate: 74deg; animation-name: kr-ink-late; }
+@keyframes kr-ink {
+  0%, 5% { transform: scale(0) rotate(-40deg); animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  14% { transform: scale(.42) rotate(-12deg); animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  26% { transform: scale(.96) rotate(0deg); animation-timing-function: linear; }
+  84%, 100% { transform: scale(1.1) rotate(7deg); }
+}
+@keyframes kr-ink-late {
+  0%, 9% { transform: scale(0); animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  26% { transform: scale(.9); animation-timing-function: linear; }
+  84%, 100% { transform: scale(1.08) rotate(-9deg); }
+}
+/* Air on its way up through the dark. */
+.fx-kraken-ink .bubble {
+  --s: calc(3.4cqh + var(--k) * 1.1cqh);
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--s) * -1.4);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  border: max(1.2px, .5cqh) solid #6fa4ff;
+  opacity: 0;
+  animation: kr-bubble calc(var(--dur) * .46) cubic-bezier(.4, 0, .7, .8) both;
+  animation-delay: calc(var(--dur) * (.24 + var(--i) * .045));
+}
+@keyframes kr-bubble {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  14% { opacity: .8; }
+  40% { transform: translate(1.2cqw, -26cqh) scale(.85); }
+  70% { transform: translate(-.8cqw, -50cqh) scale(1); opacity: .8; }
+  100% { transform: translate(.8cqw, -76cqh) scale(1.1); opacity: 0; }
+}
+/* What the crack of the arm throws clear of the water. */
+.fx-kraken-ink .drop {
+  position: absolute;
+  left: 36cqw;
+  top: 34cqh;
+  width: calc(4.6cqh + var(--k) * 1.4cqh);
+  aspect-ratio: 1 / 1.35;
+  background: #0a1022;
+  border-radius: 50% 50% 50% 50% / 68% 68% 34% 34%;
+  opacity: 0;
+  animation: kr-drop calc(var(--dur) * .3) cubic-bezier(.2, .7, .5, 1) both;
+  animation-delay: calc(var(--dur) * (.07 + var(--i) * .008));
+}
+@keyframes kr-drop {
+  0% { transform: scale(.3); opacity: 1; }
+  45% { transform: translate(calc((var(--i) - 1) * 11cqw), calc(-24cqh - var(--k) * 4cqh)) rotate(calc((var(--i) - 1) * 24deg)); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  100% { transform: translate(calc((var(--i) - 1) * 16cqw), 30cqh) rotate(calc(90deg + var(--i) * 20deg)) scale(.7); opacity: 0; }
+}
+
+/* ---------------- All hands on deck ---------------- */
+
+.fx-kraken-hands .arm {
+  position: absolute;
+  left: var(--x);
+  bottom: -6cqh;
+  height: var(--h);
+  aspect-ratio: 1 / 2;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  animation: kr-arm var(--dur) linear both;
+}
+.fx-kraken-hands .arm img { display: block; width: 100%; height: 100%; scale: var(--f) 1; }
+/* Up one at a time, a breath at the top, and down together at 26%. After
+   that they keep hold of the edge, and lean in. */
+@keyframes kr-arm {
+  0% { transform: translateY(110%); animation-timing-function: cubic-bezier(.2, .8, .3, 1.200); }
+  15%, 17% { transform: translateY(-14%) rotate(calc(var(--f) * -9deg)); animation-timing-function: cubic-bezier(.7, 0, 1, .7); }
+  22% { transform: translateY(26%) rotate(calc(var(--f) * 13deg)) scaleY(.82); animation-timing-function: ease-out; }
+  27% { transform: translateY(8%) rotate(calc(var(--f) * 3deg)); animation-timing-function: ease-in-out; }
+  44% { transform: translateY(2%) rotate(calc(var(--f) * -4deg)); animation-timing-function: ease-in-out; }
+  61% { transform: translateY(9%) rotate(calc(var(--f) * 4deg)); animation-timing-function: ease-in-out; }
+  78%, 84% { transform: translateY(3%) rotate(calc(var(--f) * -2deg)); animation-timing-function: cubic-bezier(.5, 0, .85, .45); }
+  100% { transform: translateY(115%); }
+}
+.fx-kraken-hands .arm { animation-delay: calc(var(--dur) * var(--n) * .008); }
+.ability[data-kind="ultimate"][data-variant="full"] .fx-kraken-hands :is(.arm, .wchip) {
+  animation-duration: calc(var(--dur) * .62);
+}
+.ability[data-kind="ultimate"][data-variant="full"] .fx-kraken-hands .arm { animation-delay: calc(var(--dur) * (.38 + var(--n) * .005)); }
+.ability[data-kind="ultimate"][data-variant="full"] .fx-kraken-hands .wchip { animation-delay: calc(var(--dur) * .38); }
+/* The slam: the deck gives, and everything on it leaves the ground. */
+.ability[data-char="kraken"][data-kind="ultimate"] .ab-alive { animation-name: kr-slam; }
+@keyframes kr-slam {
+  0%, 20% { transform: none; }
+  22.5% { transform: translateY(3.4cqh) scale(1.02, .97); }
+  26% { transform: translateY(-2cqh); }
+  30% { transform: none; }
+  47% { transform: translateY(-1.600cqh) rotate(calc(var(--dir) * 1deg)); }
+  64% { transform: translateY(.3cqh) rotate(calc(var(--dir) * -1deg)); }
+  84%, 100% { transform: none; }
+}
+.fx-kraken-hands .wchip {
+  left: calc(44cqw + var(--i) * 11.5cqw);
+  bottom: 3cqh;
+  animation: kr-hop var(--dur) linear both;
+}
+@keyframes kr-hop {
+  0%, 21% { transform: translateY(14cqh); opacity: 0; animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  22% { opacity: 1; }
+  29% { transform: translateY(calc(-34cqh - var(--k) * 6cqh)) rotate(calc(170deg - var(--i) * 40deg)); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  37% { transform: translateY(0) rotate(calc(360deg - var(--i) * 6deg)); animation-timing-function: ease-out; }
+  40% { transform: translateY(-5cqh) rotate(calc(364deg - var(--i) * 6deg)); animation-timing-function: ease-in; }
+  43%, 84% { transform: rotate(calc(360deg - var(--i) * 5deg)); opacity: 1; }
+  100% { transform: translateY(20cqh) rotate(360deg); opacity: 0; }
+}
+
+/* ---------------- Clean sweep ---------------- */
+
+/* Drawn with the shoulder on the right; the captain's on the left. The
+   shoulder end is behind the captain at full stretch, and nothing's drawn
+   further left than that, so it never shows where it stops. */
+.fx-kraken-sweep { clip-path: inset(-40cqh -10cqw -20cqh 13cqw); }
+.fx-kraken-sweep .reach {
+  position: absolute;
+  left: 8cqw;
+  bottom: -3cqh;
+  width: min(92cqw, 400cqh);
+  height: clamp(40cqh, 14cqw, 62cqh);
+  transform-origin: 0 100%;
+  animation: kr-reach var(--dur) linear both;
+}
+.fx-kraken-sweep .reach img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; scale: -1 1; }
+/* Out along the edge, a hook, and then the long haul home: the last of it
+   goes under with the panel. */
+@keyframes kr-reach {
+  0%, 12% { transform: translateX(-108%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  27% { transform: translateX(-1%) rotate(-1deg); animation-timing-function: ease-in-out; }
+  34% { transform: translateX(-3%) rotate(1.400deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  52% { transform: translateX(-22%) rotate(-.6deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  70% { transform: translateX(-40%) rotate(.8deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
+  86%, 100% { transform: translateX(-60%); }
+}
+.fx-kraken-sweep .wchip {
+  left: calc(86% + var(--k) * 3.6cqw);
+  bottom: calc(13cqh + var(--row) * 6cqh);
+  opacity: 0;
+  animation: kr-caught var(--dur) linear both;
+}
+/* They're there before the arm is, and only move once they're hooked. */
+@keyframes kr-caught {
+  0%, 26% { opacity: 0; transform: translateY(-20cqh) rotate(-30deg); animation-timing-function: cubic-bezier(.4, 0, .8, .6); }
+  28% { opacity: 1; }
+  33% { opacity: 1; transform: none; }
+  52% { transform: rotate(-5deg); }
+  70% { transform: rotate(4deg); }
+  84%, 100% { opacity: 1; transform: none; }
+}

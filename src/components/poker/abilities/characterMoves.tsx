@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { CharacterId } from "@/lib/characters";
 import type { AbilityKind, AbilityVariant } from "@/lib/abilityDirector";
 import { SafeImg } from "../SafeImg";
+import { KrakenFx, KrakenLetters } from "./krakenMoves";
 import { TycoonFx, TycoonLetters } from "./tycoonMoves";
 import { useT } from "@/lib/i18n/LanguageProvider";
 
@@ -23,6 +24,7 @@ import { useT } from "@/lib/i18n/LanguageProvider";
  *    name slid in along them, dead straight.
  *  - Gremlin scribbles, on twitchy jumps, and leaves it crooked.
  *  - Tycoon has it struck in gold foil (tycoonMoves.tsx).
+ *  - The Kraken's floats up a letter at a time (krakenMoves.tsx).
  * Anyone without their own lettering yet uses the plain stamp face.
  */
 const TILT = [-6, 4, -2, 7, -4, 2, 5, -7];
@@ -31,6 +33,7 @@ const SCRAMBLE = [2, -1, 3, -2, 1, -3, 2, -1, 1, -2];
 
 export function Lettering({ character, text, small }: { character: CharacterId; text: string; small?: boolean }) {
   if (character === "tycoon" && !small) return <TycoonLetters text={text} />;
+  if (character === "kraken" && !small) return <KrakenLetters text={text} />;
   if (character === "ace" && !small) {
     let n = 0;
     return (
@@ -319,6 +322,8 @@ function WinFx({ character, variant }: { character: CharacterId; variant: Abilit
       );
     case "tycoon":
       return <TycoonFx kind="win" variant={variant} />;
+    case "kraken":
+      return <KrakenFx kind="win" variant={variant} />;
   }
 }
 
@@ -326,6 +331,7 @@ export function CharacterFx({ character, kind, variant }: { character: Character
   const TAPE = useT().motion.tape;
   if (kind === "win") return <WinFx character={character} variant={variant} />;
   if (character === "tycoon") return <TycoonFx kind={kind} variant={variant} />;
+  if (character === "kraken") return <KrakenFx kind={kind} variant={variant} />;
   if (character === "ace") {
     if (kind === "skill") {
       return (

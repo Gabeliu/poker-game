@@ -1,4 +1,5 @@
-import { PREMIUM_IDS, characterById, isPlayableCharacter, type CharacterId, type PremiumId } from "./characters";
+import { beatEveryone, type Progress } from "./backRoom";
+import { EARNED_IDS, PREMIUM_IDS, characterById, isPlayableCharacter, type CharacterId, type EarnedId, type PremiumId } from "./characters";
 
 /** Things to unlock that aren't a character: the strategy assistant
  * (server/services/assistant.ts), every game in the Back Room from the
@@ -7,16 +8,16 @@ export const FEATURES = ["assistant", "back-room", "academy"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 /**
- * What a player has unlocked, as plain strings: premium characters
- * ("character:tycoon") and features ("feature:assistant"), later anything
- * else worth owning. The server alone decides who has what
+ * What a player has unlocked, as plain strings: premium and earned
+ * characters ("character:tycoon", "character:kraken") and features
+ * ("feature:assistant"), later anything else worth owning. The server alone decides who has what
  * (src/server/entitlements.ts) and checks it on every use; the client is
  * only told its own, to draw the lock.
  */
-export type Entitlement = `character:${PremiumId}` | `feature:${Feature}`;
+export type Entitlement = `character:${PremiumId | EarnedId}` | `feature:${Feature}`;
 
 export const ENTITLEMENTS: readonly Entitlement[] = [
-  ...PREMIUM_IDS.map((id) => `character:${id}` as const),
+  ...[...PREMIUM_IDS, ...EARNED_IDS].map((id) => `character:${id}` as const),
   ...FEATURES.map((id) => `feature:${id}` as const),
 ];
 
@@ -25,10 +26,14 @@ export function hasFeature(feature: Feature, unlocks: readonly Entitlement[] | n
   return unlocks?.includes(`feature:${feature}`) ?? false;
 }
 
-/** Whether this character is a premium one the player hasn't unlocked. */
+/** What winning in the Back Room has earned: beat everyone there, and the
+ * Kraken's yours. */
+export const earnedBy = (progress: Progress): Entitlement[] => (beatEveryone(progress) ? ["character:kraken"] : []);
+
+/** Whether this character has to be unlocked, and this player hasn't. */
 export function isLocked(id: CharacterId, unlocks: readonly Entitlement[] | null | undefined): boolean {
-  const premium = characterById(id)?.premium;
-  return premium !== undefined && !unlocks?.includes(`character:${premium.id}`);
+  const c = characterById(id), key = c?.premium?.id ?? c?.earned;
+  return key !== undefined && !unlocks?.includes(`character:${key}`);
 }
 
 /** Whether a player with these unlocks may play as `id`: finished, and

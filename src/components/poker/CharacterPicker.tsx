@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Lock, Play, Sparkles, X } from "lucide-react";
+import { ArrowRight, Lock, Play, Sparkles, X } from "lucide-react";
 import { CHARACTERS, type Character, type CharacterId } from "@/lib/characters";
 import { canPlay, isLocked, type Entitlement } from "@/lib/entitlements";
+import { STAGES, gamesWon } from "@/lib/backRoom";
 import { planAbility, planWin, type AbilityKind } from "@/lib/abilityDirector";
 import { usePrefersReducedMotion, usePresentationPrefs } from "@/lib/presentationPrefs";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
 import { warmCharacterArt } from "@/lib/characterAssets";
 import { audioManager } from "@/audio/AudioManager";
 import { useMusicMood } from "@/hooks/useAudioSettings";
+import { useProgress } from "@/hooks/useBackRoom";
 import { AbilityBoundary, AbilityShow, type AbilityCue } from "./abilities/AbilityShow";
 import { PREMIUM_ENTRANCES } from "./club/premiumEntrances";
 import { PlayingCard } from "./PlayingCard";
@@ -28,17 +30,25 @@ const BOARD: Card[] = [{ rank: "A", suit: "hearts" }, { rank: "A", suit: "spades
 
 const NONE: readonly Entitlement[] = [];
 
-function Portrait({ c, locked }: { c: Character; locked: boolean }) {
+function Portrait({ c, locked, won }: { c: Character; locked: boolean; won: number }) {
   const t = useT();
   const species = t.picker.chars[c.id]?.species ?? c.species;
   if (c.ready) {
-    const src = `/characters/${c.id}/portrait.svg`;
+    // One that has to be won is a shape in the dark until it is.
+    const sunk = locked && c.earned;
+    const src = `/characters/${c.id}/portrait${sunk ? "-dark" : ""}.svg`;
     return (
       <>
         <SafeImg src={src} alt={t.picker.portraitAlt(c.name, species)} />
         {/* Foil: light that passes over the character and nothing else. */}
         {c.premium && !locked && <i className="pick-sheen" style={{ "--art": `url(${src})` } as CSSProperties} />}
-        {locked && (
+        {sunk && (
+          <div className="pick-lock pick-sunk" data-testid="earned-lock">
+            <strong>{t.picker.earned.tile(won, STAGES.length)}</strong>
+            <small>{t.picker.earned.how}</small>
+          </div>
+        )}
+        {locked && !sunk && (
           <div className="pick-lock" data-testid="premium-lock">
             <PremiumLock />
             <strong>{t.picker.lockedShort}</strong>
@@ -139,8 +149,10 @@ function EntrancePreview({ c, onDone }: { c: Character & { premium: NonNullable<
  *
  * Premium characters are here for everyone to look at and preview; only a
  * player who has one unlocked can pick it (and the server checks again).
+ * The same goes for one that has to be won (the Kraken), with how to and how
+ * far off it is in place of the lock.
  */
-export function CharacterPicker({ open, current, last = null, pending, taken = {}, unlocks = NONE, onChoose, onClose }: {
+export function CharacterPicker({ open, current, last = null, pending, taken = {}, unlocks = NONE, onEarn, onChoose, onClose }: {
   open: boolean;
   /** What this player currently plays as. */
   current: CharacterId | null;
@@ -155,10 +167,14 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
   taken?: Partial<Record<CharacterId, string>>;
   /** The premium characters this player has, as the server said. */
   unlocks?: readonly Entitlement[];
+  /** Off to where a character that has to be won is won. Not at a table:
+   * it would mean leaving it. */
+  onEarn?: () => void;
   onChoose: (id: CharacterId) => void;
   onClose: () => void;
 }) {
   const t = useT();
+  const won = gamesWon(useProgress());
   const isTaken = (id: CharacterId) => taken[id] !== undefined && id !== current && id !== pending;
   // Opens on their own Regular, else their last pick, else the first free
   // one, and never on one they can't play.
@@ -227,6 +243,8 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
   const confirmed = (pending ?? current) === c.id;
   const takenHere = isTaken(c.id);
   const locked = isLocked(c.id, unlocks);
+  /** Not theirs yet, and there's a way to change that from here. */
+  const toEarn = locked && c.earned && onEarn;
   const onMonitor = take?.kind === "entrance" ? null : (take as { kind: AbilityKind; n: number } | null);
   const holder = taken[c.id];
   const nameOf = (id: CharacterId) => CHARACTERS.find((x) => x.id === id)?.name ?? "";
@@ -293,17 +311,19 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
       </header>
 
       <section className="pick-hero">
-        <div className="pick-portrait" key={c.id} data-locked={locked || undefined}>
-          <Portrait c={c} locked={locked} />
+        <div className="pick-portrait" key={c.id} data-locked={(locked && !c.earned) || undefined}>
+          <Portrait c={c} locked={locked} won={won} />
         </div>
 
-        <div className="pick-info" key={"i" + c.id} data-premium={c.premium ? "" : undefined}>
+        <div className="pick-info" key={"i" + c.id} data-premium={c.premium ? "" : undefined} data-earned={c.earned ? "" : undefined}>
+          {c.earned && <p className="pick-no" data-testid="character-earned">{locked ? t.picker.earned.edition : t.picker.earned.won}</p>}
           {c.premium && <p className="pick-no pick-edition" data-testid="character-edition"><Sparkles size={13} aria-hidden />{t.picker.edition(c.premium.copies)}</p>}
           <h2>{c.name}</h2>
           <p className="pick-kind">{words.species} <i /> {words.role}</p>
           <p className="pick-blurb">
             {words.blurb}
             {c.premium && <em>{locked ? <><Lock size={12} strokeWidth={3} aria-hidden /> {t.picker.lockedTo(c.premium.copies)}</> : t.picker.unlockedTo}</em>}
+            {c.earned && <em>{locked ? <><Lock size={12} strokeWidth={3} aria-hidden /> {t.picker.earned.line(won, STAGES.length)}</> : t.picker.earned.yours}</em>}
           </p>
           <p className="pick-band"><small>{t.picker.houseBand}</small>{words.instrument}</p>
 
@@ -316,10 +336,11 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             type="button"
             className="pick-go"
             data-testid="character-picker-confirm"
-            data-locked={locked || undefined}
-            disabled={!c.ready || takenHere || locked}
+            data-locked={(locked && !toEarn) || undefined}
+            disabled={!c.ready || takenHere || (locked && !toEarn)}
             aria-pressed={confirmed}
             onClick={() => {
+              if (toEarn) return onEarn();
               if (!c.ready || takenHere || locked) return;
               audioManager.playConfirm();
               onChoose(c.id);
@@ -327,6 +348,8 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
           >
             {!c.ready
               ? t.picker.notPlayable
+              : toEarn
+                ? <>{t.picker.earned.go} <ArrowRight size={18} strokeWidth={3} aria-hidden /></>
               : locked
                 ? <><Lock size={18} strokeWidth={3} aria-hidden /> {t.picker.locked(c.name)}</>
               : takenHere
@@ -344,10 +367,11 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             type="button"
             key={r.id}
             aria-pressed={r.id === focus}
-            aria-label={shut ? `${r.name}. ${t.picker.locked(r.name)}` : undefined}
+            aria-label={!shut ? undefined : r.earned ? t.picker.earned.aria(r.name, won, STAGES.length) : `${r.name}. ${t.picker.locked(r.name)}`}
             data-ready={r.ready}
             data-taken={isTaken(r.id) || undefined}
             data-premium={r.premium ? "" : undefined}
+            data-earned={r.earned ? "" : undefined}
             data-locked={shut || undefined}
             data-char={r.id}
             data-testid={`roster-${r.id}`}
@@ -358,7 +382,7 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
             }}
           >
             {r.ready
-              ? <SafeImg className="tile-face" src={`/characters/${r.id}/head.svg`} />
+              ? <SafeImg className="tile-face" src={`/characters/${r.id}/head${shut && r.earned ? "-dark" : ""}.svg`} />
               : <span className="tile-face tile-unmade"><Lock size={16} /></span>}
             <strong>{r.name}</strong>
             {(pending ?? current) === r.id
@@ -372,7 +396,8 @@ export function CharacterPicker({ open, current, last = null, pending, taken = {
                 {t.picker.premium}
               </span>
             )}
-            {shut && <PremiumLock key={rattle} className={rattle ? "is-rattled" : ""} />}
+            {shut && r.earned && <span className="tile-earned"><Lock size={10} strokeWidth={3} aria-hidden />{t.picker.earned.tile(won, STAGES.length)}</span>}
+            {shut && !r.earned && <PremiumLock key={rattle} className={rattle ? "is-rattled" : ""} />}
           </button>
           );
         })}

@@ -44,6 +44,8 @@ export type SoundEventName =
   | "throw-splat"
   | "throw-soft"
   | "throw-ice"
+  | "hatch-knock"
+  | "hatch-open"
   // Something leaving a player's hand, on its way across the table.
   | "throw-whoosh"
   // G-Money (lib/vip.ts): the till, and their entrance.

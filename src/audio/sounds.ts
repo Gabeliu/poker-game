@@ -683,6 +683,28 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
       }
     },
   },
+  // Something under the floor, against the boards: a dull thud and a rattle
+  // of the ring on the hatch.
+  "hatch-knock": {
+    bus: "game",
+    variations: 3,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: rand(88, 98), endFreq: 46, duration: 0.2, type: "sine", peak: 0.5, attack: 0.003, pan });
+      playFilteredNoise(ctx, dest, { startTime: t, duration: 0.09, filterType: "lowpass", freq: rand(520, 700), peak: 0.34, attack: 0.002, pan });
+      for (let i = 0; i < 3; i++) playTone(ctx, dest, { startTime: t + 0.05 + i * 0.055, freq: rand(1450, 1700), duration: 0.05, type: "triangle", peak: 0.045 / (i + 1), attack: 0.001, pan });
+    },
+  },
+  // The hatch goes: hinges, a slam against the boards behind, water.
+  "hatch-open": {
+    bus: "game",
+    variations: 1,
+    recipe: (ctx, dest, _v, pan, t) => {
+      playTone(ctx, dest, { startTime: t, freq: 210, endFreq: 420, duration: 0.2, type: "sawtooth", peak: 0.05, attack: 0.02, pan });
+      playTone(ctx, dest, { startTime: t + 0.2, freq: 110, endFreq: 38, duration: 0.42, type: "sine", peak: 0.55, attack: 0.003, pan });
+      playFilteredNoise(ctx, dest, { startTime: t + 0.2, duration: 0.2, filterType: "lowpass", freq: 900, peak: 0.42, attack: 0.002, pan });
+      playSweptNoise(ctx, dest, t + 0.3, 0.9, 500, 2600, 0.14, pan);
+    },
+  },
   // A clink, then frost crackling.
   "throw-ice": {
     bus: "game",

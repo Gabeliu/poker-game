@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ABILITY_MS } from "@/lib/abilityDirector";
 import { STINGER_CLOSE_S, STINGERS } from "@/audio/music";
+import { CHARACTERS } from "@/lib/characters";
 
 /** Length of a constant- or variable-bitrate MPEG-1 Layer III file, by
  * walking its frames (each one 1152 samples). */
@@ -30,7 +31,7 @@ describe("a character's phrase lasts as long as their move, then rings out", () 
   const stingers = Object.entries(STINGERS);
 
   it("covers every character", () => {
-    expect(stingers.length).toBe(9);
+    expect(stingers.map(([id]) => id).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
   });
 
   it("puts the closing hit just before the move leaves", () => {

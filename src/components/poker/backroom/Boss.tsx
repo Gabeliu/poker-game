@@ -13,6 +13,7 @@ import { formatChips } from "@/lib/format";
 import { useT } from "@/lib/i18n/LanguageProvider";
 import type { ClientRoomView, Player } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CloserLine } from "./Hatch";
 import "./boss.css";
 
 /**
@@ -231,8 +232,8 @@ export function SecondCase({ room, run }: { room: ClientRoomView; run: RunState 
 
 // ---------------------------------------------------------------- after
 
-export function BossOutcome({ run, me, before, onLeave, onPlay }: {
-  run: RunState; me: Mine; before: Progress; onLeave: () => void; onPlay: () => void;
+export function BossOutcome({ run, me, before, left, onHatch, onLeave, onPlay }: {
+  run: RunState; me: Mine; before: Progress; left: number; onHatch?: () => void; onLeave: () => void; onPlay: () => void;
 }) {
   const won = run.status === "won";
   useEffect(() => {
@@ -244,12 +245,12 @@ export function BossOutcome({ run, me, before, onLeave, onPlay }: {
     };
   }, [won]);
   return won
-    ? <Deed run={run} me={me} before={before} onLeave={onLeave} onPlay={onPlay} />
+    ? <Deed run={run} me={me} before={before} left={left} onHatch={onHatch} onLeave={onLeave} onPlay={onPlay} />
     : <Shut run={run} onLeave={onLeave} onPlay={onPlay} />;
 }
 
 /** Won: the doors stand open, and the house changes hands. */
-function Deed({ run, me, before, onLeave, onPlay }: { run: RunState; me: Mine; before: Progress; onLeave: () => void; onPlay: () => void }) {
+function Deed({ run, me, before, left, onHatch, onLeave, onPlay }: { run: RunState; me: Mine; before: Progress; left: number; onHatch?: () => void; onLeave: () => void; onPlay: () => void }) {
   const t = useT();
   const words = t.backRoom;
   const best = before.best.tycoon;
@@ -273,8 +274,11 @@ function Deed({ run, me, before, onLeave, onPlay }: { run: RunState; me: Mine; b
           </span>
           <p className="boss-sealed">{run.helped ? words.boss.helped : words.boss.sealed}</p>
         </article>
+        <CloserLine left={left} />
         <div className="oc-keys">
-          <button type="button" autoFocus className="opening-action" onClick={onLeave} data-testid="outcome-board">{words.board} <ArrowRight /></button>
+          {onHatch
+            ? <button type="button" autoFocus className="opening-action" onClick={onHatch} data-testid="outcome-hatch">{words.kraken.knock} <ArrowRight /></button>
+            : <button type="button" autoFocus className="opening-action" onClick={onLeave} data-testid="outcome-board">{words.board} <ArrowRight /></button>}
           <button type="button" className="opening-action opening-join" onClick={onPlay} data-testid="outcome-rematch">{words.rematch} <RotateCcw /></button>
         </div>
       </div>

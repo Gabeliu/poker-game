@@ -85,7 +85,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("room:create", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const unlocks = await unlocksFor({ vip: provenVip(vip) });
+      const unlocks = await unlocksFor({ vip: provenVip(vip), wins: payload.wins });
       if (!socket.connected) return; // gone while we looked that up
       const study = payload.academy !== undefined, solo = payload.run !== undefined || study;
       const record = study ? await academyRecord(vip, unlocks) : null;
@@ -117,7 +117,7 @@ export function registerRoomHandlers(io: AppServer, socket: AppSocket): void {
   socket.on("room:join", async (payload, ack) => {
     try {
       const vip = grantVip(payload.displayName, payload.vipPass, clientIp(socket.handshake.headers, socket.handshake.address));
-      const unlocks = await unlocksFor({ vip: provenVip(vip) });
+      const unlocks = await unlocksFor({ vip: provenVip(vip), wins: payload.wins });
       if (!socket.connected) return; // gone while we looked that up
       const { room, playerId, playerToken, reconnected } = joinRoom(
         payload.roomId,

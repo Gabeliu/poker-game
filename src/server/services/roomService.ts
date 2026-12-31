@@ -271,7 +271,7 @@ export function takenCharacters(room: RoomState): CharacterId[] {
  * their current look until the next deal (startHand applies the pending
  * pick); anyone else changes straight away. Passing null clears it. Each
  * Regular plays for one player at a table: one someone else has is refused.
- * So is a premium character this player hasn't unlocked: every way of
+ * So is a premium or earned character this player hasn't unlocked: every way of
  * picking one comes through here, whatever the client sent. */
 export function setPlayerCharacter(room: RoomState, playerId: string, character: unknown): void {
   const player = room.players.find((p) => p.id === playerId);
@@ -280,7 +280,8 @@ export function setPlayerCharacter(room: RoomState, playerId: string, character:
     throw new RoomServiceError("That character isn't available.");
   }
   if (character !== null && isLocked(character, player.unlocks)) {
-    throw new RoomServiceError(`${characterById(character)?.name} is a limited edition, and it isn't yours to play.`, "character-locked");
+    const { name, earned } = characterById(character)!;
+    throw new RoomServiceError(earned ? `${name} has to be won: beat everyone in the Back Room first.` : `${name} is a limited edition, and it isn't yours to play.`, "character-locked");
   }
   if (character !== null && characterHolder(room, character, playerId)) {
     throw new RoomServiceError(`${characterById(character)?.name ?? "That Regular"} is already playing at this table. Pick another Regular.`, "character-taken");

@@ -36,10 +36,10 @@ test.describe("Tycoon, for everyone else", () => {
       await expect(confirm).toBeEnabled();
 
       const tile = page.getByTestId("roster-tycoon");
-      await expect(page.locator('[data-testid^="roster-"]')).toHaveCount(9);
+      await expect(page.locator('[data-testid^="roster-"]')).toHaveCount(10);
       await expect(tile).toHaveAttribute("data-locked", "true");
       await expect(tile).toContainText("Premium");
-      await expect(page.locator("[data-testid^=roster-][data-locked]")).toHaveCount(1);
+      await expect(page.locator("[data-testid^=roster-][data-locked]")).toHaveCount(2); // and the Kraken, still to be won
       await tile.click();
       await expect(picker).toHaveAttribute("data-char", "tycoon");
       await expect(page.getByTestId("character-edition")).toHaveText("Limited edition · one of one");

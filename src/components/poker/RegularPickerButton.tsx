@@ -2,11 +2,12 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
 import { CHARACTERS, characterById, type CharacterId } from "@/lib/characters";
 import { canPlay, type Entitlement } from "@/lib/entitlements";
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import { audioManager } from "@/audio/AudioManager";
-import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
+import { myUnlocks, useMyUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { SafeImg } from "./SafeImg";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -37,7 +38,8 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const unlocks = useRoomStore(myUnlocks);
+  const unlocks = useMyUnlocks();
+  const earn = useEarn(() => setOpen(false));
 
   // Sat down without a Regular (the one they'd picked went to someone else
   // a moment before they joined): the picker asks, once, if any are free.
@@ -97,6 +99,7 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
           pending={pending}
           taken={taken}
           unlocks={unlocks}
+          onEarn={variant === "home" ? earn : undefined}
           onClose={() => setOpen(false)}
           onChoose={(id) => {
             void Promise.resolve(onChoose(id)).catch(() => {});
@@ -108,6 +111,15 @@ export function RegularPickerButton({ variant, name, current, pending, taken, yo
       )}
     </>
   );
+}
+
+/** To where the Kraken's won: the Back Room, or if this is it, back to it. */
+function useEarn(close: () => void): () => void {
+  const router = useRouter(), here = usePathname() === "/back-room";
+  return () => {
+    close();
+    if (!here) router.push("/back-room");
+  };
 }
 
 function warmPicker() {
@@ -138,12 +150,13 @@ interface PendingSeat {
  */
 export function useRegularGate() {
   const [pending, setPending] = useState<PendingSeat | null>(null);
+  const earn = useEarn(() => setPending(null));
   const ensure = async (next: () => void, dialog?: (open: boolean) => void, roomId?: string, known?: CharacterId[]) => {
     const saved = getPresentationPrefs().character;
     warmPicker();
     const ids = roomId ? await useRoomStore.getState().peekCharacters(roomId) : known;
     const taken: Partial<Record<CharacterId, string>> = Object.fromEntries((ids ?? []).map((id) => [id, ""]));
-    const unlocks = myUnlocks(useRoomStore.getState());
+    const unlocks = myUnlocks();
     if (!CHARACTERS.some((c) => canPlay(c.id, unlocks) && taken[c.id] === undefined)) {
       next();
       return;
@@ -158,6 +171,7 @@ export function useRegularGate() {
       last={pending.last}
       taken={pending.taken}
       unlocks={pending.unlocks}
+      onEarn={earn}
       onClose={() => { setPending(null); pending.dialog?.(true); }}
       onChoose={(id) => {
         storeCharacter(id);

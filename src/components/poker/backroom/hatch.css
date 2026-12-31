@@ -1,0 +1,146 @@
+/* The Kraken's hatch (Hatch.tsx): on the wall page, on the way out of a win,
+   and open. Boards, a hole, and something blue in it. */
+
+.br-hatch {
+  --board: #4a3524; --gap: #241810;
+  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 0 14px 0 0;
+  background: repeating-linear-gradient(0deg, transparent 0 23px, var(--gap) 23px 25px), var(--board);
+  border: 3px solid var(--ink); outline: 2px solid var(--paper); outline-offset: -1px;
+}
+.hatch-hole { position: relative; align-self: stretch; width: 82px; min-height: 70px; overflow: hidden; background: #071026; border-right: 3px solid var(--ink); }
+.hatch-hole img { position: absolute; left: 50%; bottom: -16px; width: 92px; max-width: none; translate: -50% 0; }
+.br-hatch > div { padding: 9px 0 10px; }
+.br-hatch strong { display: block; font: 900 semi-condensed 18px/1.08 var(--font-poster); letter-spacing: -.005em; color: var(--paper); text-wrap: balance; }
+.br-hatch p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: #f0e4c8; text-wrap: pretty; }
+.hatch-left { padding: 7px 10px; background: var(--ink); color: var(--paper); font: 800 13px/1 var(--font-geist-sans), sans-serif; white-space: nowrap; transform: skewX(-9deg); }
+.hatch-play { min-height: 44px; padding: 0 16px; border: 0; background: #5b8cff; color: var(--ink); font: 900 semi-condensed 16px/1.05 var(--font-poster); box-shadow: 4px 4px 0 var(--ink); transform: skewX(-9deg); cursor: pointer; }
+.hatch-play[aria-pressed="true"] { background: var(--paper); cursor: default; box-shadow: none; }
+@media (hover: hover) { .hatch-play:not([aria-pressed="true"]):hover { background: #86aaff; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* It looks up at you, goes again, and in the end stays to watch. (Not for
+     ever: anything that never stops moving costs a phone its battery.) */
+  .br-hatch:not([data-open]) .hatch-hole img { animation: hatch-peek 7s ease-in-out 2, hatch-rise .6s 14s ease-out; }
+  @keyframes hatch-rise { from { transform: translateY(46%); } }
+  @keyframes hatch-peek {
+    0%, 8% { transform: translateY(46%); }
+    16%, 42% { transform: translateY(0); }
+    50% { transform: translate(-7%, 2%) rotate(-3deg); }
+    58%, 76% { transform: translateY(0); }
+    86%, 100% { transform: translateY(46%); }
+  }
+}
+
+@media (max-aspect-ratio: 11/10) {
+  .br-hatch { gap: 4px 11px; padding-right: 10px; margin-top: 4px; }
+  .hatch-hole { width: 66px; }
+  .hatch-hole img { width: 78px; }
+  .br-hatch strong { font-size: 16px; }
+  .br-hatch p { font-size: 12.5px; }
+  .hatch-play { padding: 0 11px; font-size: 14px; max-width: 132px; }
+}
+/* A very small phone: the key goes under the words. */
+@media (max-width: 374px) {
+  .br-hatch[data-open] { grid-template-columns: auto minmax(0, 1fr); padding-bottom: 12px; }
+  .br-hatch[data-open] .hatch-hole { grid-row: 1 / 3; margin-bottom: -12px; }
+  .br-hatch[data-open] > div { padding-bottom: 2px; }
+  .hatch-play { grid-column: 2; justify-self: start; max-width: none; margin-left: 4px; }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 560px) {
+  .hatch-hole { width: 58px; min-height: 54px; }
+  .hatch-hole img { width: 66px; bottom: -10px; }
+  .br-hatch { gap: 4px 10px; padding-right: 10px; }
+  .br-hatch > div { padding: 6px 0 7px; }
+  .br-hatch strong { font-size: 14px; }
+  .br-hatch p { font-size: 11.5px; line-height: 1.3; }
+  .hatch-play { min-height: 38px; padding: 0 10px; font-size: 13px; }
+  .hatch-left { padding: 6px 8px; font-size: 12px; }
+  /* Too narrow for all three abreast: the count or the key goes under the words. */
+  @media (max-width: 760px) {
+    .br-hatch { grid-template-columns: auto minmax(0, 1fr); padding-bottom: 9px; }
+    .hatch-hole { grid-row: 1 / 3; margin-bottom: -9px; }
+    .br-hatch > div { padding-bottom: 2px; }
+    :is(.hatch-left, .hatch-play) { grid-column: 2; justify-self: start; max-width: none; margin-left: 4px; }
+  }
+}
+
+/* ---------- after a win: how far off ---------- */
+.oc-kraken { margin: 0; display: flex; align-items: center; gap: 10px; max-width: 44ch; font: 700 15px/1.35 var(--font-geist-sans), sans-serif; color: #b9ceff; text-wrap: pretty; }
+.oc-kraken img { flex: none; width: 40px; height: 40px; background: #17407e; object-fit: cover; }
+
+/* ---------- the hatch opens ---------- */
+.br-outcome.kr-reveal { --mine: #5b8cff; --c: #5b8cff; --d: #101f4a; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); overflow: hidden auto; background: #0b1428; }
+.kr-room { position: relative; min-height: 0; container-type: size; --edge: 17cqh; }
+/* Boards running away from you, and the hatch cut across them. */
+.kr-floor {
+  position: absolute; inset: auto -100vw 0 0; height: 34cqh;
+  background: repeating-linear-gradient(90deg, #4a3524 0 62px, #241810 62px 66px);
+  border-top: 4px solid var(--ink);
+}
+.kr-hole { position: absolute; left: 50%; bottom: calc(var(--edge) - 2px); width: min(88cqw, 100cqh); height: auto; translate: -50% 0; overflow: visible; }
+.kr-hole path { fill: #050a18; stroke: var(--ink); stroke-width: 8; stroke-linejoin: round; }
+.kr-hole { --w: min(88cqw, 100cqh); }
+/* Everything that comes up is cut off by the near edge of the hole. */
+.kr-rise { position: absolute; left: 50%; bottom: calc(var(--edge) + 4px); width: min(74cqw, 86cqh); height: 100cqh; translate: -50% 0; overflow: hidden; }
+.kr-captain { position: absolute; left: 50%; bottom: 0; height: min(76cqh, 104cqw); max-width: none; translate: -50% 0; filter: drop-shadow(8px 8px 0 var(--ink)); }
+.kr-arm { position: absolute; bottom: 0; left: -4%; height: min(56cqh, 74cqw); transform-origin: 50% 100%; }
+.kr-arm:nth-child(2) { left: auto; right: -2%; height: min(64cqh, 84cqw); scale: -1 1; }
+.kr-arm:nth-child(3) { left: auto; right: 16%; height: min(70cqh, 92cqw); }
+/* The lid: shut over the hole, then standing open behind it. */
+.kr-lid { position: absolute; left: 50%; translate: -50% 0; width: min(88cqw, 100cqh); }
+.kr-lid i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #6b4c31 0 56px, #2f2013 56px 60px); }
+.kr-lid[data-way="shut"] { bottom: calc(var(--edge) + .2cqh); aspect-ratio: 600 / 114; clip-path: polygon(12.500% 0, 87.500% 0, 100% 100%, 0 100%); display: none; }
+.kr-lid[data-way="shut"] i::after { content: ""; position: absolute; left: 50%; top: 42%; width: 15%; aspect-ratio: 2.4; translate: -50% 0; border: max(4px, .9cqh) solid #dba244; border-radius: 50%; }
+.kr-lid[data-way="back"] { bottom: calc(var(--edge) + min(88cqw, 100cqh) * .19); width: calc(min(88cqw, 100cqh) * .75); height: 27cqh; border: 4px solid var(--ink); border-bottom: 0; transform-origin: 50% 100%; }
+
+.kr-words { align-self: center; display: grid; justify-items: start; gap: 18px; padding: 26px clamp(18px, 4vw, 70px) 26px 26px; min-width: 0; }
+.kr-words h1 { margin: 0; font: 400 clamp(46px, 7vw, 112px)/.92 var(--font-kraken), var(--font-heiti), Georgia, serif; color: var(--paper); text-shadow: .045em .055em 0 #2f63d8; text-wrap: balance; }
+.kr-words h1:lang(zh) { font-weight: 900; font-size: clamp(38px, 5.6vw, 88px); line-height: 1.05; }
+.kr-words .br-says { font-size: clamp(16px, 1.5vw, 21px); }
+.kr-line { margin: 0; max-width: 38ch; font-size: 17px; line-height: 1.45; color: #dbe6ff; text-wrap: pretty; }
+
+@media (max-aspect-ratio: 11/10) {
+  .br-outcome.kr-reveal { grid-template: minmax(0, 54dvh) auto / minmax(0, 1fr); align-content: start; }
+  .kr-room { --edge: 9cqh; }
+  .kr-floor { height: 26cqh; }
+  .kr-words { align-self: start; gap: 13px; padding: 16px 20px 24px; }
+  .kr-words h1 { font-size: clamp(42px, 13.5vw, 96px); }
+  .kr-words h1:lang(zh) { font-size: clamp(34px, 10.5vw, 76px); }
+  .kr-words .br-says::after { left: 26px; top: -16px; bottom: auto; transform: rotate(90deg); }
+  .kr-line { font-size: 15px; }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 560px) {
+  .kr-words { gap: 9px; padding: 12px 18px 12px 12px; }
+  .kr-words h1 { font-size: clamp(34px, 13vh, 58px); }
+  .kr-words h1:lang(zh) { font-size: clamp(30px, 11vh, 48px); }
+  .kr-words .br-says { font-size: 14px; }
+  .kr-line { font-size: 13.5px; }
+  .kr-room { --edge: 11cqh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kr-lid[data-way="shut"] { display: block; animation: kr-lid-shut 1.45s linear both; }
+  @keyframes kr-lid-shut {
+    0%, 24%, 32%, 50%, 56%, 68%, 74%, 92% { transform: none; }
+    27% { transform: translateY(-3.5cqh) rotate(-1.6deg); }
+    53% { transform: translateY(-4.5cqh) rotate(1.8deg); }
+    71% { transform: translateY(-6cqh) rotate(-2.2deg); }
+    99% { transform: translateY(-9cqh); visibility: visible; }
+    100% { transform: translateY(-9cqh); visibility: hidden; }
+  }
+  .kr-lid[data-way="back"] { animation: kr-lid-back .34s cubic-bezier(.2, 1.500, .4, 1) 1.45s both; }
+  @keyframes kr-lid-back { 0% { transform: scaleY(0); } 100% { transform: none; } }
+  .kr-room { animation: kr-thud 1.7s linear both; }
+  @keyframes kr-thud { 0%, 25%, 28%, 51%, 54%, 69%, 72%, 84%, 92%, 100% { transform: none; } 26.5% { transform: translateY(3px); } 52.5% { transform: translateY(-4px); } 70.500% { transform: translateY(5px); } 87% { transform: translate(-6px, 6px); } }
+  .kr-arm { animation: kr-arm-up .62s cubic-bezier(.2, .9, .3, 1.300) both, kr-arm-sway 4.6s ease-in-out 2.4s infinite; animation-delay: calc(1.5s + var(--n, 0) * .11s), 2.4s; }
+  .kr-arm:nth-child(2) { --n: 1; animation-duration: .62s, 5.4s; }
+  .kr-arm:nth-child(3) { --n: 2; animation-duration: .62s, 6.2s; }
+  @keyframes kr-arm-up { from { transform: translateY(102%); } to { transform: none; } }
+  @keyframes kr-arm-sway { 0%, 100% { transform: none; } 50% { transform: rotate(5deg); } }
+  .kr-captain { animation: kr-captain-up .85s cubic-bezier(.2, .9, .3, 1.120) 1.95s both, kr-captain-idle 4s ease-in-out 2.9s infinite; }
+  @keyframes kr-captain-up { from { transform: translateY(102%) rotate(-5deg); } to { transform: none; } }
+  @keyframes kr-captain-idle { 0%, 100% { transform: none; } 50% { transform: translateY(1.2%) rotate(.6deg); } }
+  .kr-words > * { animation: kr-word .4s cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(2.45s + var(--w, 0) * .1s); }
+  .kr-words > :nth-child(2) { --w: 1; } .kr-words > :nth-child(3) { --w: 3; } .kr-words > :nth-child(4) { --w: 4; } .kr-words > :nth-child(5) { --w: 5; }
+  @keyframes kr-word { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+}

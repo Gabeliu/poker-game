@@ -19,7 +19,7 @@
   pointer-events: none;
 }
 
-.opening-bar, .opening-bar nav, .opening-guide, .opening-suits, .opening footer {
+.opening-bar, .opening-bar nav, .opening-guide, .opening-suits, .opening footer, .opening footer > span {
   display: flex;
   align-items: center;
 }
@@ -112,6 +112,8 @@
 .opening-back-room .opening-seal { flex: none; width: auto; height: 1.5em; margin: -.3em 0 -.3em auto; rotate: -7deg; }
 .opening-back-room small { margin-left: auto; padding: .34em .62em; background: var(--ink); color: var(--paper); font: 800 .62em/1 var(--font-geist-sans), sans-serif; letter-spacing: .02em; text-transform: none; white-space: nowrap; }
 .opening-back-room .opening-seal + small { margin-left: .1em; }
+/* One word more on the button, so a size smaller. */
+.opening-menu .opening-side-doors > .opening-back-room[data-all] { font-size: min(1em, 4.7cqw); }
 .opening-menu em { position: relative; font-style: normal; }
 .opening-menu em::after {
   content: "";
@@ -137,6 +139,14 @@
   text-transform: uppercase;
 }
 .opening footer svg { color: var(--punch); }
+.opening footer { flex-direction: column; }
+.opening footer > span { gap: 1.2em; }
+/* The Kraken, still to be won: a line over the small print. */
+.opening-prize { display: flex; align-items: center; gap: .6em; color: var(--paper); font-size: clamp(12.5px, min(1.1cqw, 1.75cqh), 17px); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; text-transform: none; white-space: nowrap; }
+.opening-prize img { flex: none; width: 1.7em; height: 1.7em; margin: -.25em 0; background: #5b8cff; transform: skewX(-9deg); }
+.opening[data-prize] footer { gap: .6em; }
+/* Two lines at the bottom, so the menu makes room. */
+.opening[data-prize] .opening-menu { margin-top: max(-1.4cqh, -11px); }
 
 /* Cut paper, halftone screen and a few hand-cut speed marks. */
 .hero-stage, .opening-burst, .opening-impact, .opening-burst::before, .opening-burst::after {
@@ -458,7 +468,13 @@
   .opening-bar nav .lang-tile { padding: 2px; }
   .opening footer { font-size: 9px; bottom: 2%; }
   /* The last button is down there. */
-  @media (max-height: 419px) { .opening footer { display: none; } }
+  @media (max-height: 419px) {
+    .opening footer { display: none; }
+    /* No room under the buttons: up in the corner, where the suits are. */
+    .opening[data-prize] .opening-suits { visibility: hidden; }
+    .opening[data-prize] footer { display: flex; left: 3.6%; top: calc(3% + 9px); bottom: auto; translate: none; }
+    .opening[data-prize] footer > span { display: none; }
+  }
   .opening-arm { top: 5%; }
   .opening-disc.far { top: 15%; }
 }
@@ -473,6 +489,7 @@
 }
 @media (max-aspect-ratio: 11/10) and (max-height: 605px) {
   .opening-menu { top: 64%; gap: 8px; }
+  .opening[data-prize] .opening-menu { margin-top: -14px; }
   .opening-bar { top: 10px; }
   .opening-title { top: 22%; width: 34cqh; }
   .opening-disc.far { top: 16%; }
@@ -495,6 +512,8 @@
   .opening-side-doors { font-size: min(14px, 2.7vw); }
   .opening footer { font-size: min(9px, 1.72vw); }
 }
+
+@media (min-height: 420px) { .opening[data-prize] footer { bottom: max(1.7cqh, env(safe-area-inset-bottom)); } }
 
 .opening-guide-steps { display: grid; gap: 14px; }
 .opening-guide-steps li { padding-left: 29px; position: relative; counter-increment: step; }

@@ -68,7 +68,7 @@ describe("who can play Tycoon", () => {
     const boss = player();
     const { roomId } = await opened(boss, { displayName: "g-money", vipPass: "goldfish", character: "tycoon" });
     await vi.waitFor(() => expect(boss.me()?.character).toBe("tycoon"));
-    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"]);
+    expect(boss.room()?.you.unlocks).toEqual(["character:tycoon", "character:kraken", "feature:assistant", "feature:back-room", "feature:academy"]);
 
     const host = player();
     const theirs = await opened(host, {});
@@ -166,7 +166,7 @@ describe("who can play Tycoon", () => {
     const back = player();
     expect(await back.ask("room:join", { roomId: made.roomId, displayName: "G-Money", vipPass: "goldfish", playerToken: made.playerToken })).toMatchObject({ ok: true, playerId: made.playerId });
     await vi.waitFor(() => expect(back.me()?.character).toBe("tycoon"));
-    expect(back.room()?.you.unlocks).toEqual(["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"]);
+    expect(back.room()?.you.unlocks).toEqual(["character:tycoon", "character:kraken", "feature:assistant", "feature:back-room", "feature:academy"]);
   });
 });
 
@@ -174,7 +174,7 @@ describe("premium characters in general", () => {
   it("are apart from the Regulars: never an AI player at a table, and in the Back Room only as its owner", () => {
     expect(PREMIUM_IDS).toEqual(["tycoon"]);
     expect(REGULARS).toHaveLength(8);
-    expect(CHARACTERS).toHaveLength(9);
+    expect(CHARACTERS).toHaveLength(10);
     expect(PREMIUM_IDS.some(isRegular)).toBe(false);
     expect(STAGES.filter((s) => (PREMIUM_IDS as readonly string[]).includes(s.id))).toEqual([BOSS]);
     const { room } = createRoom("Host", { maxPlayers: 9 });
@@ -219,5 +219,39 @@ describe("premium characters in general", () => {
       return before === after;
     };
     expect([seat(), seat(["character:tycoon"])]).toEqual([true, true]);
+  });
+});
+
+describe("the Kraken, won by beating everyone in the Back Room", () => {
+  const wins = (n: number) => ({ best: Object.fromEntries(STAGES.slice(0, n).map((s) => [s.id, 12])), losses: {} });
+
+  it("comes with every game won, and not one sooner", async () => {
+    expect(await unlocksFor({ vip: null, wins: wins(STAGES.length) })).toEqual(["character:kraken"]);
+    expect(await unlocksFor({ vip: null, wins: wins(STAGES.length - 1) })).toEqual([]);
+    for (const junk of [undefined, null, "all of them", 10, [], { best: "zip" }, { best: { nobody: 1 } }]) {
+      expect(await unlocksFor({ vip: null, wins: junk })).toEqual([]);
+    }
+    expect([isLocked("kraken", []), isLocked("kraken", ["character:tycoon"]), isLocked("kraken", ["character:kraken"])]).toEqual([true, true, false]);
+  });
+
+  it("can be played at a table by whoever has won it, and only them", async () => {
+    const host = player();
+    const { roomId } = await opened(host, { character: "kraken", wins: wins(STAGES.length) });
+    await vi.waitFor(() => expect(host.me()?.character).toBe("kraken"));
+    expect(host.room()?.you.unlocks).toEqual(["character:kraken"]);
+
+    const guest = player();
+    await guest.ask("room:join", { roomId, displayName: "Ana", character: "kraken", wins: wins(3) });
+    await vi.waitFor(() => expect(guest.me()).toBeTruthy());
+    expect(guest.me()?.character ?? null).toBeNull();
+    expect(await guest.ask("player:setCharacter", { roomId, character: "kraken" })).toMatchObject({ ok: false, error: expect.stringContaining("Back Room") });
+  });
+
+  it("is never dealt in as an AI player, or as somebody's opponent", () => {
+    expect(REGULARS.map((c) => c.id)).not.toContain("kraken");
+    expect(STAGES.map((s) => s.id)).not.toContain("kraken");
+    const { room } = createRoom("Host", { maxPlayers: 9 });
+    expect(() => addBot(room, { difficulty: "easy", character: "kraken" })).toThrow();
+    roomStore.delete(room.id);
   });
 });

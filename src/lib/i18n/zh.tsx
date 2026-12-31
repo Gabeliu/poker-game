@@ -85,6 +85,7 @@ export const zh: Dict = {
     playPoker: "开始游戏",
     welcomeBack: (name: ReactNode): ReactNode => <><b>{name}</b>，欢迎回来！</>,
     tagline: (): ReactNode => <>约上<em>朋友</em>，打一局德州。</>,
+    prize: "单挑全胜，就能用 Kraken",
     createTable: "创建牌桌",
     createTitle: "创建牌桌",
     createIntro: "先定盲注，再叫朋友。",
@@ -442,7 +443,7 @@ export const zh: Dict = {
 
   backRoom: {
     title: "单挑常客",
-    tagline: "九场对决，最后见东家。赢光对手的筹码，才能坐上下一把椅子。",
+    tagline: "九场对决，最后会会东家。全部赢下，Kraken 就归你用。",
     newOwner: "这屋子，换主人了。",
     allOpen: "G总自己的场子，每扇门都开着。",
     openAll: "打开所有的门",
@@ -542,6 +543,20 @@ export const zh: Dict = {
       house: { before: "没人能赢着走出这扇门，这是传统。", beaten: "明天老时间？", beat: "庄家赢了，不然怎么叫庄家。" },
       tycoon: { before: "坐。筹码全带上。", beaten: "椅子归你了。那扇门，我用金子补好。", beat: "庄家赢。在我的地盘，本该如此。" },
     },
+    kraken: {
+      prize: "赢遍所有人，就能用 Kraken",
+      prizeLine: "它就住在地板底下。十场全拿下，它就上来，以后哪张桌都能用。",
+      toGo: (n: number) => `还差 ${n} 场`,
+      closer: (n: number) => (n === 1 ? "只差最后一场，Kraken 就归你用了。" : `再赢 ${n} 场，Kraken 就归你用。`),
+      yours: "Kraken 归你了",
+      yoursLine: "所有人都输给了你，它自己爬上来了。以后哪张桌都能用。",
+      play: "就用 Kraken",
+      playing: "你正在用 Kraken",
+      knock: "地板下面什么动静？",
+      says: "头顶上打了十场，每一枚筹码落桌，我都听得清清楚楚。",
+      reveal: "新角色到手。除了赢，没有别的办法。",
+      later: "以后再说",
+    },
     boss: {
       owner: "东家",
       door: "闲人免进",
@@ -621,6 +636,11 @@ export const zh: Dict = {
     total: "合计",
     left: "已离桌",
     line: (total: string, times: number, net: string) => `带入 ${total}${times > 1 ? `（${times} 次）` : ""} · ${net}`,
+    settle: "现在散场的话",
+    pays: (from: string, to: string, amount: string) => `${from} 给 ${to} ${amount} 筹码`,
+    copy: "复制，发到群里",
+    copied: "已复制，去群里粘贴吧。",
+    copyFailed: "复制失败",
   },
 
   ledger: {
@@ -760,7 +780,7 @@ export const zh: Dict = {
     credits: "音乐与音效来源",
     nowPlayingOurs: (title: string) => `正在播放：“${title}”，本游戏原创`,
     creditMusic: (title: string, artist: string) => `“${title}”，${artist} 作品，CC-BY 4.0 授权。www.scottbuckley.com.au`,
-    creditStingers: "角色音效：原创乐句，用 CC0 授权的录音演奏——Swagbass（Karoryfer Samples）、Virtuosity Drums（Versilian Studios 与 Karoryfer Samples）、Versilian Community Sample Library 的次中音萨克斯、Emilyguitar（Karoryfer Samples）。Jinx、Ghost、Monarch、Gremlin 和 Tycoon 的乐器，以及单挑常客最后一场的音乐和音效，均为本游戏专门合成。",
+    creditStingers: "角色音效：原创乐句，用 CC0 授权的录音演奏——Swagbass（Karoryfer Samples）、Virtuosity Drums（Versilian Studios 与 Karoryfer Samples）、Versilian Community Sample Library 的次中音萨克斯、Emilyguitar（Karoryfer Samples）。Jinx、Ghost、Monarch、Gremlin、Tycoon 和 Kraken 的乐器，以及单挑常客最后一场的音乐和音效，均为本游戏专门合成。",
   },
 
   assist: {
@@ -867,6 +887,16 @@ export const zh: Dict = {
     locked: (name: string) => `${name} 未解锁`,
     lockedShort: "未解锁",
     premiumOnly: "典藏角色，只可远观。",
+    earned: {
+      edition: "花钱买不到，只能赢回来",
+      won: "单挑常客赢来的",
+      how: "赢遍单挑常客即可解锁",
+      line: (n: number, of: number) => `单挑常客 ${of} 场全部拿下，这位就归你用。现在赢了 ${n} 场。`,
+      yours: "你赢遍了所有人，这位归你了。",
+      go: "去单挑常客赢下来",
+      tile: (n: number, of: number) => `${n}/${of}`,
+      aria: (name: string, n: number, of: number) => `${name}，赢遍单挑常客才能用，目前 ${n}/${of}`,
+    },
     triggerLabel: (name: string) => `你的角色：${name}。点击更换`,
     pick: "选个角色",
     chars: {
@@ -926,6 +956,13 @@ export const zh: Dict = {
         ultimate: { name: "崩线", line: "线脚一根根崩开，桌布鼓了两下，它咯咯笑着钻出来，线头满天飞。" },
         win: { name: "归我了", line: "一屁股坐在底池上，给自己画顶王冠，再往记分板上添一笔。" },
       },
+      kraken: {
+        species: "章鱼", role: "地板底下那位", instrument: "管风琴",
+        blurb: "原来一直住在牌室地板底下。八条胳膊，一只好眼，手里从来不缺牌。",
+        skill: { name: "泼墨", line: "胳膊一甩，横幅一片漆黑，名字从墨里慢慢浮上来。" },
+        ultimate: { name: "八爪齐上", line: "八条胳膊一条接一条翻上桌，啪的一声，全往中间推。" },
+        win: { name: "连锅端", line: "长长一条胳膊伸出去，圈住整个底池，连锅一起拖下水。" },
+      },
       tycoon: {
         species: "龙", role: "东家", instrument: "古筝与战鼓",
         blurb: "破过九次产，每道裂痕都拿金子补上，最后把整栋楼买了下来。沉稳，大方，买东西从不问价。",
@@ -975,6 +1012,48 @@ export const zh: Dict = {
     pair: (rank: number) => `一对${r(rank)}`,
     highCard: (rank: number) => `高牌${r(rank)}`,
     uncontested: "其他人全部弃牌，不战而胜",
+  },
+
+  ranks: {
+    title: "牌型大小",
+    intro: "从大到小。手里两张加桌上五张，七张里挑最大的五张。",
+    yours: "你现在的牌型",
+    foot: "牌型相同就比点数，点数也一样就平分底池。顺子里的 A 能当最大，也能当最小（A-2-3-4-5）。",
+    see: (hand: string) => `${hand}。看看牌型大小`,
+    names: {
+      royal: "皇家同花顺", straightFlush: "同花顺", quads: "四条", fullHouse: "葫芦", flush: "同花",
+      straight: "顺子", trips: "三条", twoPair: "两对", pair: "一对", high: "高牌",
+    },
+    lines: {
+      royal: "同一花色的 10 到 A", straightFlush: "五张连着，花色相同", quads: "四张点数相同",
+      fullHouse: "三条加一对", flush: "五张花色相同，不用连着", straight: "五张连着，花色不限",
+      trips: "三张点数相同", twoPair: "两个对子", pair: "两张点数相同", high: "什么都没凑成，比最大的单张",
+    },
+  },
+
+  night: {
+    open: "今晚头条",
+    openLine: "今晚谁最风光，上头版，能保存也能分享",
+    noNews: "还没有新闻，有人赢了才出刊",
+    masthead: GAME_NAME,
+    edition: "夜场特刊",
+    headlines: [
+      (name: string) => `${name} 大杀四方`,
+      (name: string) => `${name} 通吃全场`,
+      (name: string) => `运气？${name} 说是实力`,
+      (name: string) => `今晚没人拦得住 ${name}`,
+    ],
+    lead: (net: string, hands: number) => `打了 ${hands} 手，净赢 ${net}。`,
+    payer: (name: string) => `大头都是 ${name} 送的。`,
+    columns: {
+      pot: { title: "今晚最大一池", line: (name: string, n: string) => `${name} 一手赢了 ${n}。` },
+      shove: { title: "胆子最大", line: (name: string, n: string) => `${name} 全下了 ${n} 次。` },
+      arm: { title: "手劲最好", line: (name: string, n: string) => `${name} 朝别人扔了 ${n} 次。` },
+      rock: { title: "最沉得住气", line: (name: string, n: string, of: number) => `${name} 打了 ${of} 手，弃了 ${n} 手。` },
+      streak: { title: "停不下来", line: (name: string, n: string, of: number) => `${name} 打了 ${of} 手，赢了 ${n} 手。` },
+    },
+    foot: "筹码是虚拟的，面子是真的。",
+    save: "保存或分享",
   },
 
   club: {

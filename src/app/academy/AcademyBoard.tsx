@@ -20,7 +20,7 @@ import "@/components/poker/academy/academy.css";
 import "@/components/poker/academy/academy-page.css";
 import { academy, academySetup, openAcademy, rememberAcademy, rememberSetup } from "@/hooks/useAcademy";
 import { useMusicMood } from "@/hooks/useAudioSettings";
-import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
+import { myUnlocks, useMyUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { DEFAULT_SETUP, seatedWith, weaknesses, type AcademyProfile, type AcademySetup } from "@/lib/academy";
 import { characterFontVars } from "@/lib/characterFonts";
 import type { CharacterId } from "@/lib/characters";
@@ -41,7 +41,7 @@ type Tab = (typeof TABS)[number];
 
 export function AcademyBoard() {
   const t = useT(), a = useAcademyText(), router = useRouter();
-  const open = hasFeature("academy", useRoomStore(myUnlocks));
+  const open = hasFeature("academy", useMyUnlocks());
   const { character: mine } = usePresentationPrefs();
   useMusicMood("select");
 
@@ -109,7 +109,7 @@ export function AcademyBoard() {
     };
     const across = seated.opponents.flatMap((o): CharacterId[] => (o.character === "tycoon" ? [] : [o.character]));
     const me = getPresentationPrefs().character;
-    if (canPlay(me, myUnlocks(useRoomStore.getState())) && !across.includes(me!)) void go();
+    if (canPlay(me, myUnlocks()) && !across.includes(me!)) void go();
     else void gate.ensure(() => void go(), undefined, undefined, across);
   };
 

@@ -48,7 +48,7 @@ Ovani Sound's paid packs are an optional upgrade, pending the owner's approval. 
 
 ## Character stingers: `public/audio/stingers/`
 
-`ace-*.mp3`, `shark-*.mp3`, `riot-*.mp3`, `zip-*.mp3`, `jinx-*.mp3`, `ghost-*.mp3`, `monarch-*.mp3`, `gremlin-*.mp3`, `tycoon-*.mp3` and `confirm.mp3` are **original** short phrases written for this game. Most are played on recordings of real instruments:
+`ace-*.mp3`, `shark-*.mp3`, `riot-*.mp3`, `zip-*.mp3`, `jinx-*.mp3`, `ghost-*.mp3`, `monarch-*.mp3`, `gremlin-*.mp3`, `tycoon-*.mp3`, `kraken-*.mp3` and `confirm.mp3` are **original** short phrases written for this game. Most are played on recordings of real instruments:
 
 - Ace on electric bass;
 - Shark on tenor saxophone;
@@ -65,9 +65,11 @@ Jinx's, Ghost's, Monarch's and Gremlin's are synthesised from scratch in the sam
 
 Tycoon's (the premium character's four phrases and the longer entrance) are synthesised from scratch too, sample by sample in plain JavaScript, with no samples and no presets: a guzheng as a plucked-string model (Karplus-Strong, with a body and left-hand bends), war drums and a wooden rim, a gong of detuned partials, detuned-saw horns, small gold bells, a formant "roar", and filtered-noise cracks, splinters and doors.
 
+The Kraken's four phrases are synthesised from scratch as well, sample by sample in Python, with no samples and no presets: a pipe organ (ranks of slightly detuned sine partials with a breath of filtered noise as each pipe speaks), a low thud, filtered-noise splashes and pitch-swept bubbles, in a generated stone-room reverb.
+
 The notes were sequenced and mixed offline in Chrome's `OfflineAudioContext`, with a light compressor and a small generated room reverb, then encoded to 128 kbps MP3. Each skill, all-in and win phrase is written to its move (1.8, 2.9 and 4.0 seconds on screen): the opening hits land with the move, a quieter groove or held note carries the hold, and a closing hit lands just before the panel leaves (for a win, half a second before). The last notes then ring out for a second or two; nothing is cut off.
 
-They don't quote or imitate any existing melody or drum part. The pitched phrases are short minor-pentatonic figures in E; Riot's are short tom fills into a crash; Jinx's are stumbling D minor seventh and ninth stabs; Ghost's are slow E major ninth chords under a falling celesta line; Monarch's are plain G minor chords after a knight-shaped pizzicato figure; Gremlin's are F seventh (sharp nine) stabs; Tycoon's are D major pentatonic runs and open chords, written for these moves. The win phrases use the same instruments and keys: a walking bass line that slides down for Ace's bow and walks back up into E; a sax note for each chip on Shark's stack, rising through the scale; a straight party beat for Riot; a galloping ninth-chord vamp for Zip; a rising stab on each of Jinx's jokers; three filtered-noise hushes for Ghost; rising ticks and a G minor chord turning to G major for Monarch; and marker squeaks, stitch-pop chips and a bit-crushed cackle for Gremlin.
+They don't quote or imitate any existing melody or drum part. The pitched phrases are short minor-pentatonic figures in E; Riot's are short tom fills into a crash; Jinx's are stumbling D minor seventh and ninth stabs; Ghost's are slow E major ninth chords under a falling celesta line; Monarch's are plain G minor chords after a knight-shaped pizzicato figure; Gremlin's are F seventh (sharp nine) stabs; Tycoon's are D major pentatonic runs and open chords, and the Kraken's are C minor organ chords, a creeping chromatic figure and a lurching jig that turns to C major on its last chord, all written for these moves. The win phrases use the same instruments and keys: a walking bass line that slides down for Ace's bow and walks back up into E; a sax note for each chip on Shark's stack, rising through the scale; a straight party beat for Riot; a galloping ninth-chord vamp for Zip; a rising stab on each of Jinx's jokers; three filtered-noise hushes for Ghost; rising ticks and a G minor chord turning to G major for Monarch; and marker squeaks, stitch-pop chips and a bit-crushed cackle for Gremlin.
 
 | Instrument | Library | Licence | Source |
 |---|---|---|---|

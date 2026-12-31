@@ -90,6 +90,8 @@ export const en = {
     playPoker: "Play poker",
     welcomeBack: (name: ReactNode): ReactNode => <>Welcome back, <b>{name}</b>.</>,
     tagline: (): ReactNode => <>Texas Hold’em with <em>friends.</em></>,
+    /** Under the Back Room's button, until it's been won. */
+    prize: "Beat the Back Room, play as the Kraken",
     createTable: "Create table",
     createTitle: "Create a table",
     createIntro: "Set the blinds, then invite your friends.",
@@ -469,7 +471,7 @@ export const en = {
 
   backRoom: {
     title: "The Back Room",
-    tagline: "Nine games, then the owner. Take every chip, and the next chair is yours.",
+    tagline: "Nine games, then the owner. Beat everyone, and the Kraken is yours to play.",
     /** Once the owner's been beaten. */
     newOwner: "Under new ownership.",
     /** For G-Money, who can play any of them from the start. */
@@ -576,6 +578,24 @@ export const en = {
       house: { before: "Nobody walks out of here ahead. It's tradition.", beaten: "Same time tomorrow?", beat: "The house wins. It's in the name." },
       tycoon: { before: "Sit. Bring all of it.", beaten: "Keep the chair. I’ll have the door mended in gold.", beat: "The house wins. I’d know. It’s my house." },
     } as Record<string, { before: string; beaten: string; beat: string }>,
+    /** What beating everyone wins: a character, from under the floor
+     * (components/poker/backroom/Hatch.tsx). */
+    kraken: {
+      prize: "Beat everyone, play as the Kraken",
+      prizeLine: "It lives under this floor. Win all ten games and it comes up, yours to play at any table.",
+      toGo: (n: number) => (n === 1 ? "1 to go" : `${n} to go`),
+      /** After a win, with some still to beat. */
+      closer: (n: number) => (n === 1 ? "One more to beat, and the Kraken is yours to play." : `${n} more to beat, and the Kraken is yours to play.`),
+      yours: "The Kraken is yours",
+      yoursLine: "You beat everyone, so it came up. Play it at any table.",
+      play: "Play as the Kraken",
+      playing: "You’re playing as the Kraken",
+      /** The key on the last win. */
+      knock: "What’s that noise?",
+      says: "Ten games over my head. I heard every chip land.",
+      reveal: "A new character, and nobody gets it any other way.",
+      later: "Maybe later",
+    },
     /** The last game (components/poker/backroom/Boss.tsx). */
     boss: {
       /** Whose name is on the door, before you've got that far. */
@@ -666,6 +686,12 @@ export const en = {
     total: "Total",
     left: "Left the table",
     line: (total: string, times: number, net: string) => `Bought in ${total}${times > 1 ? ` (${times} times)` : ""} · ${net}`,
+    /** Under the totals: who'd hand chips to whom to even things out. */
+    settle: "If everyone stopped now",
+    pays: (from: string, to: string, amount: string) => `${from} gives ${to} ${amount} chips`,
+    copy: "Copy for the group chat",
+    copied: "Copied. Paste it into your chat.",
+    copyFailed: "Couldn't copy it",
   },
 
   ledger: {
@@ -810,7 +836,7 @@ export const en = {
     credits: "Music & sound credits",
     nowPlayingOurs: (title: string) => `Now playing: “${title}”, written for this game`,
     creditMusic: (title: string, artist: string) => `“${title}” by ${artist} – released under CC-BY 4.0. www.scottbuckley.com.au`,
-    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments, and the music and sounds of the last Back Room game, are synthesised for the game.",
+    creditStingers: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's, Tycoon's and the Kraken's instruments, and the music and sounds of the last Back Room game, are synthesised for the game.",
   },
 
   /** Choosing a Regular. */
@@ -921,6 +947,17 @@ export const en = {
     locked: (name: string) => `${name} is locked`,
     lockedShort: "Locked",
     premiumOnly: "Premium. Look, don't touch.",
+    /** The Kraken: has to be won in the Back Room. */
+    earned: {
+      edition: "Can’t be bought. Has to be won.",
+      won: "Won in the Back Room",
+      how: "Beat everyone in the Back Room",
+      line: (n: number, of: number) => `Beat all ${of} games in the Back Room and it’s yours to play. You’ve won ${n}.`,
+      yours: "Yours, for beating everyone in the Back Room.",
+      go: "Go and win it",
+      tile: (n: number, of: number) => `${n}/${of}`,
+      aria: (name: string, n: number, of: number) => `${name}. Beat everyone in the Back Room to play it: ${n} of ${of} so far`,
+    },
     triggerLabel: (name: string) => `Your Regular: ${name}. Change`,
     pick: "Pick a Regular",
     /** The Regulars' own words. Their names stay as they are. */
@@ -974,6 +1011,51 @@ export const en = {
     pair: (r: number) => `Pair of ${plural(r)}`,
     highCard: (r: number) => `${RANK_NAME[r]} High`,
     uncontested: "Won uncontested — all other players folded",
+  },
+
+  /** What beats what, best first. */
+  ranks: {
+    title: "What beats what",
+    intro: "Best at the top. You play your best five cards out of seven: your two and the five on the table.",
+    yours: "You have this",
+    foot: "Same hand? The higher cards win, and if they're level too, the pot is split. In a straight, an ace can be the top or the bottom (A-2-3-4-5).",
+    see: (hand: string) => `${hand}. See what beats what`,
+    names: {
+      royal: "Royal flush", straightFlush: "Straight flush", quads: "Four of a kind", fullHouse: "Full house", flush: "Flush",
+      straight: "Straight", trips: "Three of a kind", twoPair: "Two pair", pair: "One pair", high: "High card",
+    },
+    lines: {
+      royal: "Ten to ace, all one suit", straightFlush: "Five in a row, all one suit", quads: "All four of one rank",
+      fullHouse: "Three of one rank, two of another", flush: "Five of one suit, in any order", straight: "Five in a row, of any suits",
+      trips: "Three of one rank", twoPair: "Two of one rank, two of another", pair: "Two of one rank", high: "Nothing made, so your best card counts",
+    },
+  },
+
+  /** Tonight's paper: a front page about the table, to save or share. */
+  night: {
+    open: "Tonight's paper",
+    openLine: "Who's winning, on a front page to save or share",
+    noNews: "No news yet: it comes out once somebody's up",
+    masthead: GAME_NAME,
+    edition: "Night edition",
+    /** One of these a night, about whoever's up the most. Short: it's set big. */
+    headlines: [
+      (name: string) => `${name} cleans up`,
+      (name: string) => `${name} takes the lot`,
+      (name: string) => `Luck? ${name} says skill`,
+      (name: string) => `Nobody stops ${name}`,
+    ],
+    lead: (net: string, hands: number) => `Up ${net} after ${hands} ${hands === 1 ? "hand" : "hands"}.`,
+    payer: (name: string) => `${name} paid for most of it.`,
+    columns: {
+      pot: { title: "Pot of the night", line: (name: string, n: string) => `${name} won ${n} in one hand.` },
+      shove: { title: "Nerves of steel", line: (name: string, n: string) => `${name} went all in ${n} times.` },
+      arm: { title: "Best arm", line: (name: string, n: string) => `${name} threw ${n} things at people.` },
+      rock: { title: "Most patient", line: (name: string, n: string, of: number) => `${name} folded ${n} of ${of} hands.` },
+      streak: { title: "Can't stop winning", line: (name: string, n: string, of: number) => `${name} won ${n} of ${of} hands.` },
+    },
+    foot: "Play chips. Real bragging rights.",
+    save: "Save or share",
   },
 
   /** The club: calls from the rail, the Regulars' missions, throws and Rep. */

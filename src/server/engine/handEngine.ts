@@ -753,6 +753,7 @@ function applyLedgerForHand(room: RoomState, winningsByPlayer: Map<string, numbe
       boards: boards.map((b) => [...b]),
       foldedOn: room.hand.foldedOn?.[player.id],
       showdown: Boolean(room.hand.result?.revealedHands[player.id]),
+      allIn: player.handStatus === "all-in" || undefined,
     });
     if (player.handHistory.length > MAX_HAND_HISTORY_PER_PLAYER) {
       player.handHistory.splice(0, player.handHistory.length - MAX_HAND_HISTORY_PER_PLAYER);

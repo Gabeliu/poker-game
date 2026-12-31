@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { create } from "zustand";
 import type {
   ActionRequest,
@@ -12,13 +13,14 @@ import type {
 import { clearStoredToken, getSocket, getStoredDisplayName, getStoredToken, storeToken } from "@/lib/socketClient";
 import { getPresentationPrefs, storeCharacter } from "@/lib/presentationPrefs";
 import type { CharacterId } from "@/lib/characters";
-import type { Entitlement } from "@/lib/entitlements";
+import { beatEveryone, type Progress } from "@/lib/backRoom";
+import { earnedBy, type Entitlement } from "@/lib/entitlements";
 import type { AcademySetup } from "@/lib/academy";
 import type { BotDifficulty } from "@/lib/bots";
 import type { CallKind, ThrowItem } from "@/lib/club";
 import { useThrowStore } from "@/hooks/useThrowStore";
 import { useBanterStore } from "@/hooks/useBanterStore";
-import { useTellStore } from "@/hooks/useBackRoom";
+import { getProgress, useProgress, useTellStore } from "@/hooks/useBackRoom";
 import { getVipPass, vipOf } from "@/lib/vip";
 import { activeLang } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
@@ -290,7 +292,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const character = getPresentationPrefs().character ?? undefined;
       const vip = vipOf(displayName);
       const vipPass = vip ? getVipPass(vip) : undefined;
-      socket.emit("room:create", { displayName, settings, character, vipPass, run, academy }, (res) => {
+      socket.emit("room:create", { displayName, settings, character, vipPass, run, academy, wins: wins() }, (res) => {
         if (res.ok) {
           expectedRoomId = res.roomId;
           storeToken(res.roomId, res.playerToken);
@@ -316,7 +318,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
       const character = getPresentationPrefs().character ?? undefined;
       const vip = vipOf(displayName);
       const vipPass = vip ? getVipPass(vip) : undefined;
-      socket.emit("room:join", { roomId, displayName, playerToken: token, character, vipPass }, (res) => {
+      socket.emit("room:join", { roomId, displayName, playerToken: token, character, vipPass, wins: wins() }, (res) => {
         if (joinInFlight?.promise === promise) joinInFlight = null;
         if (res.ok) {
           storeToken(roomId, res.playerToken);
@@ -457,9 +459,26 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
+/** Back Room wins, for the server, once they've earned something. */
+function wins(): Progress | undefined {
+  const progress = getProgress();
+  return beatEveryone(progress) ? progress : undefined;
+}
+
 /** What this player has unlocked: as their table says, or before there is
- * one, as checking their name did. */
-export const myUnlocks = (s: Pick<RoomStoreState, "room" | "unlocks">) => (s.room ? s.room.you.unlocks : s.unlocks);
+ * one, as checking their name did, with whatever this device has won. */
+const unlockedBy = (atTable: Entitlement[] | undefined, checked: Entitlement[], progress: Progress): Entitlement[] =>
+  atTable ?? [...checked, ...earnedBy(progress).filter((e) => !checked.includes(e))];
+
+export function myUnlocks(): Entitlement[] {
+  const { room, unlocks } = useRoomStore.getState();
+  return unlockedBy(room?.you.unlocks, unlocks, getProgress());
+}
+
+export function useMyUnlocks(): Entitlement[] {
+  const atTable = useRoomStore((s) => s.room?.you.unlocks), checked = useRoomStore((s) => s.unlocks), progress = useProgress();
+  return useMemo(() => unlockedBy(atTable, checked, progress), [atTable, checked, progress]);
+}
 
 function emitWithAck<K extends string, P>(event: K, payload: P): Promise<Ack> {
   return new Promise((resolve) => {

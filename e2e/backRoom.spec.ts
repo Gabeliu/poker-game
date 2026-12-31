@@ -282,7 +282,7 @@ test.describe("The Back Room", () => {
     await expect(page.locator(".opening-seal")).toBeVisible();
   });
 
-  for (const [name, width, height] of [["a phone", 390, 844], ["a small phone", 360, 640], ["the smallest phone", 320, 568], ["a phone on its side", 844, 390], ["a laptop", 1280, 720], ["a big screen", 1920, 1080]] as const) {
+  for (const [name, width, height] of [["a phone", 390, 844], ["a small phone", 360, 640], ["the smallest phone", 320, 568], ["a phone on its side", 844, 390], ["a small phone on its side", 667, 331], ["a laptop", 1280, 720], ["a big screen", 1920, 1080]] as const) {
     test(`the wall and the versus screen fit ${name}, in both languages`, async ({ browser, baseURL }) => {
       for (const lang of ["en", "zh"]) {
         const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 });

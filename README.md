@@ -20,7 +20,12 @@ Repo: [github.com/Gabeliu/poker-game](https://github.com/Gabeliu/poker-game)
 - Private tables (up to 8 seats) with a shareable link; the host approves buy-ins and can top up
   or rebuy mid-hand (extra chips are queued and applied automatically at the start of the next hand)
 - A buy-in sheet everyone at the table can open: totals and who's up or down, every buy-in with its
-  time, and your own chips hand by hand
+  time, your own chips hand by hand, and who would pay whom if everyone stopped now, in
+  few payments, with a copy to paste into the group chat (it counts chips, never money)
+- **What beats what:** tap the name of your hand by your stack, or open it from the settings, for
+  every hand in order with yours marked
+- **Tonight's paper:** the night so far as a front page (who's winning, the biggest pot, the best
+  arm), to save or share as a picture
 - No-limit hold'em with correct side pots, split pots, and odd-chip handling
 - **Run it once / twice** when exactly two players are all-in: a 10-second decision (any "once",
   or no answer, means once), hole cards stay hidden until it's decided, then Run 1 is dealt and
@@ -43,11 +48,12 @@ Repo: [github.com/Gabeliu/poker-game](https://github.com/Gabeliu/poker-game)
 - Chat, per-player hand history and sounds
 - The host runs the table from a player's name: ask someone to change seats (they can say no), put
   an AI player in any free one, or see somebody off. Anyone who's in a hand finishes it first, with
-  a tag on their seat until then, and it can be taken back. The host's ledger also shows what
-  everyone has bought in for
+  a tag on their seat until then, and it can be taken back
 - AI players for an empty table, and **the Back Room**: the eight Regulars one at a time, each with
   a house rule and a tell, then all of them at once, then the owner, who has no tell and has
-  studied (see [The owner](#architecture))
+  studied (see [The owner](#architecture)). Beat all ten and **the Kraken** comes up through the
+  floor: a tenth character nobody can get any other way. The title page, the Back Room and the
+  character picker all say so, and the last two keep count
 
 ## Stack
 
@@ -227,10 +233,16 @@ token, retires the old ones, and signs the previous browser out; the seat itself
 **Premium characters:** a character with `premium` in `src/lib/characters.ts` is on show to
 everyone in the picker and playable only by someone who has unlocked it. The server decides that
 (`src/server/entitlements.ts`) as a player opens or joins a table, keeps the answer on their seat,
-and refuses the character to anyone else; nothing a client sends counts. To add one: its entry and
+and refuses the character to anyone else; for a premium one, nothing a client sends counts. To add one: its entry and
 art, its moves (`components/poker/abilities`), its entrance (`club/premiumEntrances.ts`) and its
 sounds (`src/audio/music.ts`); TypeScript points out whatever is missing. To add a way of getting
 one (a purchase, say): another source in `entitlements.ts`. Looks only, never an edge in play.
+
+**Earned characters:** the Kraken is locked in the same way, but the key is beating everyone in the
+Back Room (`beatEveryone` in `src/lib/backRoom.ts`; the characters are `EARNED_IDS`). Those wins are
+kept on the player's own device and sent along when they sit down, so somebody handy with a browser
+could claim them falsely. It's a look and nothing else, so that's as far as it goes. G-Money has it
+without the ten games.
 
 G-Money also has every game in the Back Room open from the start (`feature:back-room`, given the
 same way). What's been beaten still has to be.

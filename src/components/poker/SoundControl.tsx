@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { ChevronRight, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +11,7 @@ import { useAudioSettings } from "@/hooks/useAudioSettings";
 import { audioManager } from "@/audio/AudioManager";
 import { MUSIC_LIBRARY } from "@/audio/music";
 import { useT } from "@/lib/i18n/LanguageProvider";
+import { HandGuide } from "./HandGuide";
 import { LanguageToggle } from "./LanguageToggle";
 import { ABILITY_MODES, storeAbilityMode, storeFourColourDeck, storeShowMadeHand, storeShowThrows, usePrefersReducedMotion, usePresentationPrefs } from "@/lib/presentationPrefs";
 
@@ -155,6 +156,9 @@ export function SoundControl() {
           <ToggleRow id="four-colour-toggle" label={t.sound.fourColour} hint={t.sound.fourColourHint} checked={prefs.fourColourDeck} onChange={storeFourColourDeck} />
           <ToggleRow id="made-hand-toggle" label={t.sound.showHand} hint={t.sound.showHandHint} checked={prefs.showMadeHand} onChange={storeShowMadeHand} />
           <ToggleRow id="throws-toggle" label={t.sound.throws} hint={t.sound.throwsHint} checked={prefs.showThrows} onChange={storeShowThrows} />
+          <HandGuide>
+            <button type="button" className="prefs-more" data-testid="hand-guide-trigger">{t.ranks.title} <ChevronRight aria-hidden /></button>
+          </HandGuide>
         </section>
 
         <details className="prefs-note" data-testid="audio-credits">

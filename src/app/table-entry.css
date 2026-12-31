@@ -71,6 +71,7 @@ html[data-opening] [data-slot="dialog-overlay"] { background: #050909ce; backdro
 .opening-dialog [data-slot="dialog-close"] { top: 12px; right: 12px; color: var(--ink); }
 .opening-dialog [data-slot="dialog-close"]:hover { color: var(--paper); background: var(--ink); }
 .opening-dialog p:not([role="alert"]) { color: #45413c; font-size: 14px; line-height: 1.45; }
+.opening-dialog h3 { margin-top: 4px; font: italic 900 semi-condensed 21px/1.1 var(--font-poster); text-transform: uppercase; }
 .opening-dialog form { display: grid; gap: 16px; margin-top: 3px; }
 .opening-dialog label { font-weight: 780; }
 .opening-dialog input {

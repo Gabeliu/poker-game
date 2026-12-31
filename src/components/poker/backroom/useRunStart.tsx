@@ -37,7 +37,7 @@ export function useRunStart(onFail?: () => void) {
       router.push(`/table/${res.roomId}`);
     };
     const mine = getPresentationPrefs().character;
-    if (canPlay(mine, myUnlocks(useRoomStore.getState())) && mine !== id) void go();
+    if (canPlay(mine, myUnlocks()) && mine !== id) void go();
     else void gate.ensure(() => void go(), undefined, undefined, id === "house" ? [] : [id]);
   };
 

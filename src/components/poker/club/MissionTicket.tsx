@@ -12,6 +12,10 @@ import { findClearSpot } from "./clearSpot";
 
 const WALL_SPOTS = ["tl", "top", "bl", "br"] as const;
 const WALL_FITS = ["full", "compact", "mini"] as const;
+/** Its lean there, in degrees (`.dare-ticket` in table-fun.css). */
+const WALL_TILT = 2.5;
+/** Room to leave round its corners. */
+const WALL_GAP = 3;
 /** On a phone it's a strip in a place of its own, whoever's sitting where:
  * always there, always with its words. Upright, that's a lane the stage keeps
  * above the table (`data-mission`, table-club.css); on its side, the rail
@@ -30,7 +34,7 @@ function useWallSpot(ref: RefObject<HTMLElement | null>, version: number) {
     const upright = window.matchMedia(UPRIGHT), sideways = window.matchMedia(SIDEWAYS);
     const place = () => {
       const lane = sideways.matches ? "rail" : upright.matches ? "lane" : null;
-      if (!lane) return findClearSpot(el, stage, WALL_FITS, WALL_SPOTS);
+      if (!lane) return findClearSpot(el, stage, WALL_FITS, WALL_SPOTS, WALL_GAP, WALL_TILT);
       el.dataset.fit = "strip";
       el.dataset.spot = lane;
     };

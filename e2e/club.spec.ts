@@ -296,7 +296,15 @@ test.describe("The club", () => {
       ".community-board", ".pot-display", "[data-keep-clear]",
     ];
     const sizes: [number, number][] = [[1280, 720], [1024, 640], [1440, 900], [900, 600], [768, 1024], [390, 844], [360, 640], [844, 390], [667, 375]];
-    for (const [width, height] of sizes) {
+    // As dealt, and then at its longest, lit up because you're holding what it
+    // asks for: that one's a line taller, and only comes up now and then.
+    for (const [width, height, long] of sizes.flatMap(([w, h]) => [[w, h, false], [w, h - 1, true]] as const)) {
+      if (long) await host.evaluate(() => {
+        const ticket = document.querySelector<HTMLElement>("[data-testid=dare-ticket]")!;
+        ticket.dataset.outlook = "fits";
+        ticket.querySelector(".dare-kicker")!.textContent = "You've got it: win this pot";
+        ticket.querySelector(".dare-line")!.textContent = "“Red looks good on a winner. Trust me, and mind the paint.”";
+      });
       await host.setViewportSize({ width, height });
       await host.waitForTimeout(400);
       const { hits, fit } = await host.evaluate((sel) => {
@@ -309,7 +317,7 @@ test.describe("The club", () => {
         }
         return { hits, fit: ticket.dataset.fit };
       }, keep);
-      expect(hits, `${width}×${height}`).toEqual([]);
+      expect(hits, `${width}×${height}${long ? ", at its longest" : ""}`).toEqual([]);
       // On a phone, always in words (legible.spec.ts); on anything bigger,
       // somewhere on the wall, if only as a face.
       const phone = width < 768 || height <= 520;

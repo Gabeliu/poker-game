@@ -230,6 +230,7 @@ const ZH_RULES: Rule[] = [
   [/^Cannot bet more than your stack \(([\d,]+)\)\.$/, (m) => `你只有 ${m[1]} 筹码，不能下更多了。`],
   [/^Action ".+" is not legal right now\.$/, () => "现在不能这样操作。"],
   [/^(.+) is a limited edition, and it isn't yours to play\.$/, (m) => `${m[1]} 是限量角色，你还没有解锁。`],
+  [/^(.+) has to be won: beat everyone in the Back Room first\.$/, (m) => `${m[1]} 要靠赢：先赢遍单挑常客的所有人。`],
   [/^(.+) is already playing at this table\. Pick another Regular\.$/, (m) =>
     m[1] === "That Regular" ? "这位常客已经在这桌上了，换一位吧。" : `${m[1]} 已经在这桌上了，换一位常客吧。`],
   [/^Couldn't read the player log: (.+)$/, (m) => `读取玩家记录失败：${m[1]}`],

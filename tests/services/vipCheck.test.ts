@@ -33,7 +33,7 @@ describe("vip:check", () => {
     expect(await check({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
     expect(await check({ displayName: "cindy", vipPass: "moonlight" })).toEqual({ ok: true, unlocks: [] });
     // Tycoon, the strategist and an open Back Room are G-Money's, and only on the strength of the passcode.
-    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"] });
+    expect(await check({ displayName: "g-money", vipPass: "goldfish" })).toEqual({ ok: true, unlocks: ["character:tycoon", "character:kraken", "feature:assistant", "feature:back-room", "feature:academy"] });
     expect(await check({ displayName: "CINDY", vipPass: "" })).toEqual({ ok: false, error: "That name is Cindy's. Enter the passcode, or pick another name." });
     expect(await check({ displayName: "Cindy", vipPass: "goldfish" })).toEqual({ ok: false, error: "That's not Cindy's passcode." });
     expect(await check({ displayName: "G Money" })).toEqual({ ok: false, error: "That name is G-Money's. Enter the passcode, or pick another name." });
@@ -43,7 +43,7 @@ describe("vip:check", () => {
 
   it("with no passcode set, the name is enough on a developer's own machine, and nobody's on a live server", async () => {
     vi.stubEnv("OWNER_KEY", "");
-    expect(await connect()({ displayName: "G-Money" })).toEqual({ ok: true, unlocks: ["character:tycoon", "feature:assistant", "feature:back-room", "feature:academy"] });
+    expect(await connect()({ displayName: "G-Money" })).toEqual({ ok: true, unlocks: ["character:tycoon", "character:kraken", "feature:assistant", "feature:back-room", "feature:academy"] });
     expect(await connect()({ displayName: "Bea" })).toEqual({ ok: true, unlocks: [] });
     vi.stubEnv("NODE_ENV", "production");
     for (const vipPass of [undefined, "", "anything"]) expect((await connect()({ displayName: "G-Money", vipPass })).ok).toBe(false);

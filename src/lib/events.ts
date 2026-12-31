@@ -31,15 +31,17 @@ export interface ClientToServerEvents {
     /** `vipPass`: the passcode for G-Money's or Cindy's name, needed only for those. */
     /** `run`: a game in the Back Room instead (an index into STAGES); it
      * has its own settings.
-     * `academy`: a practice table at the GTO Academy, for whoever has it. */
-    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string; run?: number; academy?: AcademySetup },
+     * `academy`: a practice table at the GTO Academy, for whoever has it.
+     * `wins`: what this device has won in the Back Room, sent once that
+     * earns something (lib/entitlements.ts). The same goes for joining. */
+    payload: { displayName: string; settings: Partial<RoomSettings>; character?: CharacterId | null; vipPass?: string; run?: number; academy?: AcademySetup; wins?: Progress },
     ack: (res: { ok: true; roomId: string; playerId: string; playerToken: string } | { ok: false; error: string; code?: "vip-pass" | "academy-locked" }) => void
   ) => void;
 
   "room:join": (
     /** `character`: the Regular picked on this device before joining — see
      * player:setCharacter. Omitted keeps whatever the seat already has. */
-    payload: { roomId: string; displayName: string; playerToken?: string; character?: CharacterId | null; vipPass?: string },
+    payload: { roomId: string; displayName: string; playerToken?: string; character?: CharacterId | null; vipPass?: string; wins?: Progress },
     ack: (
       res:
         | { ok: true; playerId: string; playerToken: string }

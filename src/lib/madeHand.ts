@@ -14,6 +14,18 @@ const SHORT: Record<number, string> = {
   2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "T", 11: "J", 12: "Q", 13: "K", 14: "A",
 };
 
+/** The kinds of hand, from the worst to the best. */
+const RANKS = ["high", "pair", "twoPair", "trips", "straight", "flush", "fullHouse", "quads", "straightFlush", "royal"] as const;
+export type HandRank = (typeof RANKS)[number];
+
+/** Which kind of hand they have: before the flop, a pair or nothing yet. */
+export function handRank(hole: Card[], board: Card[]): HandRank | null {
+  if (hole.length < 2) return null;
+  if (board.length < 3) return hole[0].rank === hole[1].rank ? "pair" : "high";
+  const { category, tiebreakers } = evaluateBestHand([...hole, ...board]);
+  return category === HAND_CATEGORY.STRAIGHT_FLUSH && tiebreakers[0] === 14 ? "royal" : RANKS[category];
+}
+
 /**
  * What the viewer is holding, the short way an online room labels it:
  * preflop "Pocket Kings" or "AKs"; after the flop the best five cards,

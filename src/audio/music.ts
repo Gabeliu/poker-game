@@ -94,6 +94,12 @@ export const STINGERS: Record<CharacterId, Record<AbilityKind | "select", string
     win: "/audio/stingers/gremlin-win.mp3",
     select: "/audio/stingers/gremlin-select.mp3",
   },
+  kraken: {
+    skill: "/audio/stingers/kraken-skill.mp3",
+    ultimate: "/audio/stingers/kraken-ultimate.mp3",
+    win: "/audio/stingers/kraken-win.mp3",
+    select: "/audio/stingers/kraken-select.mp3",
+  },
   tycoon: {
     skill: "/audio/stingers/tycoon-skill.mp3",
     ultimate: "/audio/stingers/tycoon-ultimate.mp3",
@@ -125,5 +131,5 @@ export const AUDIO_CREDITS: { text: string; href?: string }[] = [
     text: `“${t.title}” by ${t.artist} – released under CC-BY 4.0. www.scottbuckley.com.au`,
     href: "https://www.scottbuckley.com.au",
   })),
-  { text: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's and Tycoon's instruments, and all of the last Back Room game's music, are synthesised for the game." },
+  { text: "Character stingers: original phrases played on CC0 recordings — Swagbass (Karoryfer Samples), Virtuosity Drums (Versilian Studios & Karoryfer Samples), tenor saxophone from the Versilian Community Sample Library, Emilyguitar (Karoryfer Samples). Jinx's, Ghost's, Monarch's, Gremlin's, Tycoon's and the Kraken's instruments, and all of the last Back Room game's music, are synthesised for the game." },
 ];

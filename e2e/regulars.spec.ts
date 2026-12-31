@@ -452,7 +452,7 @@ function timer() {
   };
   const readable = (el: Element) => {
     const title = el.querySelector(".ab-title");
-    const letters = [...el.querySelectorAll(".letters-ace i, .letters-shark .half, .letters .word, .letters-plain")];
+    const letters = [...el.querySelectorAll(".letters-ace i, .letters-kraken i, .letters-shark .half, .letters .word, .letters-plain")];
     return !!title && opaque(title) && letters.length > 0 && letters.every((n) => opaque(n) && fullSize(n));
   };
   const tick = (now: number) => {

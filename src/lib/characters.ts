@@ -1,5 +1,6 @@
-/** The characters: eight Regulars, who are everyone's, and the premium ones,
- * each unlocked for the players who have it (lib/entitlements.ts).
+/** The characters: eight Regulars, who are everyone's, the premium ones, each
+ * unlocked for the players who have it, and the earned ones, for anyone who
+ * wins them (lib/entitlements.ts).
  * Presentation only: a character never changes rules, odds, timers or
  * anything the server decides. Only the finished ones (`ready`) can be
  * picked; the rest are listed, shown as "in the studio".
@@ -7,12 +8,15 @@
  * The Regulars are the house's own people as well: the server plays them as
  * AI players and in the Back Room, so everything about how they play and
  * talk goes by RegularId. A premium character is a person, or the boss at
- * the end of the Back Room (HouseId). */
+ * the end of the Back Room (HouseId). An earned one is only ever a person. */
 export const REGULAR_IDS = ["ace", "shark", "jinx", "ghost", "riot", "monarch", "zip", "gremlin"] as const;
 export type RegularId = (typeof REGULAR_IDS)[number];
 export const PREMIUM_IDS = ["tycoon"] as const;
 export type PremiumId = (typeof PREMIUM_IDS)[number];
-export type CharacterId = RegularId | PremiumId;
+/** Won by playing: the Kraken, for beating everyone in the Back Room. */
+export const EARNED_IDS = ["kraken"] as const;
+export type EarnedId = (typeof EARNED_IDS)[number];
+export type CharacterId = RegularId | PremiumId | EarnedId;
 /** Everyone the server can play: the Regulars, anywhere, and Tycoon, in the
  * Back Room's last game only. */
 export type HouseId = RegularId | "tycoon";
@@ -41,6 +45,8 @@ export interface Character {
   /** Taking a pot: the celebration that plays for the hand's winner. */
   win: { name: string; line: string };
   ready: boolean;
+  /** Not one of the Regulars: has to be won (lib/entitlements.ts). */
+  earned?: EarnedId;
   /** Not one of the Regulars: has to be unlocked (lib/entitlements.ts). */
   premium?: {
     id: PremiumId;
@@ -125,6 +131,16 @@ export const CHARACTERS: Character[] = [
     ready: true,
   },
   {
+    id: "kraken", name: "Kraken", species: "Octopus", role: "The one underneath", color: "#5b8cff", deep: "#101f4a",
+    instrument: "Pipe organ",
+    blurb: "Lives under the Back Room. Eight arms, one good eye, and never short of a hand.",
+    skill: { name: "Ink cloud", line: "One crack of an arm, the banner goes black, and the name comes up out of it." },
+    ultimate: { name: "All hands on deck", line: "Every arm comes over the side at once, and every one of them pushes." },
+    win: { name: "Clean sweep", line: "One long arm round the whole pot, and it all goes under." },
+    ready: true,
+    earned: "kraken",
+  },
+  {
     id: "tycoon", name: "Tycoon", species: "Dragon", role: "The house", color: "#f6c445", deep: "#171006", ground: { color: "#9c2318", deep: "#3a070b" }, written: ["skill"],
     instrument: "Guzheng and war drums",
     blurb: "Went broke nine times and had every crack filled with gold. Then bought the building. Calm, generous, and never once asked what anything costs.",
@@ -140,7 +156,9 @@ export const CHARACTERS: Character[] = [
 ];
 
 /** The Regulars alone: who the server can play, and who anyone can. */
-export const REGULARS = CHARACTERS.filter((c): c is Character & { id: RegularId } => !c.premium);
+/** Everyone who can sit across from a person: the Regulars and the owner. */
+export const HOUSE = CHARACTERS.filter((c): c is Character & { id: HouseId } => !c.earned);
+export const REGULARS = CHARACTERS.filter((c): c is Character & { id: RegularId } => !c.premium && !c.earned);
 
 export function isRegular(id: unknown): id is RegularId {
   return REGULAR_IDS.some((r) => r === id);

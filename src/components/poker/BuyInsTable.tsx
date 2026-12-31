@@ -1,6 +1,9 @@
 "use client";
 
-import { Bot } from "lucide-react";
+import { ArrowRight, Bot, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { GAME_NAME } from "@/lib/brand";
+import { settleUp } from "@/lib/settle";
 import type { BuyInSummary } from "@/lib/types";
 import { exactIfShort, formatChips, formatSignedChips, shortChips } from "@/lib/format";
 import { HTML_LANG } from "@/lib/i18n/lang";
@@ -53,7 +56,41 @@ export function BuyInsTable({ rows, meId }: { rows: BuyInSummary[]; meId: string
           </tr>
         </tfoot>
       </table>
+      <SettleUp rows={rows} />
     </div>
+  );
+}
+
+/** Who'd hand chips to whom to put everyone back where they started, if the
+ * night ended here, and the whole sheet to paste into the group chat. */
+function SettleUp({ rows }: { rows: BuyInSummary[] }) {
+  const t = useT();
+  const payments = settleUp(rows);
+  if (payments.length === 0) return null;
+  const sentence = (p: (typeof payments)[number]) => t.buyIns.pays(p.from.name, p.to.name, formatChips(p.amount));
+  const copy = async () => {
+    const sheet = rows.flatMap((r) => { const line = buyInLine(r, t); return line ? [`${r.name}: ${line}`] : []; });
+    try {
+      await navigator.clipboard.writeText([`${GAME_NAME} · ${t.buyIns.title}`, ...sheet, "", t.buyIns.settle, ...payments.map(sentence)].join("\n"));
+      toast.success(t.buyIns.copied);
+    } catch {
+      toast.error(t.buyIns.copyFailed);
+    }
+  };
+  return (
+    <section className="ledger-settle" data-testid="settle-up">
+      <h3>{t.buyIns.settle}</h3>
+      <ul>
+        {payments.map((p) => (
+          <li key={`${p.from.playerId}-${p.to.playerId}`} data-testid="settle-row" data-from={p.from.name} data-to={p.to.name} data-amount={p.amount}>
+            <span className="sr-only">{sentence(p)}</span>
+            <span aria-hidden>{p.from.name} <ArrowRight /> {p.to.name}</span>
+            <b aria-hidden>{formatChips(p.amount)}</b>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => void copy()} data-testid="settle-copy"><Copy aria-hidden /> {t.buyIns.copy}</button>
+    </section>
   );
 }
 

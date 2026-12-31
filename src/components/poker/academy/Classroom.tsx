@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { audioManager } from "@/audio/AudioManager";
 import { ACADEMY_BLINDS, ACADEMY_STACKS, FEEDBACK, PRACTICES, type AcademyOpponent, type AcademySetup, type Leak } from "@/lib/academy";
 import { BOT_DIFFICULTIES, BOT_STYLE, type BotDifficulty } from "@/lib/bots";
-import { CHARACTERS, characterById, type CharacterId, type HouseId } from "@/lib/characters";
+import { HOUSE, characterById, type CharacterId, type HouseId } from "@/lib/characters";
 import { formatChips } from "@/lib/format";
 import { useAcademyText } from "@/lib/i18n/academy";
 import { useT } from "@/lib/i18n/LanguageProvider";
@@ -45,7 +45,7 @@ export function Classroom({ setup, mine, weak, onChange, children }: {
       <section className="class-line">
         <h2>{a.page.who}<small>{a.page.seats(opponents.length)}</small></h2>
         <ul className="lineup">
-          {CHARACTERS.map(({ id, name, color, deep, ground }) => {
+          {HOUSE.map(({ id, name, color, deep, ground }) => {
             const there = opponents.find((o) => o.character === id), boss = id === "tycoon", you = !boss && id === mine;
             return (
               <li key={id} data-on={there ? "" : undefined} data-boss={boss || undefined} style={{ "--c": ground?.color ?? color, "--d": ground?.deep ?? deep } as React.CSSProperties}>

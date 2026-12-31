@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { PlayerAvatar } from "../PlayerAvatar";
 import { SeatName } from "../SeatName";
 import { SafeImg } from "../SafeImg";
+import { NightPaper } from "./NightPaper";
 
 /** Whether the viewer is playing the hand that's running (and so can't call it). */
 export function isPlayingHand(room: ClientRoomView): boolean {
@@ -262,6 +263,7 @@ export function ClubBoard({ room }: { room: ClientRoomView }) {
         <summary>{t.club.repHow}</summary>
         <p>{t.club.repHelp}</p>
       </details>
+      <NightPaper room={room} />
     </div>
   );
 }

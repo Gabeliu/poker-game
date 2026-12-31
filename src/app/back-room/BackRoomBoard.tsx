@@ -12,6 +12,7 @@ import { RegularPickerButton } from "@/components/poker/RegularPickerButton";
 import { SafeImg } from "@/components/poker/SafeImg";
 import { useVipPass } from "@/components/poker/VipPassField";
 import { CoatCheck } from "@/components/poker/backroom/CoatCheck";
+import { Hatch } from "@/components/poker/backroom/Hatch";
 import { StageFigure, stageColours, stageName, stageRole } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 import "@/components/poker/backroom/back-room.css";
@@ -19,7 +20,7 @@ import "@/components/poker/backroom/boss.css";
 import { Door } from "@/components/poker/club/TycoonEntrance";
 import { useMusicMood } from "@/hooks/useAudioSettings";
 import { openTable, syncTicket, useProgress } from "@/hooks/useBackRoom";
-import { myUnlocks, useRoomStore } from "@/hooks/useRoomStore";
+import { useMyUnlocks, useRoomStore } from "@/hooks/useRoomStore";
 import { BOSS, SECOND_CASE, STAGES, hasTell, knowsTell, openStage, type Stage } from "@/lib/backRoom";
 import { characterFontVars, warmCharacterFonts } from "@/lib/characterFonts";
 import { hasFeature } from "@/lib/entitlements";
@@ -47,7 +48,7 @@ export function BackRoomBoard() {
   const router = useRouter();
   const progress = useProgress();
   const next = openStage(progress);
-  const allOpen = hasFeature("back-room", useRoomStore(myUnlocks));
+  const allOpen = hasFeature("back-room", useMyUnlocks());
   const isShut = (i: number) => i > next && !allOpen;
   const [picked, setPicked] = useState<number | null>(null);
   const at = picked ?? next;
@@ -172,6 +173,7 @@ export function BackRoomBoard() {
             );
           })}
         </ol>
+        <Hatch mine={mine} />
       </section>
 
       <form className="br-bar" onSubmit={(e) => { e.preventDefault(); void play(); }}>

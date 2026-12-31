@@ -453,6 +453,33 @@ describe("throws", () => {
   });
 });
 
+describe("tonight's paper", () => {
+  it("counts what everyone does, once a hand, folds without a chip in included", () => {
+    const { room, deck } = threeHanded(["Ah", "Kh", "2c", "Ad", "Kd", "7d"], ["Kc", "9s", "4h", "8c", "3h"]);
+    act(room, deck, "a", "fold"); // the dealer: nothing in, nothing in their history
+    act(room, deck, "b", "fold");
+    settleClub(room);
+    settleClub(room);
+    const { night } = clubOf(room);
+    expect(night!.a).toEqual({ hands: 1, won: 0, best: 0, folds: 1, allIns: 0, throws: 0 });
+    expect(night!.b).toEqual({ hands: 1, won: 0, best: 0, folds: 1, allIns: 0, throws: 0 });
+    expect(night!.c).toEqual({ hands: 1, won: 1, best: 5, folds: 0, allIns: 0, throws: 0 });
+  });
+
+  it("counts an all-in for whoever's chips all went in, and what gets thrown", () => {
+    const { room, deck } = threeHanded(["Ah", "Kh", "2c", "Ad", "Kd", "7d"], ["Kc", "9s", "4h", "8c", "3h"]);
+    expect(submitAction(room, deck, "a", { action: "all-in" }).ok).toBe(true);
+    settleClub(room);
+    act(room, deck, "b", "fold");
+    act(room, deck, "c", "fold");
+    expect(clubOf(room).night!.a).toMatchObject({ hands: 1, won: 1, best: 15, allIns: 1 });
+    expect(clubOf(room).night!.b.allIns).toBe(0);
+    throwAt(room, "b", "a", "tomato");
+    throwAt(room, "b", "a", "rose");
+    expect(clubOf(room).night!.b.throws).toBe(2);
+  });
+});
+
 describe("G-Money and Cindy", () => {
   it("are anyone who goes by that name, however it's typed", () => {
     for (const name of ["G-Money", "g-money", "GMONEY", "G Money", " g.money "]) expect(vipOf(name)).toBe("gmoney");
