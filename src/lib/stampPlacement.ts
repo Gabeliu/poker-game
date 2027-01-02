@@ -52,21 +52,25 @@ export interface StampSpace {
   bounds: Box;
   /** Which ways it may move: up and down only (the default), or any way. */
   axes?: "y" | "xy";
+  /** Lettering that says something about one player ("Takes 600"): at another
+   * seat it would say it of them. It would sooner shrink than go there or
+   * stray from its own, and may go further to find room. */
+  owned?: boolean;
 }
 
 /** Sizes tried, largest first. Past the smallest the lettering stops reading. */
 export const STAMP_SCALES = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
 /** How far, as a share of the lettering's own height, a stamp may leave the pot. */
-const MAX_SHIFT = 0.9;
+const MAX_SHIFT = 0.9, OWNED_MAX_SHIFT = 3;
 const STEP = 2;
 
 // What each compromise costs. Shrinking is the worst, then covering a
 // player's name for a moment, then losing the burst lines; a nudge off the
 // pot is cheap.
 const SHRINK_COST = 10;
-const SEAT_COST = 2.5;
+const SEAT_COST = 2.5, OWNED_SEAT_COST = 8;
 const TIGHT_COST = 1.5;
-const SHIFT_COST_PER_PX = 1 / 60;
+const SHIFT_COST_PER_PX = 1 / 60, OWNED_SHIFT_COST_PER_PX = 1 / 30;
 
 function hits(a: Box, b: Box): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -93,19 +97,20 @@ function nudges(reach: number, axes: "y" | "xy"): [number, number][] {
   return out;
 }
 
-export function placeStamp({ full, core, cards, seats, bounds, axes = "y" }: StampSpace): StampPlacement {
-  const reach = Math.max(0, (core.bottom - core.top) * MAX_SHIFT);
+export function placeStamp({ full, core, cards, seats, bounds, axes = "y", owned }: StampSpace): StampPlacement {
+  const reach = Math.max(0, (core.bottom - core.top) * (owned ? OWNED_MAX_SHIFT : MAX_SHIFT));
+  const seatCost = owned ? OWNED_SEAT_COST : SEAT_COST;
+  const shiftCost = owned ? OWNED_SHIFT_COST_PER_PX : SHIFT_COST_PER_PX;
   const moves = nudges(reach, axes);
   let best: (StampPlacement & { cost: number }) | null = null;
   for (const [tier, box] of [["full", full], ["tight", core]] as const) {
     for (const scale of STAMP_SCALES) {
       for (const [dx, dy] of moves) {
+        const base = (1 - scale) * SHRINK_COST + (tier === "tight" ? TIGHT_COST : 0) + Math.hypot(dx, dy) * shiftCost;
+        if (best && base >= best.cost) continue;
         const at = placed(box, dy, scale, dx);
         if (!inside(at, bounds) || cards.some((c) => hits(at, c))) continue;
-        const cost = (1 - scale) * SHRINK_COST
-          + (tier === "tight" ? TIGHT_COST : 0)
-          + (seats.some((s) => hits(at, s)) ? SEAT_COST : 0)
-          + Math.hypot(dx, dy) * SHIFT_COST_PER_PX;
+        const cost = base + (seats.some((s) => hits(at, s)) ? seatCost : 0);
         if (!best || cost < best.cost) best = { dx, dy, scale, tier, cost };
       }
     }

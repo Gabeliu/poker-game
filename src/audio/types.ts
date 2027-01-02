@@ -56,7 +56,9 @@ export type SoundEventName =
   | "fairy-petals"
   // An AI player's Regular saying something (lib/banter.ts): a few notes in
   // each one's register, never words.
-  | `mutter-${HouseId}`;
+  | `mutter-${HouseId}`
+  // And from under the Back Room's floor.
+  | "mutter-kraken";
 
 export type SoundBus = "game" | "notify";
 

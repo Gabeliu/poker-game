@@ -52,6 +52,29 @@ are 16px or more on touch screens, or an iPhone zooms in.
 - One lime key per view.
 - Whole names, always. Numbers of seven figures or more are shortened (5M).
 
+While a hand is being played the room around the table goes darker, so the
+cards, the pot and whose turn it is stand out (`data-hand` on the stage).
+- The table holds still. It fills what the controls leave it, so the controls
+  keep one height for the whole hand: your turn, waiting and out of it. Only the
+  raise tray and the results may take more.
+
+## The characters
+
+Pen and ink. Lines swell on the shadow side and thin towards the light (which
+comes from the top left), end in points, and never run at one even width.
+Shade is hatching cut with the pen, not an even screen of dots; a sparkle is two or three
+flicks, never the stock four-pointed star. No two stand alike: each has a
+pose, a silhouette and something to hold of its own.
+
+Drawings stop at the bottom of their box, so they're always stood on an edge
+(of the window, a banner, a table). Nothing else is cut off: an arm that
+leaves the box looks like a mistake.
+
+Edit the plain drawings in `art/`, then run `node scripts/ink-characters.mjs`
+(a name or two after it does only those; `title` is the Ace on the title page).
+It writes `public/characters` and `hero/aceTitleInk.ts`; those are never
+edited by hand.
+
 ## Motion
 
 150 to 250 ms, and only to say what changed. The bounce belongs to characters,

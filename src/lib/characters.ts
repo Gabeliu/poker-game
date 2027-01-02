@@ -127,7 +127,7 @@ export const CHARACTERS: Character[] = [
     blurb: "Cheeky, smug and unpredictable. Lives in the card shoe.",
     skill: { name: "Scratch", line: "Three claws through the banner, a face through the hole, and doodles on everything." },
     ultimate: { name: "Pop the seams", line: "The stitches go, the felt bulges twice, and out it comes cackling, with thread everywhere." },
-    win: { name: "Mine now", line: "Sat on the pot, a crown scribbled on, and another mark on the tally." },
+    win: { name: "Mine now", line: "Both arms round the pot, all teeth, and another mark on the tally." },
     ready: true,
   },
   {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buyInSizes } from "@/components/poker/BuyInDialog";
+import { OPEN_SEAT_TIP } from "@/components/poker/LobbyDock";
 import { en } from "@/lib/i18n/en";
 import { zh } from "@/lib/i18n/zh";
 import { isInChatToo, translateTalk } from "@/lib/i18n/messages";
@@ -21,6 +22,9 @@ describe("one-tap table talk", () => {
     expect(new Set(en.chat.quick).size).toBe(en.chat.quick.length);
     expect(new Set(zh.chat.quick).size).toBe(zh.chat.quick.length);
     expect(zh.lobbyTips).toHaveLength(en.lobbyTips.length);
+    // (The one left out once every seat is taken.)
+    expect(en.lobbyTips[OPEN_SEAT_TIP]).toContain("open seat");
+    expect(zh.lobbyTips[OPEN_SEAT_TIP]).toContain("空位");
   });
   it("reads in the reader's language, whoever said it", () => {
     en.chat.quick.forEach((line, i) => {

@@ -452,7 +452,11 @@ html[data-chatting] [data-sonner-toaster] .in-chat-too { visibility: hidden; }
    taken, a phone's bottom two plates were on top of it. */
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
   .game-client .table-lobby > :is(.room-primary, .table-invite) { order: 1; }
-  .game-client .table-lobby > .lobby-hint { max-width: 150px; }
+  /* (Filled from the top, so its last line is the short one: the next plates
+     in from the corners start there.) */
+  .game-client .table-lobby > .lobby-hint { max-width: 156px; margin-top: 0; text-wrap: pretty; }
+  /* A guest's key comes lower, between the plates in the corners. */
+  .game-client .table-lobby > .table-invite[data-guest] { width: min-content; height: auto; padding: 8px 10px; line-height: 1.1; white-space: normal; word-break: keep-all; }
 }
 /* "过牌/弃牌" in a narrow box: over the slash, never through a word. */
 .game-client .pre-actions button > span:last-child { word-break: keep-all; }

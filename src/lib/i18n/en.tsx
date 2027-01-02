@@ -587,14 +587,33 @@ export const en = {
       /** After a win, with some still to beat. */
       closer: (n: number) => (n === 1 ? "One more to beat, and the Kraken is yours to play." : `${n} more to beat, and the Kraken is yours to play.`),
       yours: "The Kraken is yours",
-      yoursLine: "You beat everyone, so it came up. Play it at any table.",
       play: "Play as the Kraken",
       playing: "You’re playing as the Kraken",
       /** The key on the last win. */
       knock: "What’s that noise?",
-      says: "Ten games over my head. I heard every chip land.",
+      /** The hatch opens (KrakenReveal): what the captain says, and what you
+       * can say back. Two questions; either, both or neither. */
+      scene: {
+        /** In big letters round the hatch, three times. */
+        knocks: "Knock",
+        under: "Is it over up there? I counted ten games. I heard every chip land.",
+        who: "Who’s down there?",
+        up: "The captain. This room was mine before it was anybody’s.",
+        askWhy: "Why are you under the floor?",
+        why: "I bet the whole room on one hand, and lost. The owner nailed the hatch down and kept my hat.",
+        askHand: "What’s that you’re holding?",
+        hand: "Aces and eights. The hand I lost with. I’ve held on to it ever since, in every arm I’ve got.",
+        askNow: "So why come up now?",
+        rule: "The owner’s rule: the hatch stays shut until somebody beats the whole room. Look at that lot. Who did this?",
+        me: "I did",
+        yours: "Then I’m with you. Any table, any stakes. Deal us in.",
+        skip: "Skip",
+      },
       reveal: "A new character, and nobody gets it any other way.",
       later: "Maybe later",
+      /** On the Back Room page, once it's theirs: the scene again. */
+      again: "Open the hatch",
+      shut: "Shut the hatch",
     },
     /** The last game (components/poker/backroom/Boss.tsx). */
     boss: {

@@ -52,8 +52,9 @@ Repo: [github.com/Gabeliu/poker-game](https://github.com/Gabeliu/poker-game)
 - AI players for an empty table, and **the Back Room**: the eight Regulars one at a time, each with
   a house rule and a tell, then all of them at once, then the owner, who has no tell and has
   studied (see [The owner](#architecture)). Beat all ten and **the Kraken** comes up through the
-  floor: a tenth character nobody can get any other way. The title page, the Back Room and the
-  character picker all say so, and the last two keep count
+  floor and talks it over with you: a tenth character nobody can get any other way. The title page,
+  the Back Room and the character picker all say so, and the last two keep count. Once it's yours,
+  "Open the hatch" in the Back Room plays the meeting again
 
 ## Stack
 
@@ -237,6 +238,10 @@ and refuses the character to anyone else; for a premium one, nothing a client se
 art, its moves (`components/poker/abilities`), its entrance (`club/premiumEntrances.ts`) and its
 sounds (`src/audio/music.ts`); TypeScript points out whatever is missing. To add a way of getting
 one (a purchase, say): another source in `entitlements.ts`. Looks only, never an edge in play.
+
+**The characters' drawings** are edited in `art/` and inked by `node scripts/ink-characters.mjs`,
+which writes what the game shows (`public/characters`, and the title page's Ace). See "The
+characters" in [DESIGN.md](DESIGN.md).
 
 **Earned characters:** the Kraken is locked in the same way, but the key is beating everyone in the
 Back Room (`beatEveryone` in `src/lib/backRoom.ts`; the characters are `EARNED_IDS`). Those wins are

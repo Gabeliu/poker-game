@@ -13,7 +13,8 @@ import { useT } from "@/lib/i18n/LanguageProvider";
 import type { ClientRoomView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { BossOutcome, BossVersus, SecondCase } from "./Boss";
-import { CloserLine, KrakenReveal, useHatch } from "./Hatch";
+import { CloserLine, useHatch } from "./Hatch";
+import { KrakenReveal } from "./KrakenReveal";
 import { StageFigure, stageColours, stageName } from "./StageArt";
 import "./back-room.css";
 

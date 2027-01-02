@@ -240,8 +240,12 @@
 .br-outcome { isolation: isolate; }
 .br-outcome[data-result="lost"] .oc-bg { background: radial-gradient(color-mix(in srgb, var(--d) 60%, transparent) 1.8px, transparent 2.3px) 0 0 / 11px 11px, var(--c); }
 .br-outcome[data-finale] .oc-bg { background: repeating-conic-gradient(from 0deg at 26% 58%, #ffc46b 0 9deg, var(--mine) 9deg 18deg); clip-path: none; }
-.oc-art { position: relative; display: grid; place-items: end center; min-height: 0; padding: 20px 0; align-items: center; }
-.oc-art img { width: min(43vw, 82vh); max-width: none; filter: drop-shadow(10px 10px 0 var(--ink)); }
+/* They stand on the window's bottom edge, one elbow past its side, and stop
+   where the colour does: the drawing ends there, and mustn't be seen to. */
+.oc-art { position: sticky; top: 0; align-self: start; display: grid; place-items: end center; min-height: 0; height: 100dvh; }
+.br-outcome:not([data-finale]) .oc-art { clip-path: polygon(0 0, 52vw 0, 38vw 100%, 0 100%); }
+.oc-art img { width: min(43vw, 88vh); max-width: none; filter: drop-shadow(10px 10px 0 var(--ink)); }
+.oc-art > :is(.oc-winner, .br-figure:not(.br-crowd)) { justify-self: start; margin-left: -2.5vw; }
 .oc-art .br-crowd { width: min(90%, 74vh); }
 .oc-art .br-crowd img { width: 46%; }
 .oc-art .br-crowd img:nth-child(n + 3) { width: 37%; }
@@ -272,7 +276,7 @@
 /* Kept to the winner's side, off what there is to read. */
 .oc-rain { position: absolute; inset: 0 50% 0 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .br-outcome[data-finale] .oc-rain { inset: 0; }
-.oc-rain i { position: absolute; left: var(--x); top: -50px; width: 34px; height: 34px; scale: var(--s); border-radius: 50%; border: 6px dashed var(--paper); background: var(--punch); box-shadow: 0 0 0 3px var(--ink); opacity: 0; }
+.oc-rain i { position: absolute; left: var(--x); top: -50px; width: 34px; height: 34px; scale: var(--s); border-radius: 50%; background: radial-gradient(circle, var(--punch) 0 48%, transparent 51%), repeating-conic-gradient(var(--paper) 0 22deg, var(--punch) 22deg 60deg); box-shadow: 0 0 0 3px var(--ink); opacity: 0; }
 
 /* ---------- at the table ---------- */
 .game-client .run-blinds { padding: 4px 7px; background: var(--acid); color: var(--ink); font-weight: 800; letter-spacing: .04em; transform: skewX(var(--skew)); }
@@ -360,11 +364,15 @@
   /* The colour ends where the art does. A line more to say makes that row
      shorter, and the art used to come down over the title instead. */
   .br-outcome:not([data-finale]) .oc-bg { position: absolute; grid-area: 1 / 1 / 2 / -1; inset: 0 0 -20px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11vw), 0 100%); }
-  .oc-art { grid-template-rows: minmax(0, 1fr); padding: 10px 0 0; }
+  /* Bigger than the room there is for it, and cut along the colour's slant. */
+  .oc-art { position: relative; align-self: stretch; grid-template-rows: minmax(0, 1fr); place-items: start center; height: auto; margin-bottom: -20px; }
+  .br-outcome:not([data-finale]) .oc-art { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11vw), 0 100%); }
   .oc-art > .br-figure:not(.br-crowd) { height: 100%; }
-  .oc-art img { width: auto; height: 100%; }
+  .oc-art > :is(.oc-winner, .br-figure:not(.br-crowd)) { justify-self: center; margin-left: 0; }
+  .oc-art img { width: auto; height: min(150%, 88vw); margin-top: -4%; }
+  .br-outcome[data-finale] .oc-art { place-items: end center; margin-bottom: 0; }
   .oc-art .br-crowd { width: min(84%, 36dvh); }
-  .oc-art .br-crowd img { height: auto; }
+  .oc-art .br-crowd img { height: auto; margin-top: 0; }
   .oc-body { align-self: start; gap: 12px; padding: 12px 20px 24px; }
   .oc-body h1 { font-size: clamp(36px, 11.4vw, 74px); }
   .br-outcome[data-finale] .oc-body { margin: 0 14px 18px; padding: 18px 18px 20px; }
@@ -447,7 +455,7 @@
 
   .oc-body { gap: 8px; padding-block: 12px; }
   .oc-body h1 { font-size: 34px; }
-  .oc-art img { width: min(43vw, 92vh); }
+  .oc-art img { width: min(43vw, 98vh); }
   .oc-heads { width: 60px; height: 60px; border-width: 3px; }
   .oc-heads .br-figure:not(.br-crowd) img { width: 58px; }
   .oc-tell { padding: 8px 12px 9px; }

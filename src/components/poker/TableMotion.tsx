@@ -440,7 +440,7 @@ export function TableMotion({ room }: { room: ClientRoomView }) {
     const cardsUp = !self && !!room.players.find(p => p.id === id)?.holeCardsRevealed;
     return (
       <PlacedCue key={key} role="seat" kind={event.kind} style={seatStyle} onDone={done}
-        attrs={{ "data-self": String(self), "data-cards-up": cardsUp || undefined }}
+        attrs={{ "data-at": id ?? undefined, "data-self": String(self), "data-cards-up": cardsUp || undefined }}
         loose={<Loose event={event} />}>
         <Lettering event={event} character={character} self={self} />
       </PlacedCue>

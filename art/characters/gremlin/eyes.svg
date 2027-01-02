@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none" stroke="#0c1113" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.9" fill="#000"/></pattern>
+<pattern id="dotl" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.7" fill="#fff5de"/></pattern>
+
+</defs>
+<rect width="800" height="320" fill="#ff7fb8" stroke="none"/>
+  <path stroke="none" fill="#d9579a" d="M0 250C200 290 600 290 800 250V320H0Z"/>
+  <path stroke="none" fill="url(#dot)" opacity=".14" d="M0 250C200 290 600 290 800 250V320H0Z"/>
+  <path stroke-width="12" d="M90 54C150 22 250 22 330 50M470 50C550 22 650 22 710 54"/>
+  <g stroke-width="10"><g>
+    <circle cx="230" cy="170" r="120" fill="#fff5de" stroke-width="5"/>
+    <circle cx="233" cy="172" r="43.2" fill="#ffb347" stroke="none"/>
+    <circle cx="233" cy="172" r="24" fill="#0c1113" stroke="none"/>
+    <circle cx="247.4" cy="157.6" r="9.6" fill="#fff5de" stroke="none"/>
+    
+    <circle cx="230" cy="170" r="120" fill="none" stroke-width="5"/>
+  </g><g>
+    <circle cx="570" cy="170" r="120" fill="#fff5de" stroke-width="5"/>
+    <circle cx="567" cy="172" r="43.2" fill="#ffb347" stroke="none"/>
+    <circle cx="567" cy="172" r="24" fill="#0c1113" stroke="none"/>
+    <circle cx="581.4" cy="157.6" r="9.6" fill="#fff5de" stroke="none"/>
+    
+    <circle cx="570" cy="170" r="120" fill="none" stroke-width="5"/>
+  </g></g>
+  <g fill="#0c1113" stroke="none"><ellipse cx="380" cy="306" rx="12" ry="8"/><ellipse cx="420" cy="306" rx="12" ry="8"/></g>
+</svg>

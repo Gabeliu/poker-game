@@ -13,6 +13,7 @@ import { SafeImg } from "@/components/poker/SafeImg";
 import { useVipPass } from "@/components/poker/VipPassField";
 import { CoatCheck } from "@/components/poker/backroom/CoatCheck";
 import { Hatch } from "@/components/poker/backroom/Hatch";
+import { KrakenReveal } from "@/components/poker/backroom/KrakenReveal";
 import { StageFigure, stageColours, stageName, stageRole } from "@/components/poker/backroom/StageArt";
 import { useRunStart } from "@/components/poker/backroom/useRunStart";
 import "@/components/poker/backroom/back-room.css";
@@ -63,6 +64,13 @@ export function BackRoomBoard() {
   /** G-Money, with the passcode still to be checked. */
   const canOpen = locked && vipOf(name) === "gmoney";
   const [waiting, setWaiting] = useState<string | null>(null);
+  /** Hearing what was under the floor again, over the page. */
+  const [hatchOpen, setHatchOpen] = useState(false);
+  const shutHatch = () => {
+    setHatchOpen(false);
+    // Back to the key it was opened with.
+    setTimeout(() => document.querySelector<HTMLElement>(".hatch-again")?.focus({ preventScroll: true }), 0);
+  };
   const run = useRunStart(), box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -100,7 +108,8 @@ export function BackRoomBoard() {
   const best = progress.best[stage.id];
 
   return (
-    <main className={cn("back-room", characterFontVars)} data-char={stage.id} data-locked={locked || undefined} style={stageColours(stage.id)} data-testid="back-room">
+    <>
+    <main inert={hatchOpen} className={cn("back-room", characterFontVars)} data-char={stage.id} data-locked={locked || undefined} style={stageColours(stage.id)} data-testid="back-room">
       <DocumentFlag name="opening" />
       {run.picker}
       <div className="br-bg" aria-hidden><i key={stage.id} /><b /></div>
@@ -173,7 +182,7 @@ export function BackRoomBoard() {
             );
           })}
         </ol>
-        <Hatch mine={mine} />
+        <Hatch mine={mine} onOpen={() => setHatchOpen(true)} />
       </section>
 
       <form className="br-bar" onSubmit={(e) => { e.preventDefault(); void play(); }}>
@@ -217,6 +226,8 @@ export function BackRoomBoard() {
       )}
       {run.starting && <div className="br-departure" role="status"><LoadingExperience show text={words.dealing} /></div>}
     </main>
+    {hatchOpen && <KrakenReveal again onDone={shutHatch} />}
+    </>
   );
 }
 

@@ -554,12 +554,10 @@ function dealNextStreetCards(room: RoomState, deck: Deck): void {
   room.hand.lastAggressorId = null;
   room.hand.activePlayerId = null;
   for (const player of room.players) {
-    if (player.handStatus === "active") {
-      player.currentBet = 0;
-      player.hasActedThisStreet = false;
-    } else if (player.handStatus === "all-in") {
-      player.currentBet = 0;
-    }
+    // Everyone's, whoever folded included: it's all in the pot now. (Theirs
+    // used to sit in front of them for the rest of the hand.)
+    player.currentBet = 0;
+    if (player.handStatus === "active") player.hasActedThisStreet = false;
   }
 }
 

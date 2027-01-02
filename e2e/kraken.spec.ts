@@ -92,7 +92,20 @@ test("beating the last of them opens the hatch, and the Kraken can sit down at a
   await winAgainst(page, "tycoon");
   await expect(page.getByTestId("outcome-kraken")).toHaveCount(0);
   await page.getByTestId("outcome-hatch").click();
-  const reveal = page.getByTestId("kraken-reveal");
+  // It doesn't just hand it over: there's a conversation first.
+  const reveal = page.getByTestId("kraken-reveal"), line = page.getByTestId("kraken-line");
+  await expect(line).toContainText("Is it over up there?");
+  await expect(reveal).not.toContainText("The Kraken is yours");
+  await page.getByTestId("kraken-say-up").click();
+  await expect(line).toContainText("The captain.");
+  await page.getByTestId("kraken-say-hand").click();
+  await expect(line).toContainText("Aces and eights.");
+  // Asked already, so it isn't there to ask again; the other one is.
+  await expect(page.getByTestId("kraken-say-hand")).toHaveCount(0);
+  await expect(page.getByTestId("kraken-say-why")).toBeVisible();
+  await page.getByTestId("kraken-say-rule").click();
+  await expect(reveal.locator(".kr-beaten li")).toHaveCount(10);
+  await page.getByTestId("kraken-say-yours").click();
   await expect(reveal).toContainText("The Kraken is yours");
   await page.getByTestId("kraken-reveal-play").click();
   await page.waitForURL("**/back-room");
@@ -111,4 +124,30 @@ test("beating the last of them opens the hatch, and the Kraken can sit down at a
   await page.waitForURL(/\/table\/[A-Z0-9]+/);
   // The server agrees: that's who's sitting there.
   await expect(page.locator('[data-testid="regular-trigger"][data-char="kraken"], [data-character="kraken"]').first()).toBeVisible({ timeout: 15_000 });
+});
+
+test("once it's theirs the hatch can be opened again, from the keyboard too, and skipped", async ({ page }) => {
+  await having(page, 10);
+  await page.goto("/back-room");
+  const again = page.getByTestId("back-room-hatch-again"), reveal = page.getByTestId("kraken-reveal");
+  await again.click();
+  // The next thing to say is where the Enter key goes.
+  await expect(page.getByTestId("kraken-say-up")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("kraken-say-why")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("kraken-line")).toContainText("I bet the whole room on one hand");
+  // Escape goes to the end, and then out.
+  await page.keyboard.press("Escape");
+  await expect(reveal).toContainText("The Kraken is yours");
+  await page.keyboard.press("Escape");
+  await expect(reveal).toHaveCount(0);
+  await expect(again).toBeFocused();
+
+  await again.click();
+  await page.getByTestId("kraken-skip").click();
+  await page.getByTestId("kraken-reveal-later").click();
+  await expect(reveal).toHaveCount(0);
+  // Watching it again changes nothing by itself.
+  await expect(page.getByTestId("back-room-play-kraken")).toHaveAttribute("aria-pressed", "false");
 });

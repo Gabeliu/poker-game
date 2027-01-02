@@ -416,7 +416,7 @@ export default function TablePage({ params }: { params: Promise<{ roomId: string
           newest={room.chatMessages.findLast((m) => m.type === "chat" && m.playerId !== room.you.playerId)?.id ?? null}
         >
           {/* The Back Room takes on the colour of whoever's in it. */}
-          <div className="table-stage" data-mission={hasMissions(room) || undefined} data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
+          <div className="table-stage" data-hand={room.status === "in-hand" || undefined} data-mission={hasMissions(room) || undefined} data-rule={run ? STAGES[run.stage].rule : undefined} data-final={run?.cases === 0 || undefined} style={run ? roomTint(STAGES[run.stage].id) : undefined}>
             {/* Cut-paper blocks and giant printed suits around the table. */}
             <div className="stage-decor" aria-hidden>
               <b /><b /><i /><i />

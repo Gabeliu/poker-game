@@ -112,6 +112,10 @@ test("a hand can be played on a phone of any size, either way up", async ({ brow
     const table = await tableSize(first);
     expect.soft(table.fill, `${size.name}: the table fills its room`).toBeGreaterThan(0.68);
     expect.soft(table.height, `${size.name}: the table is tall enough to read`).toBeGreaterThan(200);
+    // It's the same size for whoever is waiting: nobody's seat moves because
+    // the turn came round.
+    await resize(second, size);
+    expect.soft(Math.abs((await tableSize(second)).height - table.height), `${size.name}: the table keeps its size`).toBeLessThanOrEqual(1);
   }
 
   // Raising: the whole panel, with the table still there above (or beside) it.

@@ -256,7 +256,7 @@ interface Voice {
   peak: number;
 }
 
-const VOICES: Record<HouseId, Voice> = {
+const VOICES: Record<HouseId | "kraken", Voice> = {
   ace: { low: 300, high: 460, type: "triangle", gap: 0.085, length: 0.08, syllables: [4, 6], end: 1.35, peak: 0.13 },
   shark: { low: 105, high: 135, type: "triangle", gap: 0.15, length: 0.14, syllables: [2, 3], end: 0.8, peak: 0.2 },
   jinx: { low: 320, high: 820, type: "triangle", gap: 0.07, length: 0.06, syllables: [4, 7], end: 1.6, peak: 0.1 },
@@ -267,10 +267,12 @@ const VOICES: Record<HouseId, Voice> = {
   gremlin: { low: 620, high: 1050, type: "triangle", gap: 0.062, length: 0.052, syllables: [4, 7], end: 0.6, peak: 0.085 },
   // Slow, and from the chest: nobody hurries the owner.
   tycoon: { low: 118, high: 172, type: "triangle", gap: 0.19, length: 0.19, syllables: [3, 4], end: 0.72, peak: 0.21 },
+  // Lower still, and round: it's been talking underwater for years.
+  kraken: { low: 92, high: 148, type: "sine", gap: 0.13, length: 0.15, syllables: [4, 6], end: 0.78, peak: 0.34 },
 };
 
 /** A Regular saying something: short sung syllables, no words. */
-function mutter(id: HouseId): SoundDefinition {
+function mutter(id: HouseId | "kraken"): SoundDefinition {
   const v = VOICES[id];
   return {
     bus: "game",
@@ -299,6 +301,7 @@ export const SOUND_LIBRARY: Record<SoundEventName, SoundDefinition> = {
   "mutter-zip": mutter("zip"),
   "mutter-gremlin": mutter("gremlin"),
   "mutter-tycoon": mutter("tycoon"),
+  "mutter-kraken": mutter("kraken"),
   // A tell slipping out in the Back Room: two soft knocks and a rising
   // breath, small enough to miss if you weren't listening.
   tell: {

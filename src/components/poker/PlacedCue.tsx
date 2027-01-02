@@ -18,6 +18,12 @@ const CARDS: Record<CueRole, string> = {
 const CARD_PAD = 6;
 /** Players' panels: a pot stamp covers one for a moment only if nothing else works. */
 const SEATS = ".player-seat .seat-panel, .self-seat .self-identity";
+/** One player's panel, or everybody else's. */
+const panelOf = (id: string) => `[data-player-id="${CSS.escape(id)}"] :is(.seat-panel, .self-identity)`;
+const panelsBut = (id: string) => `:is(.player-seat, .self-seat):not([data-player-id="${CSS.escape(id)}"]) :is(.seat-panel, .self-identity)`;
+/** The pot, where a winning hand's name lands while the winner's "Takes" is
+ * up at their seat. */
+const POT = ".pot-display", POT_PAD = 10;
 const MAX_LIFE_MS = 2400;
 /** Where, between two keyframes that differ, a pose is looked at too: an
  * entrance's ease can overshoot its keyframes. */
@@ -114,10 +120,10 @@ interface Sweep {
 /** Swept areas already measured, by what the lettering is and where it
  * sits: a repeated callout ("Call", "Raise" …) is never measured twice. */
 const sweeps = new Map<string, Sweep | null>();
-/** How the lettering is placed now, or that it is leaving: never part of what
- * is measured. (Measured already "tight", its slashes would not be there to
+/** How the lettering is placed now, whose it is, or that it is leaving: never
+ * part of what is measured. (Measured already "tight", its slashes would not be there to
  * measure, and it would wrongly be found to fit in full.) */
-const UNMEASURED = ["data-fit", "data-leaving"];
+const UNMEASURED = ["data-fit", "data-at", "data-leaving"];
 const MAX_SWEEPS = 120;
 
 /**
@@ -213,7 +219,8 @@ function measure(cue: HTMLElement, role: CueRole): StampPlacement | null {
       .map((r) => rel(r, pad));
   const tableBox = table.getBoundingClientRect();
   const cards = boxes(CARDS[role], CARD_PAD);
-  const seats = role === "pot" ? boxes(SEATS, 3) : [];
+  const winner = cue.dataset.cue === "win" ? cue.dataset.at ?? "" : null;
+  const seats = role === "pot" ? boxes(SEATS, 3) : winner !== null ? [...boxes(POT, POT_PAD), ...boxes(panelsBut(winner), 3)] : [];
 
   const swept = sweep(cue, art, sandbox, tableBox.width / scale, tableBox.height / scale);
   if (!swept) return null;
@@ -221,9 +228,11 @@ function measure(cue: HTMLElement, role: CueRole): StampPlacement | null {
     ...swept,
     cards,
     seats,
-    bounds: rel(tableBox, -4),
+    // On a phone the side seats hang over the table's edge.
+    bounds: union([rel(tableBox, -4), ...(winner !== null ? boxes(panelOf(winner)) : [])])!,
     // A pot stamp stays on the pot; a seat's lettering may step aside.
     axes: role === "pot" ? "y" : "xy",
+    owned: winner !== null,
   });
 }
 

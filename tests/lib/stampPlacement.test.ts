@@ -59,6 +59,31 @@ describe("placeStamp", () => {
     expect(hits(placed(callout, fit.dy, fit.scale, fit.dx), yours)).toBe(false);
   });
 
+  it("lets a payout go round the pot, where the winning hand's name is about to land", () => {
+    // The seat above the pot, its cards turned over on top: only the sides are free.
+    const takes = box(-55, -16, 55, 16);
+    const shown = box(-40, -90, 40, -30), pot = box(-80, -10, 80, 60);
+    const space = { full: takes, core: takes, cards: [shown], seats: [pot], bounds, axes: "xy" as const };
+    expect(hits(placed(takes, placeStamp(space).dy, placeStamp(space).scale, placeStamp(space).dx), pot)).toBe(true);
+    const fit = placeStamp({ ...space, owned: true });
+    expect(fit.tier).toBe("full");
+    expect(hits(placed(takes, fit.dy, fit.scale, fit.dx), pot)).toBe(false);
+    expect(hits(placed(takes, fit.dy, fit.scale, fit.dx), shown)).toBe(false);
+  });
+
+  it("shrinks a payout to keep it at the winner's seat, never on or past a neighbour's", () => {
+    // A phone's left seat: the board beside it, the next seat just below.
+    const takes = box(-53, 24, 50, 77);
+    const space = {
+      full: takes, core: takes, axes: "xy" as const, owned: true,
+      cards: [box(38, -18, 254, 54), box(-16, -59, 46, -13)],
+      seats: [box(2, 75, 84, 126)], bounds: box(-46, -188, 308, 189),
+    };
+    const fit = placeStamp(space);
+    expect(fit.scale).toBeLessThan(1);
+    expect(placed(takes, fit.dy, fit.scale, fit.dx).bottom).toBeLessThanOrEqual(75);
+  });
+
   it("stays inside the table", () => {
     const tight = box(-200, -40, 200, 300);
     const fit = placeStamp({ full, core, cards: [], seats: [], bounds: tight });

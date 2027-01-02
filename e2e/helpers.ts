@@ -4,8 +4,9 @@ import { expect, type Page } from "@playwright/test";
  * picker (on the saved pick, if any). Take whichever it opens on. */
 export async function confirmRegularIfAsked(page: Page): Promise<void> {
   const picker = page.getByTestId("character-picker");
-  const asked = await picker.waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false);
-  if (!asked) return;
+  // Whichever comes first. (A busy machine can take a while over either.)
+  await picker.or(page.getByTestId("buyin-trigger")).first().waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await picker.isVisible())) return;
   await page.getByTestId("character-picker-confirm").click();
   await expect(picker).toHaveCount(0);
 }

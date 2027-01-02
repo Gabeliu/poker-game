@@ -356,6 +356,23 @@ describe("betting validation", () => {
   });
 });
 
+describe("a new street", () => {
+  it("clears every bet off the table, a folded blind's as well", () => {
+    const room = makeRoom([makePlayer("p0", 0, 1000), makePlayer("p1", 1, 1000), makePlayer("p2", 2, 1000)]);
+    const deck = new Deck();
+    startHand(room, deck);
+    submitAction(room, deck, "p0", { action: "call" });
+    submitAction(room, deck, "p1", { action: "fold" });
+    // Still this street: what the small blind put in is in front of them.
+    const fold = room.players[1];
+    expect([fold.handStatus, fold.currentBet]).toEqual(["folded", room.settings.smallBlind]);
+    submitAction(room, deck, "p2", { action: "check" });
+    expect(room.hand.phase).toBe("flop");
+    expect(room.players.map((p) => p.currentBet)).toEqual([0, 0, 0]);
+    expect(fold.totalCommittedThisHand).toBe(room.settings.smallBlind);
+  });
+});
+
 describe("split pot", () => {
   it("splits the pot evenly when two players tie at showdown", () => {
     const p1 = makePlayer("p1", 0, 100);

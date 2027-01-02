@@ -244,42 +244,53 @@
 
 /* ---------------- Clean sweep ---------------- */
 
-/* Drawn with the shoulder on the right; the captain's on the left. The
-   shoulder end is behind the captain at full stretch, and nothing's drawn
-   further left than that, so it never shows where it stops. */
+/* The arm's drawn with its shoulder on the right; the captain's on the left.
+   It comes out from behind him and goes all the way back: its shoulder never
+   leaves his cover, and nothing's drawn further left than that. */
 .fx-kraken-sweep { clip-path: inset(-40cqh -10cqw -20cqh 13cqw); }
 .fx-kraken-sweep .reach {
   position: absolute;
   left: 8cqw;
-  bottom: -3cqh;
+  bottom: -1cqh;
   width: min(92cqw, 400cqh);
-  height: clamp(40cqh, 14cqw, 62cqh);
+  height: 42cqh;
   transform-origin: 0 100%;
   animation: kr-reach var(--dur) linear both;
 }
 .fx-kraken-sweep .reach img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; scale: -1 1; }
-/* Out along the edge, a hook, and then the long haul home: the last of it
-   goes under with the panel. */
+/* Out along the edge, a hook, and home in two heaves with the lot. */
 @keyframes kr-reach {
-  0%, 12% { transform: translateX(-108%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
-  27% { transform: translateX(-1%) rotate(-1deg); animation-timing-function: ease-in-out; }
-  34% { transform: translateX(-3%) rotate(1.400deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
-  52% { transform: translateX(-22%) rotate(-.6deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
-  70% { transform: translateX(-40%) rotate(.8deg); animation-timing-function: cubic-bezier(.5, 0, .6, 1); }
-  86%, 100% { transform: translateX(-60%); }
+  0%, 11% { transform: translateX(-104%); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  26% { transform: translateX(-1%) rotate(-1deg); animation-timing-function: ease-in-out; }
+  33% { transform: translateX(-3%) rotate(1.400deg); animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  46% { transform: translateX(-36%) rotate(-.6deg); animation-timing-function: ease-in-out; }
+  50% { transform: translateX(-34%) rotate(.3deg); animation-timing-function: cubic-bezier(.5, 0, .7, 1); }
+  66%, 100% { transform: translateX(-104%); }
 }
 .fx-kraken-sweep .wchip {
-  left: calc(86% + var(--k) * 3.6cqw);
-  bottom: calc(13cqh + var(--row) * 6cqh);
+  left: calc(84% + var(--k) * 3.6cqw);
+  bottom: calc(9cqh + var(--row) * 6cqh);
   opacity: 0;
   animation: kr-caught var(--dur) linear both;
 }
 /* They're there before the arm is, and only move once they're hooked. */
 @keyframes kr-caught {
-  0%, 26% { opacity: 0; transform: translateY(-20cqh) rotate(-30deg); animation-timing-function: cubic-bezier(.4, 0, .8, .6); }
-  28% { opacity: 1; }
-  33% { opacity: 1; transform: none; }
-  52% { transform: rotate(-5deg); }
-  70% { transform: rotate(4deg); }
-  84%, 100% { opacity: 1; transform: none; }
+  0%, 25% { opacity: 0; transform: translateY(-20cqh) rotate(-30deg); animation-timing-function: cubic-bezier(.4, 0, .8, .6); }
+  27% { opacity: 1; }
+  32% { opacity: 1; transform: none; }
+  46% { transform: rotate(-7deg); }
+  52% { transform: rotate(4deg); }
+  66%, 100% { opacity: 1; transform: rotate(-4deg); }
+}
+/* He leans into each heave, and the pile jumps when the rest lands on it. */
+.ability[data-char="kraken"][data-kind="win"] .ab-alive { animation-name: kr-haul; }
+@keyframes kr-haul {
+  0%, 24% { transform: none; }
+  33% { transform: translateX(calc(var(--dir) * .8cqh)) rotate(calc(var(--dir) * 1.400deg)); animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  46% { transform: translateX(calc(var(--dir) * -1.400cqh)) rotate(calc(var(--dir) * -1.800deg)); animation-timing-function: ease-in-out; }
+  51% { transform: translateX(calc(var(--dir) * -.4cqh)) rotate(calc(var(--dir) * -.4deg)); animation-timing-function: cubic-bezier(.5, 0, .7, 1); }
+  65% { transform: translateX(calc(var(--dir) * -1.800cqh)) rotate(calc(var(--dir) * -1.600deg)) scale(1.02, .975); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  69% { transform: translateY(-2.400cqh) scale(.99, 1.02); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  73% { transform: scale(1.012, .985); animation-timing-function: ease-out; }
+  77%, 100% { transform: none; }
 }

@@ -86,8 +86,11 @@ test("every name, stack, bet and pot stands out from what's behind it, on phones
       expect(read.filter((r) => r.what === ".seat-name" && r.ratio), `${phone.name}, ${when}: names found`).not.toHaveLength(0);
       const faint = read.filter((r) => r.ratio !== null && r.ratio < LEAST).map((r) => `${r.what} "${r.text}" ${r.ratio!.toFixed(1)}:1`);
       expect.soft(faint, `${phone.name}, ${when}: too faint`).toEqual([]);
+      // (Once the hand's over the results are listed under the table, which
+      // gives up some of its room to them.)
+      const room = (await page.getByTestId("hand-result-summary").isVisible()) ? 0.94 : 1;
       // (Where the stack was, somebody who's all in has a tag that says so, or their chances.)
-      const least = (r: { what: string; text: string }) => r.what === ".seat-info > :last-child" && /^[\d,.]+M?$/.test(r.text) ? phone.stack : [".seat-name", ".seat-info > :last-child"].includes(r.what) ? phone.label : 0;
+      const least = (r: { what: string; text: string }) => r.what === ".seat-info > :last-child" && /^[\d,.]+M?$/.test(r.text) ? phone.stack * room : [".seat-name", ".seat-info > :last-child"].includes(r.what) ? phone.label : 0;
       const small = read.filter((r) => r.size < least(r) - 0.1).map((r) => `${r.what} "${r.text}" ${r.size.toFixed(1)}px`);
       expect.soft(small, `${phone.name}, ${when}: too small`).toEqual([]);
     }
@@ -105,6 +108,13 @@ test("the mission is on every phone in words, with every seat taken, and covers 
   test.setTimeout(180_000);
   const page = await fullTable(browser);
   await expect(page.locator('.player-seat[data-bet-edge="top-center"]')).toBeVisible();
+  // (When somebody has gone all in already there's nothing to raise: the next
+  // hand, then.)
+  for (let hand = 0; hand < 5 && !(await page.getByTestId("action-raise").isVisible()); hand++) {
+    await page.getByTestId("action-fold").click();
+    await page.getByTestId("start-hand-button").click({ timeout: 60_000 });
+    await myTurn(page);
+  }
   const titles = [...DARES.map((d) => d.title), ...Object.values(zh.club.dares).map((d) => d.title)];
   for (const phone of PHONES) for (const raising of [false, true]) {
     await page.setViewportSize({ width: phone.width, height: phone.height });

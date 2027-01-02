@@ -118,7 +118,7 @@ async function draw(canvas: HTMLCanvasElement, { paper, roomId, date, words, fac
     const size = Math.min(left - M + 26, bottom - top + 40);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, left + 14, bottom);
+    ctx.rect(M, 0, left - M, bottom);
     ctx.clip();
     ctx.drawImage(art, M + (left - M - size) / 2, bottom - size, size, size);
     ctx.restore();

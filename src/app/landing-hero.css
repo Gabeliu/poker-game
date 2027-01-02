@@ -169,16 +169,15 @@
   clip-path: polygon(100% 28%,78% 47%,100% 35%,100% 37%,87% 43%,100% 39%,100% 63%,78% 60%,100% 70%,100% 100%,66% 100%,70% 59%,94% 100%,100% 100%);
   opacity: .52;
 }
-.opening-impact i {
+.opening-impact svg {
   position: absolute;
-  background: var(--paper);
+  fill: var(--paper);
   width: min(4.3cqw, 7cqh);
-  aspect-ratio: .82;
-  clip-path: polygon(50% 0,60% 36%,100% 50%,60% 60%,50% 100%,38% 62%,0 50%,40% 39%);
+  height: auto;
 }
-.opening-impact i:first-child { top: 19%; left: 80%; rotate: 12deg; }
-.opening-impact i:nth-child(2) { top: 27%; left: 84%; width: min(2cqw, 3.4cqh); }
-.opening-impact i:last-child { top: 63%; left: 48%; rotate: 10deg; width: min(3.5cqw, 5.7cqh); background: var(--acid); }
+.opening-impact svg:first-child { top: 19%; left: 80%; rotate: 12deg; }
+.opening-impact svg:nth-child(2) { top: 27%; left: 84%; width: min(2cqw, 3.4cqh); }
+.opening-impact svg:last-child { top: 63%; left: 48%; rotate: 10deg; width: min(3.5cqw, 5.7cqh); fill: var(--acid); }
 .opening-arm {
   position: absolute;
   width: min(112cqh, 87cqw);
@@ -435,9 +434,9 @@
   .opening-title { left: 42%; top: max(22%, 66px + 13cqh); width: min(80cqw, 41cqh); }
   .opening-burst { clip-path: polygon(90% 0,100% 0,100% 82%,0 84%,0 66%,18% 55%,0 60%,0 55%,70% 26%,52% 30%,95% 6%,83% 11%); }
   .opening-burst::before { mask-image: linear-gradient(18deg,black 33%, transparent 64%); }
-  .opening-impact i:first-child { left: 80%; top: 31%; width: 8cqw; }
-  .opening-impact i:nth-child(2) { left: 88%; top: 35%; width: 3.7cqw; }
-  .opening-impact i:last-child { left: 19%; top: 43%; width: 6.5cqw; background: var(--paper); }
+  .opening-impact svg:first-child { left: 80%; top: 31%; width: 8cqw; }
+  .opening-impact svg:nth-child(2) { left: 88%; top: 35%; width: 3.7cqw; }
+  .opening-impact svg:last-child { left: 19%; top: 43%; width: 6.5cqw; fill: var(--paper); }
   .opening-arm { left: 55%; top: 25%; width: 55cqh; rotate: -3deg; transform-origin: 52% 23%; }
   .opening-disc { left: 9%; top: 51%; width: min(18cqw, 9cqh); }
   .opening-disc.far { top: 15%; left: 81%; width: min(14cqw, 7cqh); }
@@ -498,8 +497,8 @@
   .opening-menu { top: 58.5%; }
   .opening-disc:not(.far) { left: 45%; top: 77%; }
   .opening-arm { left: 70.8%; }
-  .opening-impact i:first-child { left: 84%; }
-  .opening-impact i:nth-child(2) { left: 89%; }
+  .opening-impact svg:first-child { left: 84%; }
+  .opening-impact svg:nth-child(2) { left: 89%; }
 }
 @media (min-aspect-ratio: 11/10) and (max-width: 735px) {
   .opening-suits { display: none; }
@@ -551,9 +550,9 @@
   .opening-disc { animation: disc-hover 5s .9s ease-in-out infinite; }
   .opening-disc.far { animation-duration: 6.6s; animation-direction: reverse; }
   .opening-disc.far span { animation-delay: .06s; }
-  .opening-impact i { animation: ink-spark 4.7s .4s ease-in-out infinite backwards; }
-  .opening-impact i:nth-child(2) { animation-delay: .55s; }
-  .opening-impact i:last-child { animation-duration: 6.3s; }
+  .opening-impact svg { animation: ink-flick 4.7s .4s ease-in-out infinite backwards; }
+  .opening-impact svg:nth-child(2) { animation-delay: .55s; }
+  .opening-impact svg:last-child { animation-duration: 6.3s; }
   .opening-menu > .opening-action { animation: deal-option .34s .12s backwards; }
   .opening-menu > .opening-join { animation-delay: .18s; }
   .opening-menu > .opening-side-doors { animation-delay: .24s; }
@@ -591,7 +590,7 @@
   37% { translate: 2% -8%; }
   75% { translate: -2% 3%; }
 }
-@keyframes ink-spark {
+@keyframes ink-flick {
   0% { transform: scale(.01) rotate(-40deg); }
   6% { transform: scale(1.13) rotate(4deg); }
   12%, 89% { transform: none; }

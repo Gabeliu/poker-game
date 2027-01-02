@@ -245,7 +245,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
                 {isHost && eligibleCount >= 2 ? (
                   <Button className="room-primary" disabled={Boolean(startError)} aria-describedby="start-hand-status" onClick={onStartHand} data-testid="start-hand-button">{t.table.startHand}</Button>
                 ) : (
-                  <Button variant="outline" className="table-invite" onClick={() => copyInviteLink(room.id)}>{t.table.copyInvite}</Button>
+                  <Button variant="outline" className="table-invite" data-guest={!isHost || undefined} onClick={() => copyInviteLink(room.id)}>{t.table.copyInvite}</Button>
                 )}
                 {/* Play now, with or without friends: AI players take open seats. */}
                 {isHost && mySeat !== null && room.players.filter((p) => p.seat !== null).length < 8 && (
@@ -318,7 +318,7 @@ export function PokerTable({ room, isHost, onSit, onStartHand }: PokerTableProps
         <TableOverlay room={room} />
         {me &&
         (mySeat !== null ? (
-          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", (me.handStatus === "folded" || me.sittingOut || !me.hasBoughtIn) && "seat-out", showDualBoard && "self-seat-dual-board")} data-vip={me.vip || undefined} data-fire={isOnFire(me.id) || undefined}>
+          <div className={cn("self-seat", me.id === room.hand.activePlayerId && "seat-active", allWinnerIds.has(me.id) && "seat-winner", isLoser(me.id) && "seat-loser", (me.handStatus === "folded" || me.sittingOut || !me.hasBoughtIn) && "seat-out", showDualBoard && "self-seat-dual-board")} data-player-id={me.id} data-vip={me.vip || undefined} data-fire={isOnFire(me.id) || undefined}>
             <div className="self-cards" data-shown={shownToTable(room, me.id) || undefined}>
               <HoleCards key={dealKey} instant={!dealing} highlightCards={winningCards(me.id)} cards={me.holeCards} folded={me.handStatus === "folded"} dark={room.run !== undefined} />
               {/* You showed them: on your screen they looked the same either

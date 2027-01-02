@@ -237,6 +237,41 @@ test("with every seat taken, nobody's plate is over what the table is waiting fo
   await host.context().close();
 });
 
+test("at a full table the key to start can be read, and an all-in tag stays off the name under it", async ({ browser }) => {
+  test.setTimeout(90_000);
+  for (const lang of ["en", "zh"] as const) {
+    const { page } = await hostPhone(browser, { bots: 7, lang });
+    await expect(page.locator(".player-seat .seat-info")).toHaveCount(7);
+    await page.waitForTimeout(1500); // everyone sits down
+    for (const [width, height] of [[430, 800], [390, 664], [360, 640], [375, 553], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      const wrong = await page.evaluate((word) => {
+        const out: string[] = [];
+        const meets = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector("[data-testid=start-hand-button]")!);
+        for (const el of document.querySelectorAll(".player-seat :is(.seat-avatar, .seat-panel), .self-seat")) {
+          if (meets(words.getBoundingClientRect(), el.getBoundingClientRect())) out.push(`${el.className.slice(0, 20)} over the key to start`);
+        }
+        // Everybody all in, as the table would draw it.
+        for (const info of document.querySelectorAll(".player-seat .seat-info")) {
+          const tag = info.lastElementChild!, was = { name: tag.className, html: tag.innerHTML };
+          tag.className = "seat-allin";
+          tag.textContent = word;
+          const t = tag.getBoundingClientRect(), name = info.querySelector(".seat-name")!.getBoundingClientRect();
+          if (Math.min(t.bottom, name.bottom) - Math.max(t.top, name.top) > 1.5) out.push(`the tag's over ${info.querySelector(".seat-name")!.textContent}`);
+          tag.className = was.name;
+          tag.innerHTML = was.html;
+        }
+        return out;
+      }, lang === "en" ? en.table.allIn : zh.table.allIn);
+      expect.soft(wrong, `${lang} ${width}x${height}`).toEqual([]);
+    }
+    await page.context().close();
+  }
+});
+
 test("chips to buy come in piles, inside the room's own limits, without the keyboard jumping up", async ({ browser }) => {
   test.setTimeout(90_000);
   const { page } = await hostPhone(browser, { bots: 1, settings: { smallBlind: 10, bigBlind: 20, minBuyIn: 1500, maxBuyIn: 3000 } });

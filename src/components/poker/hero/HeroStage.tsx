@@ -9,6 +9,13 @@ import { HERO_ASSETS } from "./heroAssets";
 
 const tracking = "(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
+/** Flicks of the pen: two off his crest, and the near chip's on its way past. */
+const FLICKS = [
+  "M5 37 1 13 10 35ZM13 33 23 2 19 34ZM21 37 40 22 24 41Z",
+  "M8 36 6 14 14 35ZM18 34 34 12 23 37Z",
+  "M4 12 27 3 8 18ZM3 22 38 20 4 27ZM5 31 30 36 8 37Z",
+];
+
 function useAim() {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -99,7 +106,7 @@ export const HeroStage = memo(function HeroStage() {
     <div className="hero-stage" data-testid="hero-stage">
       <div className="opening-burst" />
       <motion.div className="opening-impact" style={{ x: sweep }} aria-hidden>
-        <i /><i /><i />
+        {FLICKS.map((d, i) => <svg key={i} viewBox="0 0 40 40"><path d={d} /></svg>)}
       </motion.div>
       <AceHost sx={sx} sy={sy} />
       <Disc far sx={sx} sy={sy} />

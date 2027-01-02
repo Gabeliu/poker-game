@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none" stroke="#0c1113" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="dot" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.9" fill="#000"/></pattern>
+<pattern id="dotl" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="1.7" fill="#fff5de"/></pattern>
+
+</defs>
+<rect width="800" height="320" fill="#1a2023" stroke="none"/>
+  <rect width="800" height="320" fill="url(#dot)" opacity=".5" stroke="none"/>
+  <path stroke="none" fill="#262e31" d="M0 0H800V120C640 90 420 80 0 150Z"/>
+  <path stroke="none" fill="#34505c" d="M0 40C200 10 480 6 800 30V0H0Z"/>
+  <!-- beak edge entering from the right -->
+  <path fill="#2b3337" stroke-width="8" d="M640 140C700 150 760 180 820 230V340H600C620 270 630 200 640 140Z"/>
+  <path stroke="none" fill="#5b686e" d="M660 160C710 172 760 200 810 240L810 260C760 220 710 192 656 180Z"/>
+  <!-- the eye -->
+  <path fill="#c4f450" stroke-width="10" d="M150 190C220 90 470 70 560 170C480 270 250 290 150 190Z"/>
+  <path stroke="none" fill="#8fb636" d="M160 186C240 110 460 96 548 168C470 140 270 140 160 186Z"/>
+  <circle cx="380" cy="176" r="62" fill="#0c1113" stroke="none"/>
+  <circle cx="380" cy="176" r="62" fill="none" stroke="#2e3a12" stroke-width="6"/>
+  <circle cx="404" cy="152" r="16" fill="#fff5de" stroke="none"/>
+  <circle cx="356" cy="204" r="6" fill="#fff5de" stroke="none"/>
+  <!-- heavy upper lid and the brow coming down hard -->
+  <path fill="#1a2023" stroke-width="10" d="M130 196C200 80 480 50 580 160L560 176C470 100 250 110 150 206Z"/>
+  <path fill="#0c1113" stroke-width="8" d="M60 140C200 60 460 40 640 70L660 112C470 96 260 110 90 190Z"/>
+  <path stroke="#3a474d" stroke-width="6" d="M110 240l60 -18M90 280l70 -12M200 286l60 -24"/>
+  <!-- speed lines -->
+  <g stroke="#fff5de" stroke-width="5" opacity=".5"><path d="M0 300H220M30 270H160M560 292H800M620 316H800"/></g>
+</svg>

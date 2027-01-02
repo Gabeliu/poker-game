@@ -217,7 +217,8 @@ const CONFETTI: [string, string, string][] = [
   ["-38cqw", "36cqh", "160deg"], ["-24cqw", "12cqh", "-280deg"], ["-12cqw", "40cqh", "200deg"], ["0cqw", "2cqh", "-180deg"],
   ["12cqw", "36cqh", "260deg"], ["24cqw", "14cqh", "-240deg"], ["36cqw", "34cqh", "320deg"], ["46cqw", "4cqh", "-300deg"],
 ];
-const GLINT = "M0 -20L5 -5 20 0 5 5 0 20 -5 5 -20 0 -5 -5Z";
+/** The medal catching the light: five flicks of the pen (40×40, from the middle). */
+const GLINT = "M0.9 -6L2.1 -12 0 -20 -2.1 -12 -0.9 -6ZM5.3 -3L10.7 -5.7 12.6 -9.9 8.2 -9 4.2 -4.4ZM5.5 2.5L11 5.3 18.3 5.2 12.1 1.3 6 0.8ZM-4.2 -4.4L-8.2 -9 -12.6 -9.9 -10.7 -5.7 -5.3 -3ZM-6 0.8L-12.1 1.3 -18.3 5.2 -11 5.3 -5.5 2.5Z";
 /** A moth, wings open, seen from above (40×30). */
 const MOTH = "M20 8C16 2 6 0 2 6C0 12 8 16 18 15C10 18 6 24 10 28C14 30 18 24 20 18C22 24 26 30 30 28C34 24 30 18 22 15C32 16 40 12 38 6C34 0 24 2 20 8Z";
 /** Gremlin's tally: four claw strokes and the one through them (100×60). */

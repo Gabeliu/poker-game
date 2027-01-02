@@ -8,6 +8,7 @@ tests
 test-results
 playwright-report
 docs
+art
 *.log
 *.tsbuildinfo
 .env*
